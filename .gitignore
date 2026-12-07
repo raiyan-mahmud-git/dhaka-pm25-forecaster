@@ -24,8 +24,13 @@ venv/
 .env.*
 .streamlit/secrets.toml
 
-# Generated measured app data and local parity fixtures stay out of the main git history
+# Keep live readings and local parity fixtures out of git; ship the small derived history/demo data.
 /app/data/*.csv
+!/app/data/history_daily.csv
+!/app/data/history_monthly.csv
+!/app/data/history_seasonal.csv
+!/app/data/history_diurnal.csv
+!/app/data/demo_recent.csv
 /tests/fixtures/parity_cases.*
 
 # OS / IDE

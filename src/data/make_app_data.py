@@ -1,8 +1,8 @@
 """Build small, derived history tables and a recent demo sample for the app.
 
 The owner runs this after producing ``data/processed/darussalam_hourly_clean.parquet``.
-Generated CSVs stay local/ignored because they contain measurements derived from
-the full CAMS-BD source; the UI has an explicitly synthetic fallback meanwhile.
+The output consists of small derived summary/demo CSVs included with attribution;
+the full CAMS-BD source and live readings remain excluded from git.
 """
 
 from __future__ import annotations

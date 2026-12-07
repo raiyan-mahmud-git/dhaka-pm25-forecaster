@@ -217,7 +217,7 @@ def _render_history() -> None:
     seasonal = _load_history_csv("history_seasonal.csv")
     diurnal = _load_history_csv("history_diurnal.csv")
     if daily is None or daily.empty:
-        st.info("History data has not been generated in this checkout. The owner can run `python -m src.data.make_app_data` after preparing the local processed CAMS-BD parquet. Generated CSVs remain local and gitignored.")
+        st.info("History data is missing in this checkout. Regenerate it with `python -m src.data.make_app_data` after preparing the local processed CAMS-BD parquet.")
         st.markdown("CAMS-BD measured data: Ansari and Rafi, Mendeley Data, [DOI 10.17632/hwmzyh5w4w.1](https://data.mendeley.com/datasets/hwmzyh5w4w/1), licensed CC BY 4.0.")
         return
     daily["timestamp"] = pd.to_datetime(daily["timestamp"])

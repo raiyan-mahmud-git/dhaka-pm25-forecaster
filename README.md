@@ -15,7 +15,7 @@ An end-to-end machine learning project that forecasts hourly **PM2.5 (µg/m³)**
 | **Forecast-realism & historical Embassy comparison** | **Open-Meteo Previous Runs / Historical Forecast API** (`MODELED`) & **AirNow archive** (U.S. EPA / U.S. Dept. of State, US Embassy Dhaka `DK1010001`, historical **MEASURED**) | **MODELED** / **MEASURED** | Used to audit Set B NWP forecast degradation and cross-check historical extreme spikes (`≥ 400 µg/m³`). AirNow Embassy transmission was halted in March 2025; it is not a live source. The latest PM2.5 row found in sampled archives is dated 2025-03-24. |
 
 ### Licences, Attribution & Download Instructions
-- **CAMS-BD (Primary Measured Data):** Ansari, Nafis Wadud; Rafi, Abid Hasan — *CAMS-BD: Hourly Air Quality and Meteorological Measurements Dataset*, Mendeley Data, DOI: [`10.17632/hwmzyh5w4w.1`](https://data.mendeley.com/datasets/hwmzyh5w4w/1). Licensed under **CC BY 4.0** (*Creative Commons Attribution 4.0 International*). Raw data is **not** committed to git (`data/raw/` and `data/processed/` are in `.gitignore`). Download `CAMS-BD.zip` from Mendeley Data and extract the four `.xlsx` files into `data/raw/CAMS-BD/`.
+- **CAMS-BD (Primary Measured Data):** Ansari, Nafis Wadud; Rafi, Abid Hasan — *CAMS-BD: Hourly Air Quality and Meteorological Measurements Dataset*, Mendeley Data, DOI: [`10.17632/hwmzyh5w4w.1`](https://data.mendeley.com/datasets/hwmzyh5w4w/1). Licensed under **CC BY 4.0** (*Creative Commons Attribution 4.0 International*). Raw data is **not** committed to git (`data/raw/` and `data/processed/` are in `.gitignore`). The five small derived History/demo CSVs in `app/data/` are included under the same licence with attribution; `recent_pm25.csv` and other live readings are excluded. Download `CAMS-BD.zip` from Mendeley Data and extract the four `.xlsx` files into `data/raw/CAMS-BD/` to regenerate them.
 - **Open-Meteo.com & Copernicus ERA5:** Weather data is provided by [Open-Meteo.com](https://open-meteo.com/) using **Copernicus ERA5** reanalysis. Per [Open-Meteo's Terms of Use](https://open-meteo.com/en/terms), the Free API is for **non-commercial use only** (< 10,000 API calls/day, 5,000/hour, 600/minute); commercial use requires a paid API subscription.
 - **AirNow (US Embassy Dhaka):** Historical hourly PM2.5 observations for station `DK1010001` are sourced from U.S. EPA / U.S. Department of State **AirNow** (`files.airnowtech.org`). Embassy data transmission was halted on 2025-03-04 due to funding constraints ([AP](https://apnews.com/article/8270927bbd0f166238243ac9d14bce03), [CBS](https://www.cbsnews.com/news/state-department-stops-reporting-air-quality-levels/)); sampled archive files contain PM2.5 through 2025-03-24, but no later rows were found in boundary probes. Treat AirNow as historical-only, not a runtime source.
 
@@ -23,7 +23,7 @@ An end-to-end machine learning project that forecasts hourly **PM2.5 (µg/m³)**
 
 ## Licence
 
-The project code is licensed under the [MIT License](LICENSE). Data is not included. CAMS-BD is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Open-Meteo and AirNow terms apply as noted above.
+The project code is licensed under the [MIT License](LICENSE). Raw source data is not included; the five small derived CAMS-BD History/demo CSVs in `app/data/` are included under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) with the attribution above. Open-Meteo and AirNow terms apply as noted above.
 
 ---
 
@@ -155,7 +155,7 @@ python -m src.data.make_app_data
 python -m src.data.make_test_fixture
 ```
 
-These generated measured data files and the parity fixture stay gitignored. Without the CAMS-BD download and prepared `data/processed/` parquet files, the history charts, measured demo sample, and training/inference parity fixture cannot be regenerated.
+The five small derived history/demo CSVs are included in the repository so History Explorer and the measured demo sample work without downloading the raw dataset. They can be regenerated with the commands above. Raw CAMS-BD data, processed parquet files, workflow-managed `recent_pm25.csv`, and the local parity fixture remain gitignored. Without the CAMS-BD download and prepared `data/processed/` parquet files, these derived files cannot be regenerated.
 
 ### Live-data workflow
 
