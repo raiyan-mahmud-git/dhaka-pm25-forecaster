@@ -2,7 +2,7 @@
 
 An end-to-end machine learning project that forecasts hourly **PM2.5 (µg/m³)** in Dhaka **24 and 48 hours ahead** using strictly causal features, US EPA 2024 AQI breakpoints, and conformalized quantile uncertainty bands — built to answer *"Is it safe to go outside tomorrow?"*
 
-> **Project status:** Phases 0–3 (data audit, cleaning & causal feature pipeline, baseline/model training, and honest error analysis) are complete. Phase 4 includes the Streamlit dashboard and deployment setup; live-feed and owner-data setup still depend on the fork owner.
+> **Project status:** Phases 0–3 (data audit, cleaning & causal feature pipeline, baseline/model training, and honest error analysis) are complete. Phase 4 includes the Streamlit dashboard, but AirNow Embassy transmission has stopped and a replacement live PM2.5 source has not passed validation. Keep the app in replay/demo mode; see [`reports/live_source_decision.md`](reports/live_source_decision.md).
 
 ---
 
@@ -12,12 +12,12 @@ An end-to-end machine learning project that forecasts hourly **PM2.5 (µg/m³)**
 |---|---|---|---|
 | **Training target & PM2.5 lags** | **CAMS-BD** (Department of Environment, Bangladesh — `Darussalam`, Mirpur, Dhaka) | **MEASURED** (ground station) | Hourly `2012-11-01 01:00` → `2025-01-01 00:00` (`Asia/Dhaka`, hour-ending). `86,974 / 106,656` valid PM2.5 hours (`81.5%`). |
 | **Historical weather features** | **[Open-Meteo.com](https://open-meteo.com/)** Historical Weather API (**Copernicus ERA5** reanalysis at `23.78°N, 90.35°E`) | **MODELED** (reanalysis) | Hourly `temperature_2m`, `relative_humidity_2m`, `wind_speed_10m`, `wind_direction_10m`, `precipitation`, `surface_pressure` (`0.0%` missing), shifted `+1h` to match CAMS-BD hour-ending timestamps. |
-| **Forecast-realism & live-feed check** | **Open-Meteo Previous Runs / Historical Forecast API** (`MODELED`) & **AirNow** (U.S. EPA / U.S. Dept. of State, US Embassy Dhaka `DK1010001`, `MEASURED`) | **MODELED** / **MEASURED** | Used to audit Set B NWP forecast degradation and cross-check extreme spikes (`≥ 400 µg/m³`) + multi-season live-feed compatibility. |
+| **Forecast-realism & historical Embassy comparison** | **Open-Meteo Previous Runs / Historical Forecast API** (`MODELED`) & **AirNow archive** (U.S. EPA / U.S. Dept. of State, US Embassy Dhaka `DK1010001`, historical **MEASURED**) | **MODELED** / **MEASURED** | Used to audit Set B NWP forecast degradation and cross-check historical extreme spikes (`≥ 400 µg/m³`). AirNow Embassy transmission was halted in March 2025; it is not a live source. The latest PM2.5 row found in sampled archives is dated 2025-03-24. |
 
 ### Licences, Attribution & Download Instructions
 - **CAMS-BD (Primary Measured Data):** Ansari, Nafis Wadud; Rafi, Abid Hasan — *CAMS-BD: Hourly Air Quality and Meteorological Measurements Dataset*, Mendeley Data, DOI: [`10.17632/hwmzyh5w4w.1`](https://data.mendeley.com/datasets/hwmzyh5w4w/1). Licensed under **CC BY 4.0** (*Creative Commons Attribution 4.0 International*). Raw data is **not** committed to git (`data/raw/` and `data/processed/` are in `.gitignore`). Download `CAMS-BD.zip` from Mendeley Data and extract the four `.xlsx` files into `data/raw/CAMS-BD/`.
 - **Open-Meteo.com & Copernicus ERA5:** Weather data is provided by [Open-Meteo.com](https://open-meteo.com/) using **Copernicus ERA5** reanalysis. Per [Open-Meteo's Terms of Use](https://open-meteo.com/en/terms), the Free API is for **non-commercial use only** (< 10,000 API calls/day, 5,000/hour, 600/minute); commercial use requires a paid API subscription.
-- **AirNow (US Embassy Dhaka):** Historical hourly PM2.5 observations for station `DK1010001` are sourced from U.S. EPA / U.S. Department of State **AirNow** (`files.airnowtech.org`).
+- **AirNow (US Embassy Dhaka):** Historical hourly PM2.5 observations for station `DK1010001` are sourced from U.S. EPA / U.S. Department of State **AirNow** (`files.airnowtech.org`). Embassy data transmission was halted on 2025-03-04 due to funding constraints ([AP](https://apnews.com/article/8270927bbd0f166238243ac9d14bce03), [CBS](https://www.cbsnews.com/news/state-department-stops-reporting-air-quality-levels/)); sampled archive files contain PM2.5 through 2025-03-24, but no later rows were found in boundary probes. Treat AirNow as historical-only, not a runtime source.
 
 ---
 
@@ -114,7 +114,8 @@ For full plain-language error analysis, see [reports/findings.md](reports/findin
 ---
 
 ## 6. Known Limitations
-- **Single training station & live-feed spatial mismatch:** Trained only on `Darussalam (Mirpur)`. Multi-season comparison against US Embassy Dhaka (Baridhara, `DK1010001`) gave `r ≈ 0.78` in 2023 (`N = 563`) and `r ≈ 0.70` in 2024 (`N = 554`).
+- **Single training station & retired Embassy feed:** Trained only on `Darussalam (Mirpur)`. Historical comparison against US Embassy Dhaka (Baridhara, `DK1010001`) gave `r ≈ 0.78` in 2023 (`N = 563`) and `r ≈ 0.70` in 2024 (`N = 554`). AirNow stopped transmitting Embassy data in March 2025; this comparison does not establish a current live feed.
+- **Modeled PM2.5 alternative:** The Dhaka district CAMS/ERA5 series with a train-only linear correction still scored `37.41 µg/m³` at 24h and `35.85 µg/m³` at 48h on the 2024 rows, versus `32.72` and `34.81` with Darussalam measurements. It is an area-weighted model estimate, not a monitor reading. See the [live-source assessment](reports/live_source_decision.md).
 - **Single test year (`2024`):** Final test metrics reflect one calendar year (though 6-year rolling-origin evaluation on 2018–2024 also beat all baselines in every year).
 - **Seasonal interval under-coverage in Winter & Post-Monsoon:** While overall test coverage of the conformalized 10–90% band is `79.5%` (24h) and `80.8%` (48h), coverage is lower in **Winter (`74.9%` at 24h, `77.0%` at 48h)** and **Post-Monsoon (`73.9%` at 24h, `71.5%` at 48h)** vs Monsoon (`85.6%` / `87.8%`).
 - **2021 Feb–Jun gap:** Darussalam has `0%` PM2.5 measurements in Feb–Jun 2021 (`4,344h` gap).
@@ -124,7 +125,7 @@ For full plain-language error analysis, see [reports/findings.md](reports/findin
 
 ## 7. Streamlit Dashboard
 
-The app has four pages: **Forecast**, **History Explorer**, **Model Performance**, and **About / Data**. Forecasts use the Set A point models and conformalized 10–90% interval models. The app labels AirNow PM₂.₅ as measured and Open-Meteo weather as modeled. The Streamlit dashboard implementation was contributed by [@4-22](https://github.com/4-22).
+The app has four pages: **Forecast**, **History Explorer**, **Model Performance**, and **About / Data**. Forecasts use the Set A point models and conformalized 10–90% interval models. Historical AirNow PM₂.₅ is measured; Open-Meteo weather is modeled. AirNow is no longer a live source, so the app's live mode must not be presented as operational until a replacement input is verified. The Streamlit dashboard implementation was contributed by [@4-22](https://github.com/4-22).
 
 ![Forecast page preview](docs/screenshots/forecast-demo.png)
 
@@ -145,7 +146,7 @@ An optional `LIVE_PM25_CSV_URL` override can be set as an environment variable o
 
 ### Data and fallback behavior
 
-PM₂.₅ input is tried in this order: the configured `live-data` CSV, a direct AirNowTech request for the newest few hours, then an explicitly labeled synthetic demo series. If Open-Meteo weather is unavailable, the app keeps the PM₂.₅ input, supplies missing weather values to LightGBM, and shows a warning. Live inputs and weather are cached for 30 minutes. Readings older than 6 hours are marked delayed; readings older than 24 hours are labeled stale and forecasts are hidden.
+PM₂.₅ input is tried in this order: the configured `live-data` CSV, a direct AirNowTech request for the newest few hours, then an explicitly labeled synthetic demo series. AirNowTech is historical-only and does not provide current Embassy readings; the live-data path therefore needs replacement before live forecasts can be relied on. If Open-Meteo weather is unavailable, the app keeps the PM₂.₅ input, supplies missing weather values to LightGBM, and shows a warning. Inputs are cached for 30 minutes. Readings older than 6 hours are marked delayed; readings older than 24 hours are labeled stale and forecasts are hidden.
 
 The checked-in repo does not include CAMS-BD raw or processed files. After downloading the CAMS-BD archive from Mendeley and running the cleaning and weather preparation steps above, the owner can build the small local history/demo CSVs and parity fixture:
 
@@ -158,7 +159,7 @@ These generated measured data files and the parity fixture stay gitignored. With
 
 ### Live-data workflow
 
-`.github/workflows/update-pm25.yml` runs hourly and can also be started manually. It belongs on `raiyan-mahmud-git/dhaka-pm25-forecaster`: the job only runs in that repository, fetches missing/retryable AirNow hours through the existing AirNow module, keeps up to 400 hours of status-aware readings, and publishes only `recent_pm25.csv` on the orphan `live-data` branch. GitHub requires a manually triggered workflow to exist on the default branch; scheduled runs also use the default branch and may be delayed. After the owner merges this workflow to the default branch, use the manual workflow action for the first publication or an immediate refresh. The app will show its demo fallback until that branch and CSV exist and contain a valid reading.
+`.github/workflows/update-pm25.yml` is a legacy hourly workflow that fetches AirNow hours and publishes `recent_pm25.csv` on the orphan `live-data` branch. Since AirNow Embassy data transmission has stopped, this workflow should be disabled before it is used operationally; otherwise it can keep publishing empty or unavailable hours. The workflow has not been run or changed as part of the source assessment. The app should remain in clearly labeled demo/replay mode until a replacement live source is selected and tested.
 
 ### Streamlit Community Cloud
 
@@ -166,6 +167,6 @@ These generated measured data files and the parity fixture stay gitignored. With
 2. Select repository `raiyan-mahmud-git/dhaka-pm25-forecaster`, branch `streamlit-app`, and entry point `app/streamlit_app.py`.
 3. In Advanced settings, choose Python `3.15` to match `.python-version`. Streamlit Community Cloud's current docs list released Python versions that still receive security updates as supported; Cloud defaults to Python 3.12.
 4. Add `LIVE_PM25_CSV_URL` in Cloud Secrets only if overriding the default. No API token is required by this app.
-5. After the owner merges the workflow to the default branch, run `Update recent AirNow PM2.5` manually once. Confirm that it creates/updates `live-data/recent_pm25.csv`; hourly runs then use the default branch workflow.
+5. Do not start the legacy AirNow workflow. Choose and validate a replacement source before configuring live updates.
 
 The screenshot above documents the offline/demo state. It does not show a live forecast or prove the external feeds are currently available.

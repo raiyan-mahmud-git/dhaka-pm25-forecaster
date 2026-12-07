@@ -68,14 +68,14 @@ We trained LightGBM quantile models (`q10`, `q50`, `q90`) for both horizons targ
 ## 7. Recommendations for the Streamlit App (Phase 4)
 1. **Deploy `LightGBM Set A`** (`best_model_24h.joblib`, `best_model_48h.joblib`) with **`q10` / `q90` quantile bands** (applying `delta = 6.56 µg/m³` to 48h).
 2. **Show uncertainty honestly:** Display the `[q10, q90]` range alongside the point forecast and note that sudden winter spikes can exceed the upper bound.
-3. **Label data sources clearly:** Mark live PM2.5 (AQICN / US Embassy Dhaka) as **MEASURED (different Dhaka site, ~+5.5 µg/m³ offset vs Darussalam)** and Open-Meteo weather as **MODELED**.
-4. **Handle missing/stale live inputs gracefully:** Because `LightGBM Set A` handles `NaN`s natively, brief feed outages won't crash the app — show a clear warning banner when `pm25_current` is stale or missing.
+3. **Live-source status:** AirNow Embassy data is historical-only, and WAQI's current PM2.5 field is a pollutant AQI sub-index rather than a directly reported concentration. Do not label either as a verified, current Darussalam measurement. See [`live_source_decision.md`](live_source_decision.md).
+4. **Until a replacement passes validation, use replay/demo mode:** The model can accept missing inputs, but native NaN handling does not make stale or synthetic values a measured live forecast. Show a clear warning and hide live claims when no verified recent PM2.5 feed exists.
 
 ---
 
 ## 8. Additional Pre-Phase 4 Verification Checks
 
-### 8.1 Extreme Spikes (`≥ 400 µg/m³`) vs US Embassy Dhaka
+### 8.1 Historical Extreme Spikes (`≥ 400 µg/m³`) vs US Embassy Dhaka
 - **Counts of `≥ 400 µg/m³` hours at Darussalam:** `train`: `447 / 71,505` (`0.625%`), `val`: `153 / 8,114` (`1.886%`), `test`: `68 / 7,261` (`0.937%`).
 - **Clustering:** The top 15 24h misses on 2024 test span **13 distinct dates** (not one isolated day).
 - **Cross-check with US Embassy Dhaka (AirNowTech `DK1010001`):** For all `68 / 68` hours `≥ 400 µg/m³` in 2024, US Embassy Dhaka confirmed severe pollution (`≥ 200 µg/m³`) in **45 / 68 (`66%`)** hours, and `13 / 15` top-15 misses showed `159–362 µg/m³` at Baridhara (`~9 km` away). These are genuine pollution episodes, **so all `≥ 400 µg/m³` targets are kept**.
@@ -87,14 +87,11 @@ We trained LightGBM quantile models (`q10`, `q50`, `q90`) for both horizons targ
   - **24h:** `q90 (raw)` Precision `71.3%`, **Recall `97.1%`**, F1 `82.3%` (`q90 CQR`: Recall **`98.3%`**, Prec `68.2%`) vs `q50` Prec `88.2%`, Recall `81.5%`, F1 `84.7%`.
   - **48h:** `q90 (raw)` Precision `73.1%`, **Recall `96.1%`**, F1 `83.0%` (`q90 CQR`: Recall **`98.3%`**, Prec `65.5%`) vs `q50` Prec `88.6%`, Recall `77.1%`, F1 `82.5%`.
 
-### 8.3 Multi-Season US Embassy Rescaling & Runtime Feed Design
+### 8.3 Multi-Season US Embassy Rescaling & Runtime Feed Design (Historical Only)
 - **Multi-season rescaling (2 days/month, fit on 2023 `N = 563` → eval on 2024 `N = 554`):**
   - 2023 linear fit: `Dar ≈ 23.76 + 0.860 * US_Embassy` (`r = 0.7824`).
-  - 2024 eval (`r = 0.6994`): **raw MAE `33.12` vs rescaled MAE `34.33`**. Rescaling slightly improved Pre-Monsoon (`35.3` vs `36.9`) but hurt Monsoon (`22.2` vs `17.9`) and Post-Monsoon (`36.6` vs `33.6`) due to the `+23.76` intercept. **Recommendation: use raw US Embassy µg/m³ without global linear rescaling.**
-- **Runtime lag-feature architecture for the app:**
-  - **AQICN (`/feed/dhaka/?token=...`)** provides current AQI (`iaqi.pm25`, which requires inverse EPA AQI → µg/m³ conversion) but **not** 48h hourly history.
-  - **AirNowTech (`files.airnowtech.org/airnow/YYYY/YYYYMMDD/HourlyData_YYYYMMDDHH.dat`)** provides **48+ hours of hourly measured µg/m³** for `DK1010001` (with ~1–2h UTC lag, no key needed).
-  - **Recommended app design:** Fetch current reading from **AQICN** (if token set) + last **48–168h** of hourly measured PM2.5 from **AirNowTech** (leaving any missing hours as `NaN`, which `LightGBM Set A` handles natively). **Fallback:** If live measured feeds are unavailable, fall back to the bundled recent sample / last-known value with a clear warning banner (and optionally **Open-Meteo Air Quality API** `air-quality-api.open-meteo.com`, clearly labeled **MODELED**).
+  - 2024 eval (`r = 0.6994`): **raw MAE `33.12` vs rescaled MAE `34.33`**. Rescaling slightly improved Pre-Monsoon (`35.3` vs `36.9`) but hurt Monsoon (`22.2` vs `17.9`) and Post-Monsoon (`36.6` vs `33.6`) due to the `+23.76` intercept. This result is historical and does not support a runtime feed now that Embassy transmission has stopped.
+- **Superseded runtime-feed design:** The earlier suggestion to combine AQICN with live AirNowTech assumed that AirNowTech continued to publish current Embassy hours. That assumption is false. The AirNow archive was probed through the March 2025 boundary; see [`live_source_decision.md`](live_source_decision.md) for last found row and current-source evaluation. Keep the app in replay/demo mode pending an acceptable replacement; do not turn AQI inversion into a concentration input without independent concentration validation.
 
 ### 8.4 Operational Weather at Time `t` (Historical Forecast API vs ERA5 in Set A)
 - Replacing 2024 ERA5 weather at `t` and `t-24h` in `LightGBM Set A` with Open-Meteo's operational **Historical Forecast API** (`+1h` hour-ending aligned):
@@ -106,3 +103,9 @@ We trained LightGBM quantile models (`q10`, `q50`, `q90`) for both horizons targ
 - Scored the deployed Set A 24h and 48h models using Embassy-derived PM2.5 features aligned at UTC+6, +7, and +8, against Darussalam targets on identical rows per horizon (`N = 15,254` at 24h; `N = 15,253` at 48h).
 - **24h overall MAE:** +6 `34.84`, +7 `34.64`, +8 `34.68` µg/m³. **48h:** +6 `37.21`, +7 `37.13`, +8 `37.17` µg/m³. +7 beats +8 by only about `0.04 µg/m³` at each horizon, so the model-based evidence is a weak preference. We retain +7h per the specified <0.3 µg/m³ tie-break rule.
 - The lag-correlation curve peaks at lag `−2h` for +6, `−1h` for +7, and `0h` for +8 (all `r ≈ 0.810`), illustrating why correlation alone favors +8 timestamp matching while the deployed forecast models slightly favor +7. Full seasonal MAEs, row counts, and the −12h…+12h correlation curve are in [`airnow_offset_analysis.md`](airnow_offset_analysis.md) and [`airnow_lag_curve.csv`](airnow_lag_curve.csv).
+
+### 8.6 Dhaka District CAMS/ERA5 as a Modeled PM Input
+- The Mendeley hourly core contains 2015–2025 district-area-weighted CAMS/ERA5 estimates. Dhaka district is the nearest available spatial unit to Darussalam, but is not a point reading. `datetime_bdt` is UTC+6; lag comparison against Darussalam selected CAMS[t−2] using training years only (train `r = 0.571`), while 2023 and 2024 each peaked at CAMS[t−1] (`r = 0.697` and `0.689`), indicating a one-hour alignment instability.
+- A simple linear correction fit only on 2015–2022 (`N = 49,772`) was `Darussalam ≈ 41.123 + 0.7298 × CAMS`. Series MAE improved from `61.67` to `51.01 µg/m³` in 2023 and from `57.77` to `45.45` in 2024, but high values remained substantially underpredicted.
+- On the same 2024 deployed Set A rows, raw/corrected CAMS inputs scored **`42.26 / 37.41 µg/m³` at 24h** and **`38.59 / 35.85 µg/m³` at 48h**, versus measured inputs at `32.72 / 34.81`. Corrected inputs improved within-one-category accuracy but did not fully recover measured-input MAE. Winter errors remained largest.
+- Details, seasonal MAE/within-category/F1 scores, the 2023/2024 lag curves, the Open-Meteo recent-data check, and the WAQI constraints are in [`live_source_decision.md`](live_source_decision.md). Recommendation remains replay/demo mode until a live measured source is validated and its history use is allowed.
