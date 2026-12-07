@@ -124,7 +124,7 @@ For full plain-language error analysis, see [reports/findings.md](reports/findin
 
 ## 7. Streamlit Dashboard
 
-The app has four pages: **Forecast**, **History Explorer**, **Model Performance**, and **About / Data**. Forecasts use the Set A point models and conformalized 10–90% interval models. The app labels AirNow PM₂.₅ as measured and Open-Meteo weather as modeled.
+The app has four pages: **Forecast**, **History Explorer**, **Model Performance**, and **About / Data**. Forecasts use the Set A point models and conformalized 10–90% interval models. The app labels AirNow PM₂.₅ as measured and Open-Meteo weather as modeled. The Streamlit dashboard implementation was contributed by [@4-22](https://github.com/4-22).
 
 ![Forecast page preview](docs/screenshots/forecast-demo.png)
 
