@@ -4,18 +4,22 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+import requests
 
 from app.data_sources import (
     OPENMETEO_FORECAST_URL,
+    OPENMETEO_AIR_QUALITY_URL,
     empty_weather,
+    fetch_openmeteo_cams_pm25,
     freshness_state,
     latest_valid_reading,
     load_pm25_with_fallbacks,
     openmeteo_request_params,
+    parse_openmeteo_cams_payload,
     parse_openmeteo_payload,
     parse_recent_pm25_csv,
 )
-from app.inference import ModelBundle, forecast_at, hourly_input_grid
+from app.inference import ModelBundle, forecast_at, hourly_input_grid, load_live_models, seasonal_baseline_forecast
 from src.config import EPA_PM25_CATEGORIES
 from src.features.build_features import FEATURE_COLS_A, pm25_to_epa_category
 
@@ -51,6 +55,58 @@ def test_openmeteo_parameters_match_training_units_and_include_history():
     }
 
 
+def test_openmeteo_cams_pm25_shifts_two_hours_and_discards_future_valid_rows(monkeypatch):
+    payload = {
+        "timezone": "Asia/Dhaka",
+        "hourly": {
+            "time": ["2026-12-01T08:00", "2026-12-01T09:00", "2026-12-01T10:00", "2026-12-01T11:00"],
+            "pm2_5": [30.0, 31.0, 32.0, 33.0],
+        },
+    }
+
+    class Response:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return payload
+
+    def fake_get(url, params, timeout):
+        assert url == OPENMETEO_AIR_QUALITY_URL
+        assert params["domains"] == "cams_global"
+        assert params["timezone"] == "Asia/Dhaka"
+        return Response()
+
+    monkeypatch.setattr("app.data_sources.requests.get", fake_get)
+    parsed = fetch_openmeteo_cams_pm25(pd.Timestamp("2026-12-01 11:00"), retries=0)
+    assert list(parsed.index) == list(pd.date_range("2026-12-01 10:00", periods=2, freq="h"))
+    assert parsed["pm25"].tolist() == [30.0, 31.0]
+    assert parsed["status"].tolist() == ["ok", "ok"]
+
+
+def test_openmeteo_429_retries_after_server_delay(monkeypatch):
+    payload = {"timezone": "Asia/Dhaka", "hourly": {"time": ["2026-12-01T08:00", "2026-12-01T09:00"], "pm2_5": [18.0, 19.0]}}
+    calls = []
+    class Response:
+        def __init__(self, status=200):
+            self.status_code = status
+            self.headers = {"Retry-After": "0"} if status == 429 else {}
+        def raise_for_status(self):
+            if self.status_code == 429:
+                raise requests.HTTPError("rate limited", response=self)
+        def json(self):
+            return payload
+    def fake_get(*args, **kwargs):
+        calls.append(1)
+        return Response(429 if len(calls) == 1 else 200)
+    monkeypatch.setattr("app.data_sources.requests.get", fake_get)
+    monkeypatch.setattr("app.data_sources.time.sleep", lambda seconds: None)
+    frame = fetch_openmeteo_cams_pm25(pd.Timestamp("2026-12-01 11:00"), retries=1)
+    assert len(calls) == 2
+    assert frame["pm25"].tolist() == [18.0, 19.0]
+    assert parse_openmeteo_cams_payload(payload, pd.Timestamp("2026-12-01 10:00")).index.max() <= pd.Timestamp("2026-12-01 10:00")
+
+
 @pytest.mark.parametrize(
     ("value", "expected"),
     [(9.0, "Good"), (9.1, "Moderate"), (35.5, "Unhealthy for Sensitive Groups"),
@@ -70,6 +126,95 @@ def test_freshness_thresholds():
     assert freshness_state(6.1) == "delayed"
     assert freshness_state(24) == "delayed"
     assert freshness_state(24.1) == "stale"
+
+
+def test_live_models_are_separate_and_gate_is_per_horizon():
+    live = load_live_models()
+    assert set(live.point) == {24, 48}
+    assert set(live.q10) == {24, 48}
+    assert set(live.q90) == {24, 48}
+    assert live.horizon_gate["24h"]["status"] == "passed"
+    assert live.horizon_gate["48h"]["status"] == "low_confidence"
+
+
+def test_failed_live_gate_uses_historical_demo_without_requesting_api(monkeypatch):
+    from app import pages
+
+    monkeypatch.setattr(pages, "live_models_gate_passed", lambda: False)
+    monkeypatch.setattr(
+        pages,
+        "_cached_cams_pm25",
+        lambda now: pytest.fail("live API should not be called when model gate fails"),
+    )
+    context = pages.get_forecast_context()
+    assert context["is_demo"] is True
+    assert context["source"] == "bundled measured demo sample"
+    assert any("24-hour" in warning for warning in context["source_warnings"])
+
+
+def test_stale_cams_uses_seasonal_baseline_after_two_hour_limit(monkeypatch):
+    from app import pages
+    now = pd.Timestamp("2024-07-15 12:00")
+    pm = pd.DataFrame({"pm25": [22.0], "status": ["ok"]}, index=pd.DatetimeIndex([now-pd.Timedelta(hours=3)], name="timestamp"))
+    monkeypatch.setattr(pages, "_now_label", lambda: now)
+    monkeypatch.setattr(pages, "live_models_gate_passed", lambda: True)
+    monkeypatch.setattr(pages, "_cached_cams_pm25", lambda timestamp: pm)
+    monkeypatch.setattr(pages, "_cached_weather", lambda: pytest.fail("weather should not be requested in baseline mode"))
+    context = pages.get_forecast_context()
+    assert context["baseline_fallback"] is True
+    assert context["is_demo"] is False
+    assert context["freshness"] == "baseline"
+    assert context["baseline_forecasts"]["24h"]["baseline_label"] == "Seasonal mean (month/hour)"
+    assert context["baseline_forecasts"]["24h"]["target_timestamp"] == now+pd.Timedelta(hours=24)
+
+
+def test_two_hour_old_cams_is_still_inside_model_freshness_limit(monkeypatch):
+    from app import pages
+    now = pd.Timestamp("2024-07-15 12:00")
+    pm = pd.DataFrame({"pm25": [22.0], "status": ["ok"]}, index=pd.DatetimeIndex([now-pd.Timedelta(hours=2)], name="timestamp"))
+    weather = pd.DataFrame({column: [1.0] for column in ("era5_temp", "era5_rh", "era5_ws", "era5_wd", "era5_precip", "era5_pressure")}, index=pd.DatetimeIndex([now], name="timestamp"))
+    monkeypatch.setattr(pages, "_now_label", lambda: now)
+    monkeypatch.setattr(pages, "live_models_gate_passed", lambda: True)
+    monkeypatch.setattr(pages, "_cached_cams_pm25", lambda timestamp: pm)
+    monkeypatch.setattr(pages, "_cached_weather", lambda: weather)
+    context = pages.get_forecast_context()
+    assert context["baseline_fallback"] is False
+    assert context["age_hours"] == 2
+
+
+def test_weather_api_failure_also_uses_seasonal_baseline(monkeypatch):
+    from app import pages
+    now = pd.Timestamp("2024-07-15 12:00")
+    pm = pd.DataFrame({"pm25": [22.0], "status": ["ok"]}, index=pd.DatetimeIndex([now], name="timestamp"))
+    monkeypatch.setattr(pages, "_now_label", lambda: now)
+    monkeypatch.setattr(pages, "live_models_gate_passed", lambda: True)
+    monkeypatch.setattr(pages, "_cached_cams_pm25", lambda timestamp: pm)
+    def fail(): raise requests.HTTPError("rate limited")
+    monkeypatch.setattr(pages, "_cached_weather", fail)
+    context = pages.get_forecast_context()
+    assert context["baseline_fallback"] is True
+    assert "weather API unavailable" in context["source_warnings"][0]
+
+
+def test_cams_api_failure_uses_seasonal_baseline_not_demo(monkeypatch):
+    from app import pages
+    now = pd.Timestamp("2024-01-15 12:00")
+    monkeypatch.setattr(pages, "_now_label", lambda: now)
+    monkeypatch.setattr(pages, "live_models_gate_passed", lambda: True)
+    def fail(timestamp): raise requests.Timeout("timeout")
+    monkeypatch.setattr(pages, "_cached_cams_pm25", fail)
+    context = pages.get_forecast_context()
+    assert context["baseline_fallback"] is True
+    assert context["is_demo"] is False
+    assert context["current_pm25"] is None
+    assert "API unavailable" not in context["source_warnings"][0]
+    assert "Timeout" in context["source_warnings"][0]
+
+
+def test_seasonal_baseline_uses_future_month_hour_average():
+    result = seasonal_baseline_forecast(pd.Timestamp("2024-01-31 12:00"), 24)
+    assert result["target_timestamp"] == pd.Timestamp("2024-02-01 12:00")
+    assert result["point"] > 0
 
 
 def test_recent_live_csv_parsing_deduplicates_and_keeps_statuses():

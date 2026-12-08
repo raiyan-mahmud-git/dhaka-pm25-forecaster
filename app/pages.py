@@ -5,7 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
@@ -13,29 +14,28 @@ import streamlit as st
 
 from app.data_sources import (
     empty_weather,
-    fetch_live_pm25_csv,
+    fetch_openmeteo_cams_pm25,
     fetch_openmeteo_weather,
     freshness_state,
     latest_valid_reading,
-    live_csv_url,
     load_bundled_demo_pm25,
     load_bundled_demo_weather,
-    load_pm25_with_fallbacks,
     placeholder_demo_pm25,
 )
-from app.inference import forecast_at, load_models
+from app.inference import forecast_at, live_models_gate_passed, load_live_models, load_models, seasonal_baseline_forecast
 from src.config import EPA_PM25_CATEGORIES, FIGURES_DIR, ROOT_DIR
 from src.features.build_features import pm25_to_epa_category
 
 APP_DATA_DIR = ROOT_DIR / "app" / "data"
 METRICS_PATH = ROOT_DIR / "models" / "metrics.json"
+LIVE_METRICS_PATH = ROOT_DIR / "models" / "live_metrics.json"
 ANALYSIS_PATH = ROOT_DIR / "models" / "phase3_analysis.json"
 README_PATH = ROOT_DIR / "README.md"
 
 
 @st.cache_data(ttl=1800, show_spinner=False)
-def _cached_pm_csv(url: str) -> pd.DataFrame:
-    return fetch_live_pm25_csv(url)
+def _cached_cams_pm25(now_label: pd.Timestamp) -> pd.DataFrame:
+    return fetch_openmeteo_cams_pm25(now_label)
 
 
 @st.cache_data(ttl=1800, show_spinner=False)
@@ -44,9 +44,26 @@ def _cached_weather() -> pd.DataFrame:
 
 
 def _now_label() -> pd.Timestamp:
-    # Project timestamps intentionally use the AirNow UTC+7 hour-ending label.
-    utc_now = datetime.now(timezone.utc).replace(tzinfo=None)
-    return pd.Timestamp(utc_now + timedelta(hours=7)).floor("h")
+    """Return the current naive Asia/Dhaka hour-ending label used by training."""
+    return pd.Timestamp(datetime.now(ZoneInfo("Asia/Dhaka")).replace(tzinfo=None)).floor("h")
+
+
+def _seasonal_fallback_context(now_label: pd.Timestamp, pm: pd.DataFrame, latest_ts, latest_value, age_hours, warning: str) -> dict:
+    return {
+        "pm": pm,
+        "weather": empty_weather(),
+        "now": now_label,
+        "latest_timestamp": latest_ts,
+        "current_pm25": latest_value,
+        "age_hours": age_hours,
+        "freshness": "baseline",
+        "source": "train-fitted seasonal mean baseline",
+        "is_demo": False,
+        "baseline_fallback": True,
+        "source_warnings": [warning, "Forecasts below use train-fitted month/hour seasonal averages, not the live model."],
+        "weather_error": None,
+        "baseline_forecasts": {f"{h}h": seasonal_baseline_forecast(now_label, h) for h in (24, 48)},
+    }
 
 
 def get_forecast_context() -> dict:
@@ -54,13 +71,32 @@ def get_forecast_context() -> dict:
     if st.session_state.get("offline_demo", False):
         pm, description = placeholder_demo_pm25(now_label), "synthetic offline preview"
         source_meta = {"source": description, "is_demo": True, "warnings": ["Offline preview mode is enabled."]}
+    elif not live_models_gate_passed():
+        pm, description = load_bundled_demo_pm25(now_label)
+        source_meta = {
+            "source": description, "is_demo": True,
+            "warnings": ["The 24-hour CAMS model did not pass its 2024 paired-CI gate; showing historical demo mode."],
+        }
     else:
-        configured_url = live_csv_url()
-        pm, source_meta = load_pm25_with_fallbacks(
-            now_label,
-            csv_loader=(lambda: _cached_pm_csv(configured_url)) if configured_url else None,
-            demo_loader=load_bundled_demo_pm25,
-        )
+        try:
+            pm = _cached_cams_pm25(now_label)
+            latest_ts, latest_value = latest_valid_reading(pm)
+            if latest_ts is None or latest_value is None:
+                raise ValueError("Open-Meteo CAMS Global returned no valid PM2.5 value")
+        except Exception as exc:
+            empty_pm = pd.DataFrame(columns=["pm25", "status"], index=pd.DatetimeIndex([], name="timestamp"))
+            return _seasonal_fallback_context(
+                now_label, empty_pm, None, None, None,
+                f"Open-Meteo CAMS input unavailable ({type(exc).__name__}); using the seasonal baseline.",
+            )
+        age_hours = max(0.0, (now_label - latest_ts).total_seconds() / 3600)
+        if age_hours > 2:
+            return _seasonal_fallback_context(
+                now_label, pm, latest_ts, latest_value, age_hours,
+                f"Newest modeled CAMS value is {age_hours:.1f} hours old, over the 2-hour limit; using the seasonal baseline.",
+            )
+        source_meta = {"source": "Open-Meteo CAMS Global modeled PM2.5", "is_demo": False, "warnings": []}
+
     latest_ts, latest_value = latest_valid_reading(pm)
     if latest_ts is None or latest_value is None:
         pm = placeholder_demo_pm25(now_label)
@@ -80,25 +116,21 @@ def get_forecast_context() -> dict:
     elif state != "stale":
         try:
             weather = _cached_weather()
-        except Exception as exc:  # external API outage degrades to native-NaN LightGBM inputs
-            weather = empty_weather()
-            weather_error = f"Open-Meteo is unavailable ({type(exc).__name__}); forecast weather inputs are missing."
+        except Exception as exc:
+            return _seasonal_fallback_context(
+                now_label, pm, latest_ts, latest_value, age_hours,
+                f"Open-Meteo weather API unavailable ({type(exc).__name__}); using seasonal baseline forecasts.",
+            )
     else:
         weather = empty_weather()
         weather_error = "Forecast suppressed because the newest live PM2.5 reading is more than 24 hours old."
     return {
-        "pm": pm,
-        "weather": weather,
-        "now": latest_ts,
-        "current_pm25": latest_value,
-        "age_hours": age_hours,
-        "freshness": state,
-        "source": source_meta["source"],
-        "is_demo": source_meta["is_demo"],
-        "source_warnings": source_meta.get("warnings", []),
+        "pm": pm, "weather": weather, "now": latest_ts, "latest_timestamp": latest_ts,
+        "current_pm25": latest_value, "age_hours": age_hours, "freshness": state,
+        "source": source_meta["source"], "is_demo": source_meta["is_demo"],
+        "baseline_fallback": False, "source_warnings": source_meta.get("warnings", []),
         "weather_error": weather_error,
     }
-
 
 def _read_json(path: Path) -> dict:
     with path.open(encoding="utf-8") as f:
@@ -151,35 +183,48 @@ def _load_history_csv(name: str) -> pd.DataFrame | None:
 
 def _render_forecast(context: dict) -> None:
     st.title("Dhaka air forecast")
-    st.caption("Hourly PM₂.₅ outlook for Darussalam, Mirpur · 24h and 48h model estimates")
+    st.caption("Hourly PM₂.₅ outlook for Darussalam, Mirpur · CAMS modeled input · 24h and 48h estimates")
     ts = context["now"]
     timestamp_text = ts.strftime("%d %b %Y, %H:%M")
-    if context["is_demo"]:
-        st.warning(f"DEMO MODE · {context['source']}. Sample timestamp: {timestamp_text} (UTC+7 hour-ending label). The values below are historical demo model outputs, not current forecasts or live readings.")
+    if context.get("baseline_fallback"):
+        latest = context.get("latest_timestamp")
+        age = "API unavailable" if latest is None else f"newest modeled CAMS value is {context['age_hours']:.1f} hours old"
+        st.warning(f"SEASONAL BASELINE MODE · {age}. Forecasts below are month/hour averages, not live-model forecasts.")
+    elif context["is_demo"]:
+        st.warning(f"DEMO MODE · {context['source']}. Sample timestamp: {timestamp_text} (Asia/Dhaka hour-ending label). The values below are historical demo model outputs, not current forecasts or live readings.")
     elif context["freshness"] == "stale":
-        st.error(f"STALE DATA · Latest measured value is {context['age_hours']:.1f} hours old. Forecasts are hidden. Last timestamp: {timestamp_text}.")
+        st.error(f"STALE MODELED INPUT · Latest CAMS value is {context['age_hours']:.1f} hours old. Forecasts are hidden. Last timestamp: {timestamp_text}.")
     elif context["freshness"] == "delayed":
         st.warning(f"Delayed reading · Latest reading is {context['age_hours']:.1f} hours old. The t+24h forecast is about {max(0, 24-context['age_hours']):.0f} hours ahead of now.")
     else:
-        st.success(f"Latest valid PM₂.₅: {timestamp_text} · {context['age_hours']:.1f} hours old · Source: {context['source']}")
+        st.success(f"Latest modeled PM₂.₅: {timestamp_text} · {context['age_hours']:.1f} hours old · Source: {context['source']}")
 
-    current_name, current_color, _ = pm25_to_epa_category(context["current_pm25"])
-    st.markdown(
-        f"<div class='current-card' style='border-left:8px solid {current_color}'>"
-        f"<div class='eyebrow'>LATEST {('DEMO ' if context['is_demo'] else '')}PM₂.₅</div>"
-        f"<div class='current-value'>{context['current_pm25']:.1f}<span> µg/m³</span></div>"
-        f"<div class='category-label'>{current_name}</div></div>",
-        unsafe_allow_html=True,
-    )
-    if context["freshness"] == "stale" and not context["is_demo"]:
-        st.info("No recent measured PM₂.₅ input is available. Forecasts are hidden until a current source is configured.")
-        return
+    if context["current_pm25"] is None:
+        st.info("Current modeled PM₂.₅ is unavailable. A seasonal baseline forecast is shown below.")
+    else:
+        current_name, current_color, _ = pm25_to_epa_category(context["current_pm25"])
+        reading_ts = context.get("latest_timestamp") or ts
+        current_label = "LAST MODELED CAMS PM₂.₅" if context.get("baseline_fallback") else ("LATEST DEMO PM₂.₅" if context["is_demo"] else "LATEST MODELED CAMS PM₂.₅")
+        st.markdown(
+            f"<div class='current-card' style='border-left:8px solid {current_color}'>"
+            f"<div class='eyebrow'>{current_label}</div>"
+            f"<div class='current-value'>{context['current_pm25']:.1f}<span> µg/m³</span></div>"
+            f"<div class='category-label'>{current_name} · {reading_ts.strftime('%d %b %Y, %H:%M')}</div></div>",
+            unsafe_allow_html=True,
+        )
 
-    try:
-        output = forecast_at(context["pm"], context["weather"], ts, models=load_models())
-    except Exception as exc:
-        st.error(f"Forecast could not be computed: {type(exc).__name__}: {exc}")
-        return
+    if context.get("baseline_fallback"):
+        output = {"forecasts": context["baseline_forecasts"], "warnings": []}
+    else:
+        try:
+            live_models = None if context["is_demo"] else load_live_models()
+            output = forecast_at(
+                context["pm"], context["weather"], ts,
+                models=live_models if live_models is not None else load_models(),
+            )
+        except Exception as exc:
+            st.error(f"Forecast could not be computed: {type(exc).__name__}: {exc}")
+            return
     if context["weather_error"]:
         st.warning(context["weather_error"])
     for warning in context["source_warnings"] + output["warnings"]:
@@ -194,24 +239,37 @@ def _render_forecast(context: dict) -> None:
             unsafe_allow_html=True,
         )
         with col.container(key=f"forecast_{horizon}"):
-            st.subheader(f"{'Demo ' if context['is_demo'] else ''}{horizon} model estimate")
-            st.caption(f"Forecast for {target_label} (UTC+7 hour-ending)")
+            if context.get("baseline_fallback"):
+                st.subheader(f"{horizon} seasonal baseline")
+            elif horizon == "48h" and forecast.get("confidence_status") == "low_confidence":
+                st.subheader(f"{horizon} model estimate · low confidence")
+                st.warning("No demonstrated improvement over the seasonal average on the 2024 hindcast.")
+            else:
+                st.subheader(f"{'Demo ' if context['is_demo'] else ''}{horizon} model estimate")
+            st.caption(f"Forecast for {target_label} (Asia/Dhaka hour-ending)")
             st.markdown(f"<div class='forecast-number'>{forecast['point']:.1f}<small> µg/m³</small></div>", unsafe_allow_html=True)
-            st.markdown(f"**{forecast['category']}** · {forecast['q10']:.1f}–{forecast['q90']:.1f} µg/m³ (10–90% interval)")
+            if context.get("baseline_fallback"):
+                st.markdown(f"**{forecast['category']}** · train-fitted seasonal mean (month/hour)")
+            else:
+                st.markdown(f"**{forecast['category']}** · {forecast['q10']:.1f}–{forecast['q90']:.1f} µg/m³ (10–90% interval)")
             if forecast["alert"]:
                 st.error(f"Unhealthy alert threshold reached (≥{EPA_PM25_CATEGORIES[3][1]:.1f} µg/m³).")
-            st.progress(float(np.clip(forecast["point"] / max(forecast["q90"], 1.0), 0.0, 1.0)))
-            if forecast["could_reach_category"]:
+            denominator = forecast.get("q90", forecast["point"])
+            st.progress(float(np.clip(forecast["point"] / max(denominator, 1.0), 0.0, 1.0)))
+            if context.get("baseline_fallback"):
+                pass
+            elif forecast.get("could_reach_category"):
                 st.warning(f"Could reach {forecast['could_reach_category']} within the interval.")
             else:
                 st.caption("The upper interval endpoint stays in the headline category.")
             st.write(forecast["advice"])
 
-    st.caption("The headline point estimate is clipped to the conformal-adjusted, nonnegative 10–90% interval. See About / Data for the method and limitations.")
-    if context["is_demo"]:
+    if context.get("baseline_fallback"):
+        st.info("These are historical train-fitted seasonal averages used because current modeled CAMS input is unavailable or too old. They are not current readings or model forecasts.")
+    elif context["is_demo"]:
         st.info("These estimates use a historical sample from the measured Darussalam station record. They do not describe current Dhaka conditions.")
     else:
-        st.info("The model was trained on measured Darussalam station data in Mirpur. Check the source and age above; no currently validated live source is configured by default.")
+        st.info("Live forecasts use modeled Open-Meteo CAMS Global PM₂.₅, calibrated to measured Darussalam targets. This is a grid estimate, not a live monitor reading; local station conditions can differ.")
 
 
 def _render_history() -> None:
@@ -251,13 +309,40 @@ def _render_history() -> None:
 
 def _render_performance() -> None:
     st.title("Model performance")
-    st.caption("Held-out 2024 results and validation-calibrated uncertainty intervals.")
+    st.caption("Held-out 2024 results. The live forecast uses the separate modeled-CAMS results below.")
     try:
         metrics = _read_json(METRICS_PATH)
+        live_metrics = _read_json(LIVE_METRICS_PATH)
         analysis = _read_json(ANALYSIS_PATH)
     except (OSError, ValueError) as exc:
         st.error(f"Saved performance reports could not be loaded: {exc}")
         return
+    st.subheader("Live modeled CAMS input — 2024 test")
+    st.caption("Same issue-time rows for each model/baseline pair; CAMS grid values are modeled estimates, not Darussalam observations.")
+    live_rows = []
+    audit_rows = live_metrics.get("verified_baseline_audit", {}).get("baseline_and_model_comparison", {})
+    gate_rows = live_metrics.get("live_source_decision", {}).get("horizons", {})
+    for horizon, result in live_metrics["live_compatible_models"].items():
+        audited = audit_rows.get(horizon, {}).get("overall_metrics", {})
+        model = audited.get("live_model_openmeteo_inputs", result["test"]["Overall"])
+        baseline_name = gate_rows.get(horizon, {}).get("best_live_available_baseline", result.get("best_live_available_baseline", "damped_seasonal_plus_cams_anomaly"))
+        baseline = audited.get(baseline_name, result["damped_seasonal_baseline"]["Overall"])
+        ci = gate_rows.get(horizon, {}).get("bootstrap_ci_against_best", result["weekly_block_bootstrap_95pct_ci_difference"])
+        baseline_label = {
+            "seasonal_mean_month_hour": "Seasonal mean (month/hour)",
+            "damped_seasonal_plus_cams_anomaly": "Damped seasonal + CAMS anomaly",
+            "cams_persistence": "CAMS persistence",
+        }.get(baseline_name, "Live-available baseline")
+        live_rows.extend([
+            {"Horizon": horizon, "Input model": "CAMS-input LightGBM", "N": model["n"], "MAE (µg/m³)": model["mae"], "Within 1 category (%)": model["within_1_category_pct"], "F1 ≥55.5": model["f1_at_55_5"], "Paired MAE difference 95% CI": f"[{ci[0]:.2f}, {ci[1]:.2f}]"},
+            {"Horizon": horizon, "Input model": baseline_label, "N": baseline["n"], "MAE (µg/m³)": baseline["mae"], "Within 1 category (%)": baseline["within_1_category_pct"], "F1 ≥55.5": baseline["f1_at_55_5"], "Paired MAE difference 95% CI": "—"},
+        ])
+    st.dataframe(pd.DataFrame(live_rows), hide_index=True, width="stretch")
+    st.caption("MAE difference is model minus baseline; a fully negative interval supports a lower model error. Full seasonal results: reports/live_source_decision.md.")
+    if gate_rows.get("48h", {}).get("status") == "low_confidence":
+        st.warning("48h is low confidence: no demonstrated improvement over the seasonal average on the 2024 hindcast; its paired 95% CI includes zero.")
+    st.subheader("Measured-input historical Set A model")
+    st.caption("The results below describe the original measured-Darussalam-input model; they are not the live CAMS-input scores.")
     published = _load_published_summary()
     horizon_tabs = st.tabs(["24 hours", "48 hours"])
     figure_names = [
@@ -333,9 +418,9 @@ def _render_about(context: dict) -> None:
     st.title("About / Data")
     st.caption("How forecasts are built, what the inputs mean, and where they can fail.")
     st.subheader("Measured and modeled inputs")
-    st.markdown("- **Measured training target and demo sample:** CAMS-BD Darussalam station, Mirpur, Dhaka. Attribution: Ansari and Rafi, [Mendeley Data DOI 10.17632/hwmzyh5w4w.1](https://data.mendeley.com/datasets/hwmzyh5w4w/1), CC BY 4.0. The bundled demo sample is historical, not live.\n- **Live measured input:** Not configured. AirNowTech Embassy Dhaka `DK1010001` is historical-only; its data transmission stopped in March 2025.\n- **Modeled weather:** Open-Meteo forecast values using Copernicus-derived weather variables at the Darussalam coordinates. The bundled demo uses matching historical ERA5 weather.")
+    st.markdown("- **Measured training target and demo sample:** CAMS-BD Darussalam station, Mirpur, Dhaka. Attribution: Ansari and Rafi, [Mendeley Data DOI 10.17632/hwmzyh5w4w/1](https://data.mendeley.com/datasets/hwmzyh5w4w/1), CC BY 4.0. The bundled demo sample is historical, not live.\n- **Live modeled PM₂.₅ input:** Open-Meteo CAMS Global at its returned grid cell near Darussalam; it is an approximately 45 km model grid estimate, not a local monitor measurement. The separate live-compatible models were trained on Dhaka CAMS/ERA5 inputs and tested against Darussalam targets. Attribution: Rahman et al., [Mendeley Data DOI 10.17632/htz4fhttr4.1](https://data.mendeley.com/datasets/htz4fhttr4/1), CC BY 4.0; cite Open-Meteo and CAMS as described in their [API documentation](https://open-meteo.com/en/docs/air-quality-api).\n- **Historical measured input:** AirNowTech Embassy Dhaka `DK1010001` is retired; transmission stopped in March 2025.\n- **Weather:** ERA5 variables are used for model training; the live app uses corresponding Open-Meteo forecast variables, aligned to local hour-ending rows.")
     st.subheader("Forecast and interval method")
-    st.markdown("The app applies the saved LightGBM Set A point model and separate q10/q90 models. Each interval uses the calibration delta in `models/metrics.json`, clips endpoints at zero, sorts crossed quantiles, then clips the headline point into the interval. The interval is a 10–90% band, not a guarantee.")
+    st.markdown("Historical demo forecasts use the measured-input Set A model. Live forecasts use the separate CAMS-input models (`models/live_24h.joblib` and `models/live_48h.joblib`) with conformal 10–90% intervals calibrated on 2023 validation data. A horizon is marked demonstrated only when its paired 2024 weekly-block 95% CI against the best live-available baseline is below zero: 24h passes; 48h is low confidence with no demonstrated improvement over the seasonal average. If the newest CAMS value is more than two hours old, or either Open-Meteo API fails, the app shows the train-fitted seasonal baseline, clearly labelled, instead of model forecasts. Details are in `models/live_metrics.json` and `reports/live_source_decision.md`.")
     try:
         metrics = _read_json(METRICS_PATH)
         for h in ("24h", "48h"):
@@ -345,9 +430,9 @@ def _render_about(context: dict) -> None:
     except (OSError, ValueError, KeyError):
         st.warning("Saved interval coverage metrics could not be loaded.")
     st.subheader("Limitations")
-    st.markdown("- No validated live PM₂.₅ source is connected. Forecast page output is a historical demo estimate until a source is configured.\n- The model predicts Darussalam (Mirpur); measurements from other Dhaka sites may not match.\n- The district-level CAMS/ERA5 alternative performed worse than Darussalam measurements in the 2024 backtest; see the live-source assessment in the repository README.\n- Winter and post-monsoon interval coverage is lower than overall coverage. Sudden pollution spikes above 400 µg/m³ are often underpredicted.\n- The training record has a Feb–Jun 2021 measurement gap and comes from one station.\n- Weather inputs are modeled.")
+    st.markdown("- CAMS Global is a broad model grid, not a monitor at Darussalam; local spikes and spatial differences can be missed.\n- Mendeley and Open-Meteo expose valid-time PM estimates but not per-row CAMS initialization/lead metadata. The alignment uses only values with valid timestamps at or before the issue time, but the historical API does not provide archived run vintages for a strict as-issued replay.\n- CAMS forecast errors vary by year; see the annual source error table in `reports/live_source_decision.md`.\n- Winter and post-monsoon interval coverage is lower than overall coverage. Sudden pollution spikes above 400 µg/m³ are often underpredicted.\n- The training target record has a Feb–Jun 2021 measurement gap and comes from one station.\n- Weather and live PM₂.₅ inputs are modeled; do not interpret the output as an official observation or health advisory.")
     st.subheader("Terms and updates")
-    st.markdown("Open-Meteo's free API is **non-commercial use only**; see [Open-Meteo terms](https://open-meteo.com/en/terms). The AirNow archive is provided by the US EPA / U.S. Department of State, but is not a live source.\n\nThe timestamp currently selected is **" + context["now"].strftime("%Y-%m-%d %H:%M") + " UTC+7**. When demo data is shown, this is the historical sample time, not the current time.")
+    st.markdown("Open-Meteo's free API is **non-commercial use only**; see [Open-Meteo terms](https://open-meteo.com/en/terms). CAMS model data attribution is required. AirNow archive data is provided by the US EPA / U.S. Department of State, but is not a live source.\n\nThe timestamp currently selected is **" + context["now"].strftime("%Y-%m-%d %H:%M") + " Asia/Dhaka**. When demo data is shown, this is the historical sample time, not the current time.")
 
 
 def render_page(page: str, context: dict) -> None:

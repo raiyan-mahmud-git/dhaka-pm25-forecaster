@@ -1,0 +1,36 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from app.data_sources import parse_openmeteo_cams_payload, parse_openmeteo_payload
+from app.inference import forecast_at, load_live_models
+from src.features.build_features import FEATURE_COLS_A
+
+FIXTURE = Path(__file__).parent / "fixtures" / "openmeteo_live_parity_2024.json"
+
+
+def test_live_app_path_matches_training_features_on_winter_and_monsoon_snapshots():
+    data = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    assert len(data["cases"]) == 20
+    assert {case["season"] for case in data["cases"]} == {"winter", "monsoon"}
+    models = load_live_models()
+    for case in data["cases"]:
+        now = pd.Timestamp(case["issue_time"])
+        pm = parse_openmeteo_cams_payload(case["air_quality_response"], now)
+        weather = parse_openmeteo_payload(case["weather_response"])
+        assert pm.index.max() <= now  # future-valid source values never enter inference
+        source_time = now - pd.Timedelta(hours=2)
+        raw = case["air_quality_response"]["hourly"]
+        expected_pm = dict(zip(pd.to_datetime(raw["time"]), raw["pm2_5"], strict=True))[source_time]
+        assert pm.loc[now, "pm25"] == expected_pm  # the source's +2h alignment is preserved
+        actual = forecast_at(pm, weather, now, models=models)["features"].loc[now, FEATURE_COLS_A]
+        expected = case["expected_training_features"]
+        for feature in FEATURE_COLS_A:
+            if expected[feature] is None:
+                assert pd.isna(actual[feature]), (case["issue_time"], feature)
+            else:
+                assert np.isclose(float(actual[feature]), float(expected[feature]), atol=1e-8), (case["issue_time"], feature)

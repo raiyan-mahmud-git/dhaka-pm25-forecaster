@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from io import StringIO
+from email.utils import parsedate_to_datetime
+from datetime import datetime, timezone
 import os
 import time
 from pathlib import Path
@@ -16,6 +18,8 @@ from src.config import ROOT_DIR
 from src.data.fetch_openmeteo import DARUSSALAM_LAT, DARUSSALAM_LON, HOURLY_VARS
 
 OPENMETEO_FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+OPENMETEO_AIR_QUALITY_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
+LIVE_PM25_ALIGNMENT_LAG_HOURS = 2
 WEATHER_COLUMNS = ["era5_temp", "era5_rh", "era5_ws", "era5_wd", "era5_precip", "era5_pressure"]
 WEATHER_API_COLUMNS = [
     "temperature_2m", "relative_humidity_2m", "wind_speed_10m",
@@ -100,10 +104,98 @@ def fetch_openmeteo_weather(timeout: float = 12.0, retries: int = 1) -> pd.DataF
             return parse_openmeteo_payload(response.json())
         except (requests.RequestException, ValueError) as exc:
             last_error = exc
-            if attempt < retries:
-                time.sleep(0.4 * (attempt + 1))
+            if attempt < retries and _should_retry_openmeteo(exc):
+                time.sleep(_openmeteo_retry_delay(exc, attempt))
     assert last_error is not None
     raise last_error
+
+
+def fetch_openmeteo_cams_pm25(
+    now_label: pd.Timestamp,
+    timeout: float = 20.0,
+    retries: int = 1,
+) -> pd.DataFrame:
+    """Fetch modeled CAMS Global PM2.5 and align valid hours to issue time.
+
+    The API's local hourly value at t-2h is aligned to the project feature row t.
+    Future-valid values are discarded before they reach inference.
+    """
+    now = pd.Timestamp(now_label)
+    if now.tzinfo is not None:
+        raise ValueError("now_label must be a timezone-naive Asia/Dhaka timestamp")
+    now = now.floor("h")
+    params = {
+        "latitude": DARUSSALAM_LAT,
+        "longitude": DARUSSALAM_LON,
+        "hourly": "pm2_5",
+        "timezone": "Asia/Dhaka",
+        "past_days": 10,
+        "forecast_days": 3,
+        "domains": "cams_global",
+    }
+    last_error: Exception | None = None
+    for attempt in range(retries + 1):
+        try:
+            response = requests.get(OPENMETEO_AIR_QUALITY_URL, params=params, timeout=timeout)
+            response.raise_for_status()
+            return parse_openmeteo_cams_payload(response.json(), now)
+        except (requests.RequestException, ValueError, TypeError) as exc:
+            last_error = exc
+            if attempt < retries and _should_retry_openmeteo(exc):
+                time.sleep(_openmeteo_retry_delay(exc, attempt))
+    assert last_error is not None
+    raise last_error
+
+
+def _should_retry_openmeteo(exc: Exception) -> bool:
+    response = getattr(exc, "response", None)
+    status = getattr(response, "status_code", None)
+    return status is None or status == 429 or status >= 500
+
+
+def _openmeteo_retry_delay(exc: Exception, attempt: int) -> float:
+    response = getattr(exc, "response", None)
+    retry_after = getattr(response, "headers", {}).get("Retry-After") if response is not None else None
+    if retry_after is not None:
+        try:
+            return min(10.0, max(0.0, float(retry_after)))
+        except (TypeError, ValueError):
+            try:
+                retry_at = parsedate_to_datetime(retry_after)
+                if retry_at.tzinfo is None:
+                    retry_at = retry_at.replace(tzinfo=timezone.utc)
+                return min(10.0, max(0.0, (retry_at - datetime.now(timezone.utc)).total_seconds()))
+            except (TypeError, ValueError, OverflowError):
+                pass
+    return min(4.0, 0.5 * (2**attempt))
+
+
+def parse_openmeteo_cams_payload(payload: dict[str, Any], now_label: pd.Timestamp) -> pd.DataFrame:
+    """Parse the saved/API Air Quality response, apply the +2h feature lag, and clip future rows."""
+    now = pd.Timestamp(now_label)
+    if now.tzinfo is not None:
+        raise ValueError("now_label must be a timezone-naive Asia/Dhaka timestamp")
+    now = now.floor("h")
+    hourly = payload.get("hourly")
+    if not isinstance(hourly, dict) or "time" not in hourly:
+        raise ValueError("Open-Meteo Air Quality response is missing hourly time data")
+    if payload.get("timezone") != "Asia/Dhaka":
+        raise ValueError("Open-Meteo Air Quality response timezone is not Asia/Dhaka")
+    times = pd.DatetimeIndex(pd.to_datetime(hourly["time"], errors="coerce"))
+    values = hourly.get("pm2_5")
+    if values is None or len(values) != len(times):
+        raise ValueError("Open-Meteo Air Quality response has invalid pm2_5 values")
+    frame = pd.DataFrame({"pm25": pd.to_numeric(values, errors="coerce")}, index=times)
+    valid = np.isfinite(frame["pm25"]) & (frame["pm25"] >= 0)
+    frame["status"] = np.where(valid, "ok", "no_reading")
+    frame["data_type"] = "MODELED_OPENMETEO_CAMS_GLOBAL"
+    frame.index = frame.index + pd.Timedelta(hours=LIVE_PM25_ALIGNMENT_LAG_HOURS)
+    frame.index.name = "timestamp"
+    frame = frame.loc[frame.index <= now].sort_index()
+    frame = frame[~frame.index.duplicated(keep="last")]
+    if frame.empty or not frame["pm25"].notna().any():
+        raise ValueError("Open-Meteo Air Quality returned no usable PM2.5 hours at or before now")
+    return frame
 
 
 def empty_weather() -> pd.DataFrame:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -23,6 +23,8 @@ class ModelBundle:
     q10: dict[int, Any]
     q90: dict[int, Any]
     deltas: dict[int, float]
+    feature_columns: list[str] | None = None
+    horizon_gate: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
 @lru_cache(maxsize=1)
@@ -41,6 +43,75 @@ def load_models() -> ModelBundle:
         if names != FEATURE_COLS_A:
             raise ValueError("A saved model does not match FEATURE_COLS_A in order")
     return ModelBundle(point=point, q10=q10, q90=q90, deltas=deltas)
+
+
+@lru_cache(maxsize=1)
+def load_live_models() -> ModelBundle:
+    """Load live models when the 24h CI gate passes; retain per-horizon confidence."""
+    import json
+
+    metrics_path = MODELS_DIR / "live_metrics.json"
+    with metrics_path.open(encoding="utf-8") as f:
+        metrics = json.load(f)
+    decision = metrics.get("live_source_decision", {})
+    horizon_gate = decision.get("horizons", {})
+    if not horizon_gate.get("24h", {}).get("passes", decision.get("passed", False)):
+        raise RuntimeError("CAMS live models are held out because the 24h 2024 CI gate failed")
+    bundles = {h: joblib.load(MODELS_DIR / f"live_{h}h.joblib") for h in HORIZONS}
+    for horizon, bundle in bundles.items():
+        features = bundle.get("feature_columns")
+        if not features or any(column not in FEATURE_COLS_A for column in features):
+            raise ValueError(f"The live {horizon}h model has invalid feature columns")
+        if int(bundle.get("alignment_lag_hours", -1)) != 2:
+            raise ValueError(f"The live {horizon}h model has an unexpected PM2.5 alignment")
+    return ModelBundle(
+        point={h: bundles[h]["model"] for h in HORIZONS},
+        q10={h: bundles[h]["q10_model"] for h in HORIZONS},
+        q90={h: bundles[h]["q90_model"] for h in HORIZONS},
+        deltas={h: float(bundles[h]["conformal_delta"]) for h in HORIZONS},
+        feature_columns=list(bundles[24]["feature_columns"]),
+        horizon_gate=horizon_gate,
+    )
+
+
+@lru_cache(maxsize=1)
+def live_models_gate_passed() -> bool:
+    """Return whether both saved CAMS models beat baseline on the 2024 test."""
+    import json
+
+    try:
+        with (MODELS_DIR / "live_metrics.json").open(encoding="utf-8") as f:
+            metrics = json.load(f)
+    except (OSError, ValueError):
+        return False
+    decision = metrics.get("live_source_decision", {})
+    horizons = decision.get("horizons", {})
+    return bool(horizons.get("24h", {}).get("passes", decision.get("passed", False)))
+
+
+def seasonal_baseline_forecast(issue_time: pd.Timestamp, horizon: int) -> dict[str, Any]:
+    """Return the train-fitted month/hour seasonal mean without using PM inputs."""
+    import json
+
+    with (MODELS_DIR / "live_metrics.json").open(encoding="utf-8") as f:
+        metrics = json.load(f)
+    means = metrics.get("fallback_seasonal_mean_by_month_hour", {})
+    target = pd.Timestamp(issue_time) + pd.Timedelta(hours=horizon)
+    key = f"{target.month}-{target.hour}"
+    if key not in means:
+        raise KeyError(f"No train-fitted seasonal mean for target month/hour {key}")
+    value = float(means[key])
+    category, color, advice = pm25_to_epa_category(value)
+    return {
+        "horizon": horizon,
+        "target_timestamp": target,
+        "point": value,
+        "category": category,
+        "color": color,
+        "advice": advice,
+        "alert": value >= EPA_PM25_CATEGORIES[3][1],
+        "baseline_label": "Seasonal mean (month/hour)",
+    }
 
 
 def hourly_input_grid(
@@ -89,7 +160,8 @@ def forecast_at(
     features = build_features(pm_grid, weather_grid, include_targets=False)
     if now not in features.index:
         raise ValueError("now is outside the prepared hourly input grid")
-    x = features.loc[[now], FEATURE_COLS_A]
+    feature_columns = models.feature_columns or FEATURE_COLS_A
+    x = features.loc[[now], feature_columns]
     missing = [name for name in FEATURE_COLS_A if pd.isna(x.iloc[0][name])]
     forecasts: dict[str, Any] = {}
     for horizon in HORIZONS:
@@ -120,6 +192,8 @@ def forecast_at(
             "raw_q10": q10_raw,
             "raw_q90": q90_raw,
             "delta": delta,
+            "confidence_status": models.horizon_gate.get(f"{horizon}h", {}).get("status", "not_assessed"),
+            "confidence_reason": models.horizon_gate.get(f"{horizon}h", {}).get("reason"),
         }
     warnings_out = []
     if missing:
