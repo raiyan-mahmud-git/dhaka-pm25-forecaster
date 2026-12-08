@@ -202,13 +202,15 @@ def _render_openaq_comparison() -> None:
     if result.get("status") != "ok":
         st.info("No usable hourly PM₂.₅ data was returned from nearby OpenAQ monitors.")
         return
-    st.caption(f"Search radius: {result['radius_km']:.0f} km · checked up to {result.get('locations_inspected', 0)} nearby locations · comparison period: {result['comparison_period']} · OpenAQ's radius search is capped at 25 km.")
+    st.caption(f"Search radius: {result['radius_km']:.0f} km · checked up to {result.get('locations_inspected', 0)} nearby locations · query window: {result['comparison_period']} · OpenAQ's radius search is capped at 25 km. Actual history coverage depends on each monitor.")
     rows = []
     for location in result["locations"]:
         rows.append({
             "Monitor": location["location"], "Distance (km)": location["distance_km"],
             "Latest hourly value": location["latest_measurement"], "Units": location["units"],
-            "History begins": location["history_start"], "Hourly records (2025+)": location["hourly_rows_2025_2026"],
+            "Sensor history begins (OpenAQ)": location.get("sensor_history_start", "Not supplied by OpenAQ"),
+            "First returned hour in query": location.get("first_returned_hour", "Rerun comparison to retrieve"),
+            "Hourly records in query": location["hourly_rows_2025_2026"],
             "Provider": location["provider"], "Source attribution": location["source_attribution"],
             "License": location["license"],
         })

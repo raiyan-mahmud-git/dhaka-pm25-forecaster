@@ -317,14 +317,15 @@ def run_openaq_comparison(api_key: str) -> dict[str, Any]:
             if series.empty:
                 return None
             latest = series.index.max()
-            start = _sensor_start(sensor) or f"First observed since {COMPARISON_START}"
             return {
                 "location": str(location.get("name") or f"OpenAQ location {location.get('id')}"),
                 "location_id": location.get("id"), "sensor_id": int(sensor_id),
                 "distance_km": round(distance, 1), "provider": _provider(location),
                 "license": _license_names(location), "source_attribution": _attribution_names(location),
                 "units": "µg/m³" if _unit_factor(_sensor_unit(sensor)) else _sensor_unit(sensor),
-                "history_start": start, "latest_measurement": latest.isoformat(),
+                "sensor_history_start": _sensor_start(sensor) or "Not supplied by OpenAQ",
+                "first_returned_hour": series.index.min().isoformat(),
+                "latest_measurement": latest.isoformat(),
                 "hourly_rows_2025_2026": int(len(series)), "series": series,
             }
 
