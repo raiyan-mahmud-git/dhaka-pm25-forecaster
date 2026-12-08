@@ -1,0 +1,33 @@
+{
+  "format": "LightGBM native text booster; load with lightgbm.Booster(model_file=...)",
+  "default_app_format": "joblib (unchanged)",
+  "features": [
+    "era5_temp",
+    "era5_rh",
+    "era5_ws",
+    "era5_wd_sin",
+    "era5_wd_cos",
+    "era5_precip",
+    "era5_pressure",
+    "era5_temp_lag_24h",
+    "era5_rh_lag_24h",
+    "era5_ws_lag_24h",
+    "hour",
+    "hour_sin",
+    "hour_cos",
+    "dayofweek",
+    "is_weekend",
+    "month",
+    "month_sin",
+    "month_cos",
+    "season_id"
+  ],
+  "models": {
+    "live_24h_point.txt": 1421559,
+    "live_24h_q10.txt": 1473919,
+    "live_24h_q90.txt": 1470534,
+    "live_48h_point.txt": 835934,
+    "live_48h_q10.txt": 870888,
+    "live_48h_q90.txt": 868131
+  }
+}

@@ -658,32 +658,30 @@
         -4.0468351718894855,
         -0.47580352135267523
       ],
-      "conformal_delta": 31.09173112848091,
+      "conformal_delta": 8.932031722454205,
       "conformal_coverage_by_season": {
-        "Overall": {
-          "coverage_pct": 91.42321512263709,
-          "mean_width": 139.07777618438922,
-          "n": 6401
-        },
         "Winter": {
-          "coverage_pct": 88.67749419953597,
-          "mean_width": 204.7499611955028,
-          "n": 2155
+          "n": 2155,
+          "coverage_pct": 79.02552204176334
         },
         "Pre-Monsoon": {
-          "coverage_pct": 90.8660351826793,
-          "mean_width": 133.66447907580664,
-          "n": 1478
+          "n": 1478,
+          "coverage_pct": 79.76995940460081
         },
         "Monsoon": {
-          "coverage_pct": 96.28691983122363,
-          "mean_width": 83.47114818039758,
-          "n": 2370
+          "n": 2370,
+          "coverage_pct": 89.53586497890296
         },
         "Post-Monsoon": {
-          "coverage_pct": 79.39698492462311,
-          "mean_width": 134.7184867296042,
-          "n": 398
+          "n": 398,
+          "coverage_pct": 66.83417085427136
+        },
+        "Overall": {
+          "coverage_pct": 82.33088579909389,
+          "mean_width": 101.19769846277813,
+          "median_width": 78.39673193173223,
+          "median_epa_categories_spanned": 3.0,
+          "n": 6401
         }
       },
       "best_live_available_baseline": "damped_seasonal_plus_cams_anomaly",
@@ -761,30 +759,372 @@
         }
       },
       "validation_conformal_coverage": {
-        "Overall": {
-          "coverage_pct": 90.00492975104757,
-          "mean_width": 144.09749292262657,
-          "n": 8114
-        },
         "Winter": {
-          "coverage_pct": 86.30293780999618,
-          "mean_width": 203.24237749729863,
-          "n": 2621
+          "n": 2621,
+          "coverage_pct": 77.03166730255627
         },
         "Pre-Monsoon": {
-          "coverage_pct": 88.50574712643679,
-          "mean_width": 149.4693106531098,
-          "n": 2088
+          "n": 2088,
+          "coverage_pct": 77.29885057471265
         },
         "Monsoon": {
-          "coverage_pct": 93.43715239154616,
-          "mean_width": 86.79541127602647,
-          "n": 2697
+          "n": 2697,
+          "coverage_pct": 83.6114200964034
         },
         "Post-Monsoon": {
-          "coverage_pct": 95.05649717514125,
-          "mean_width": 127.58423912236663,
-          "n": 708
+          "n": 708,
+          "coverage_pct": 85.31073446327684
+        },
+        "Overall": {
+          "coverage_pct": 80.00985950209515,
+          "mean_width": 105.5185054863387,
+          "median_width": 87.00045829047342,
+          "median_epa_categories_spanned": 3.0,
+          "n": 8114
+        }
+      },
+      "conformal_target_coverage_pct": 80,
+      "interval_label": "Likely range (about 80%)",
+      "interval_calibrations": {
+        "80": {
+          "target_coverage_pct": 80,
+          "delta": 8.932031722454205,
+          "splits": {
+            "2023_validation": {
+              "n": 8114,
+              "coverage_pct": 80.00985950209515,
+              "mean_width": 105.5185054863387,
+              "median_width": 87.00045829047342,
+              "median_epa_categories_spanned": 3.0,
+              "by_season": {
+                "Winter": {
+                  "n": 2621,
+                  "coverage_pct": 77.03166730255627
+                },
+                "Pre-Monsoon": {
+                  "n": 2088,
+                  "coverage_pct": 77.29885057471265
+                },
+                "Monsoon": {
+                  "n": 2697,
+                  "coverage_pct": 83.6114200964034
+                },
+                "Post-Monsoon": {
+                  "n": 708,
+                  "coverage_pct": 85.31073446327684
+                },
+                "Overall": {
+                  "coverage_pct": 80.00985950209515,
+                  "mean_width": 105.5185054863387,
+                  "median_width": 87.00045829047342,
+                  "median_epa_categories_spanned": 3.0,
+                  "n": 8114
+                }
+              },
+              "by_month": {
+                "1": {
+                  "n": 609,
+                  "coverage_pct": 64.86042692939245
+                },
+                "2": {
+                  "n": 669,
+                  "coverage_pct": 82.66068759342302
+                },
+                "3": {
+                  "n": 732,
+                  "coverage_pct": 82.78688524590164
+                },
+                "4": {
+                  "n": 680,
+                  "coverage_pct": 74.41176470588235
+                },
+                "5": {
+                  "n": 676,
+                  "coverage_pct": 74.2603550295858
+                },
+                "6": {
+                  "n": 541,
+                  "coverage_pct": 66.17375231053605
+                },
+                "7": {
+                  "n": 734,
+                  "coverage_pct": 94.4141689373297
+                },
+                "8": {
+                  "n": 728,
+                  "coverage_pct": 76.92307692307693
+                },
+                "9": {
+                  "n": 694,
+                  "coverage_pct": 92.79538904899135
+                },
+                "10": {
+                  "n": 708,
+                  "coverage_pct": 85.31073446327684
+                },
+                "11": {
+                  "n": 672,
+                  "coverage_pct": 81.99404761904762
+                },
+                "12": {
+                  "n": 671,
+                  "coverage_pct": 77.4962742175857
+                }
+              }
+            },
+            "2024_test": {
+              "n": 6401,
+              "coverage_pct": 82.33088579909389,
+              "mean_width": 101.19769846277813,
+              "median_width": 78.39673193173223,
+              "median_epa_categories_spanned": 3.0,
+              "by_season": {
+                "Winter": {
+                  "n": 2155,
+                  "coverage_pct": 79.02552204176334
+                },
+                "Pre-Monsoon": {
+                  "n": 1478,
+                  "coverage_pct": 79.76995940460081
+                },
+                "Monsoon": {
+                  "n": 2370,
+                  "coverage_pct": 89.53586497890296
+                },
+                "Post-Monsoon": {
+                  "n": 398,
+                  "coverage_pct": 66.83417085427136
+                },
+                "Overall": {
+                  "coverage_pct": 82.33088579909389,
+                  "mean_width": 101.19769846277813,
+                  "median_width": 78.39673193173223,
+                  "median_epa_categories_spanned": 3.0,
+                  "n": 6401
+                }
+              },
+              "by_month": {
+                "1": {
+                  "n": 647,
+                  "coverage_pct": 78.36166924265842
+                },
+                "2": {
+                  "n": 546,
+                  "coverage_pct": 78.3882783882784
+                },
+                "3": {
+                  "n": 362,
+                  "coverage_pct": 83.97790055248619
+                },
+                "4": {
+                  "n": 439,
+                  "coverage_pct": 79.04328018223235
+                },
+                "5": {
+                  "n": 677,
+                  "coverage_pct": 77.99113737075332
+                },
+                "6": {
+                  "n": 541,
+                  "coverage_pct": 89.27911275415896
+                },
+                "7": {
+                  "n": 744,
+                  "coverage_pct": 92.06989247311827
+                },
+                "8": {
+                  "n": 644,
+                  "coverage_pct": 90.06211180124224
+                },
+                "9": {
+                  "n": 441,
+                  "coverage_pct": 84.80725623582767
+                },
+                "10": {
+                  "n": 398,
+                  "coverage_pct": 66.83417085427136
+                },
+                "11": {
+                  "n": 609,
+                  "coverage_pct": 79.80295566502463
+                },
+                "12": {
+                  "n": 353,
+                  "coverage_pct": 79.88668555240793
+                }
+              }
+            }
+          }
+        },
+        "90": {
+          "target_coverage_pct": 90,
+          "delta": 31.09173112848091,
+          "splits": {
+            "2023_validation": {
+              "n": 8114,
+              "coverage_pct": 90.00492975104757,
+              "mean_width": 144.09749292262657,
+              "median_width": 127.78317723519837,
+              "median_epa_categories_spanned": 4.0,
+              "by_season": {
+                "Winter": {
+                  "n": 2621,
+                  "coverage_pct": 86.30293780999618
+                },
+                "Pre-Monsoon": {
+                  "n": 2088,
+                  "coverage_pct": 88.50574712643679
+                },
+                "Monsoon": {
+                  "n": 2697,
+                  "coverage_pct": 93.43715239154616
+                },
+                "Post-Monsoon": {
+                  "n": 708,
+                  "coverage_pct": 95.05649717514125
+                }
+              },
+              "by_month": {
+                "1": {
+                  "n": 609,
+                  "coverage_pct": 75.53366174055829
+                },
+                "2": {
+                  "n": 669,
+                  "coverage_pct": 89.23766816143498
+                },
+                "3": {
+                  "n": 732,
+                  "coverage_pct": 91.2568306010929
+                },
+                "4": {
+                  "n": 680,
+                  "coverage_pct": 87.3529411764706
+                },
+                "5": {
+                  "n": 676,
+                  "coverage_pct": 86.68639053254438
+                },
+                "6": {
+                  "n": 541,
+                  "coverage_pct": 86.50646950092421
+                },
+                "7": {
+                  "n": 734,
+                  "coverage_pct": 98.9100817438692
+                },
+                "8": {
+                  "n": 728,
+                  "coverage_pct": 89.56043956043956
+                },
+                "9": {
+                  "n": 694,
+                  "coverage_pct": 97.11815561959655
+                },
+                "10": {
+                  "n": 708,
+                  "coverage_pct": 95.05649717514125
+                },
+                "11": {
+                  "n": 672,
+                  "coverage_pct": 90.47619047619048
+                },
+                "12": {
+                  "n": 671,
+                  "coverage_pct": 88.97168405365127
+                }
+              }
+            },
+            "2024_test": {
+              "n": 6401,
+              "coverage_pct": 91.42321512263709,
+              "mean_width": 139.07777618438922,
+              "median_width": 119.27852302138403,
+              "median_epa_categories_spanned": 4.0,
+              "by_season": {
+                "Winter": {
+                  "n": 2155,
+                  "coverage_pct": 88.67749419953597
+                },
+                "Pre-Monsoon": {
+                  "n": 1478,
+                  "coverage_pct": 90.8660351826793
+                },
+                "Monsoon": {
+                  "n": 2370,
+                  "coverage_pct": 96.28691983122363
+                },
+                "Post-Monsoon": {
+                  "n": 398,
+                  "coverage_pct": 79.39698492462311
+                }
+              },
+              "by_month": {
+                "1": {
+                  "n": 647,
+                  "coverage_pct": 87.32612055641422
+                },
+                "2": {
+                  "n": 546,
+                  "coverage_pct": 89.01098901098901
+                },
+                "3": {
+                  "n": 362,
+                  "coverage_pct": 91.71270718232044
+                },
+                "4": {
+                  "n": 439,
+                  "coverage_pct": 91.34396355353076
+                },
+                "5": {
+                  "n": 677,
+                  "coverage_pct": 90.10339734121122
+                },
+                "6": {
+                  "n": 541,
+                  "coverage_pct": 94.45471349353049
+                },
+                "7": {
+                  "n": 744,
+                  "coverage_pct": 98.65591397849462
+                },
+                "8": {
+                  "n": 644,
+                  "coverage_pct": 97.36024844720497
+                },
+                "9": {
+                  "n": 441,
+                  "coverage_pct": 92.97052154195012
+                },
+                "10": {
+                  "n": 398,
+                  "coverage_pct": 79.39698492462311
+                },
+                "11": {
+                  "n": 609,
+                  "coverage_pct": 91.46141215106732
+                },
+                "12": {
+                  "n": 353,
+                  "coverage_pct": 85.8356940509915
+                }
+              }
+            }
+          }
+        }
+      },
+      "october_drift_diagnostics": {
+        "2023_validation": {
+          "n": 708,
+          "target_mean": 78.0244209039548,
+          "point_mae": 26.34180985304242,
+          "point_bias_pred_minus_target": -13.284226736271735
+        },
+        "2024_test": {
+          "n": 398,
+          "target_mean": 100.76841708542715,
+          "point_mae": 46.5634713479077,
+          "point_bias_pred_minus_target": -36.327423602539845
         }
       }
     },
@@ -884,32 +1224,30 @@
         -3.222398241571668,
         0.14040433747017517
       ],
-      "conformal_delta": 32.4750490885383,
+      "conformal_delta": 8.894599294086674,
       "conformal_coverage_by_season": {
-        "Overall": {
-          "coverage_pct": 91.5504511894996,
-          "mean_width": 143.00123460472537,
-          "n": 6095
-        },
         "Winter": {
-          "coverage_pct": 88.87269193391643,
-          "mean_width": 214.117422792532,
-          "n": 2058
+          "n": 2058,
+          "coverage_pct": 79.25170068027211
         },
         "Pre-Monsoon": {
-          "coverage_pct": 89.54903364352184,
-          "mean_width": 135.0393059029824,
-          "n": 1397
+          "n": 1397,
+          "coverage_pct": 77.59484609878311
         },
         "Monsoon": {
-          "coverage_pct": 96.44405897658282,
-          "mean_width": 85.18210305186193,
-          "n": 2306
+          "n": 2306,
+          "coverage_pct": 89.50563746747615
         },
         "Post-Monsoon": {
-          "coverage_pct": 82.63473053892216,
-          "mean_width": 137.30248151110808,
-          "n": 334
+          "n": 334,
+          "coverage_pct": 68.8622754491018
+        },
+        "Overall": {
+          "coverage_pct": 82.18211648892535,
+          "mean_width": 103.53748155905872,
+          "median_width": 78.60477735613324,
+          "median_epa_categories_spanned": 3.0,
+          "n": 6095
         }
       },
       "best_live_available_baseline": "seasonal_mean_month_hour",
@@ -987,30 +1325,372 @@
         }
       },
       "validation_conformal_coverage": {
-        "Overall": {
-          "coverage_pct": 90.00369321679183,
-          "mean_width": 149.34286420051893,
-          "n": 8123
-        },
         "Winter": {
-          "coverage_pct": 86.57794676806083,
-          "mean_width": 211.80564359639092,
-          "n": 2630
+          "n": 2630,
+          "coverage_pct": 77.6045627376426
         },
         "Pre-Monsoon": {
-          "coverage_pct": 88.26628352490421,
-          "mean_width": 153.9431396517829,
-          "n": 2088
+          "n": 2088,
+          "coverage_pct": 78.40038314176245
         },
         "Monsoon": {
-          "coverage_pct": 93.43715239154616,
-          "mean_width": 88.29473697806229,
-          "n": 2697
+          "n": 2697,
+          "coverage_pct": 82.01705598813497
         },
         "Post-Monsoon": {
-          "coverage_pct": 94.77401129943502,
-          "mean_width": 136.298110197105,
-          "n": 708
+          "n": 708,
+          "coverage_pct": 86.01694915254238
+        },
+        "Overall": {
+          "coverage_pct": 80.00738643358365,
+          "mean_width": 108.84456273041104,
+          "median_width": 88.9852885113293,
+          "median_epa_categories_spanned": 3.0,
+          "n": 8123
+        }
+      },
+      "conformal_target_coverage_pct": 80,
+      "interval_label": "Likely range (about 80%)",
+      "interval_calibrations": {
+        "80": {
+          "target_coverage_pct": 80,
+          "delta": 8.894599294086674,
+          "splits": {
+            "2023_validation": {
+              "n": 8123,
+              "coverage_pct": 80.00738643358365,
+              "mean_width": 108.84456273041104,
+              "median_width": 88.9852885113293,
+              "median_epa_categories_spanned": 3.0,
+              "by_season": {
+                "Winter": {
+                  "n": 2630,
+                  "coverage_pct": 77.6045627376426
+                },
+                "Pre-Monsoon": {
+                  "n": 2088,
+                  "coverage_pct": 78.40038314176245
+                },
+                "Monsoon": {
+                  "n": 2697,
+                  "coverage_pct": 82.01705598813497
+                },
+                "Post-Monsoon": {
+                  "n": 708,
+                  "coverage_pct": 86.01694915254238
+                },
+                "Overall": {
+                  "coverage_pct": 80.00738643358365,
+                  "mean_width": 108.84456273041104,
+                  "median_width": 88.9852885113293,
+                  "median_epa_categories_spanned": 3.0,
+                  "n": 8123
+                }
+              },
+              "by_month": {
+                "1": {
+                  "n": 594,
+                  "coverage_pct": 67.17171717171718
+                },
+                "2": {
+                  "n": 669,
+                  "coverage_pct": 81.31539611360239
+                },
+                "3": {
+                  "n": 732,
+                  "coverage_pct": 84.01639344262296
+                },
+                "4": {
+                  "n": 680,
+                  "coverage_pct": 76.3235294117647
+                },
+                "5": {
+                  "n": 676,
+                  "coverage_pct": 74.40828402366864
+                },
+                "6": {
+                  "n": 541,
+                  "coverage_pct": 67.09796672828097
+                },
+                "7": {
+                  "n": 734,
+                  "coverage_pct": 94.4141689373297
+                },
+                "8": {
+                  "n": 728,
+                  "coverage_pct": 73.48901098901099
+                },
+                "9": {
+                  "n": 694,
+                  "coverage_pct": 89.48126801152738
+                },
+                "10": {
+                  "n": 708,
+                  "coverage_pct": 86.01694915254238
+                },
+                "11": {
+                  "n": 672,
+                  "coverage_pct": 80.05952380952381
+                },
+                "12": {
+                  "n": 695,
+                  "coverage_pct": 80.57553956834532
+                }
+              }
+            },
+            "2024_test": {
+              "n": 6095,
+              "coverage_pct": 82.18211648892535,
+              "mean_width": 103.53748155905872,
+              "median_width": 78.60477735613324,
+              "median_epa_categories_spanned": 3.0,
+              "by_season": {
+                "Winter": {
+                  "n": 2058,
+                  "coverage_pct": 79.25170068027211
+                },
+                "Pre-Monsoon": {
+                  "n": 1397,
+                  "coverage_pct": 77.59484609878311
+                },
+                "Monsoon": {
+                  "n": 2306,
+                  "coverage_pct": 89.50563746747615
+                },
+                "Post-Monsoon": {
+                  "n": 334,
+                  "coverage_pct": 68.8622754491018
+                },
+                "Overall": {
+                  "coverage_pct": 82.18211648892535,
+                  "mean_width": 103.53748155905872,
+                  "median_width": 78.60477735613324,
+                  "median_epa_categories_spanned": 3.0,
+                  "n": 6095
+                }
+              },
+              "by_month": {
+                "1": {
+                  "n": 623,
+                  "coverage_pct": 79.45425361155698
+                },
+                "2": {
+                  "n": 545,
+                  "coverage_pct": 81.28440366972477
+                },
+                "3": {
+                  "n": 313,
+                  "coverage_pct": 86.5814696485623
+                },
+                "4": {
+                  "n": 431,
+                  "coverage_pct": 71.22969837587007
+                },
+                "5": {
+                  "n": 653,
+                  "coverage_pct": 77.4885145482389
+                },
+                "6": {
+                  "n": 517,
+                  "coverage_pct": 88.58800773694391
+                },
+                "7": {
+                  "n": 744,
+                  "coverage_pct": 93.01075268817203
+                },
+                "8": {
+                  "n": 620,
+                  "coverage_pct": 88.38709677419355
+                },
+                "9": {
+                  "n": 425,
+                  "coverage_pct": 86.11764705882354
+                },
+                "10": {
+                  "n": 334,
+                  "coverage_pct": 68.8622754491018
+                },
+                "11": {
+                  "n": 609,
+                  "coverage_pct": 78.65353037766832
+                },
+                "12": {
+                  "n": 281,
+                  "coverage_pct": 76.15658362989323
+                }
+              }
+            }
+          }
+        },
+        "90": {
+          "target_coverage_pct": 90,
+          "delta": 32.4750490885383,
+          "splits": {
+            "2023_validation": {
+              "n": 8123,
+              "coverage_pct": 90.00369321679183,
+              "mean_width": 149.34286420051893,
+              "median_width": 131.4071478528248,
+              "median_epa_categories_spanned": 4.0,
+              "by_season": {
+                "Winter": {
+                  "n": 2630,
+                  "coverage_pct": 86.57794676806083
+                },
+                "Pre-Monsoon": {
+                  "n": 2088,
+                  "coverage_pct": 88.26628352490421
+                },
+                "Monsoon": {
+                  "n": 2697,
+                  "coverage_pct": 93.43715239154616
+                },
+                "Post-Monsoon": {
+                  "n": 708,
+                  "coverage_pct": 94.77401129943502
+                }
+              },
+              "by_month": {
+                "1": {
+                  "n": 594,
+                  "coverage_pct": 76.43097643097643
+                },
+                "2": {
+                  "n": 669,
+                  "coverage_pct": 87.29446935724962
+                },
+                "3": {
+                  "n": 732,
+                  "coverage_pct": 91.66666666666666
+                },
+                "4": {
+                  "n": 680,
+                  "coverage_pct": 86.47058823529412
+                },
+                "5": {
+                  "n": 676,
+                  "coverage_pct": 86.3905325443787
+                },
+                "6": {
+                  "n": 541,
+                  "coverage_pct": 87.98521256931609
+                },
+                "7": {
+                  "n": 734,
+                  "coverage_pct": 99.04632152588556
+                },
+                "8": {
+                  "n": 728,
+                  "coverage_pct": 89.6978021978022
+                },
+                "9": {
+                  "n": 694,
+                  "coverage_pct": 95.67723342939482
+                },
+                "10": {
+                  "n": 708,
+                  "coverage_pct": 94.77401129943502
+                },
+                "11": {
+                  "n": 672,
+                  "coverage_pct": 90.02976190476191
+                },
+                "12": {
+                  "n": 695,
+                  "coverage_pct": 91.22302158273381
+                }
+              }
+            },
+            "2024_test": {
+              "n": 6095,
+              "coverage_pct": 91.5504511894996,
+              "mean_width": 143.00123460472537,
+              "median_width": 119.47096083275224,
+              "median_epa_categories_spanned": 4.0,
+              "by_season": {
+                "Winter": {
+                  "n": 2058,
+                  "coverage_pct": 88.87269193391643
+                },
+                "Pre-Monsoon": {
+                  "n": 1397,
+                  "coverage_pct": 89.54903364352184
+                },
+                "Monsoon": {
+                  "n": 2306,
+                  "coverage_pct": 96.44405897658282
+                },
+                "Post-Monsoon": {
+                  "n": 334,
+                  "coverage_pct": 82.63473053892216
+                }
+              },
+              "by_month": {
+                "1": {
+                  "n": 623,
+                  "coverage_pct": 89.8876404494382
+                },
+                "2": {
+                  "n": 545,
+                  "coverage_pct": 88.25688073394495
+                },
+                "3": {
+                  "n": 313,
+                  "coverage_pct": 93.29073482428115
+                },
+                "4": {
+                  "n": 431,
+                  "coverage_pct": 87.47099767981439
+                },
+                "5": {
+                  "n": 653,
+                  "coverage_pct": 89.1271056661562
+                },
+                "6": {
+                  "n": 517,
+                  "coverage_pct": 95.35783365570599
+                },
+                "7": {
+                  "n": 744,
+                  "coverage_pct": 98.79032258064517
+                },
+                "8": {
+                  "n": 620,
+                  "coverage_pct": 96.7741935483871
+                },
+                "9": {
+                  "n": 425,
+                  "coverage_pct": 93.17647058823529
+                },
+                "10": {
+                  "n": 334,
+                  "coverage_pct": 82.63473053892216
+                },
+                "11": {
+                  "n": 609,
+                  "coverage_pct": 90.9688013136289
+                },
+                "12": {
+                  "n": 281,
+                  "coverage_pct": 83.27402135231317
+                }
+              }
+            }
+          }
+        }
+      },
+      "october_drift_diagnostics": {
+        "2023_validation": {
+          "n": 708,
+          "target_mean": 78.0244209039548,
+          "point_mae": 28.352665117677677,
+          "point_bias_pred_minus_target": -13.37189600001688
+        },
+        "2024_test": {
+          "n": 334,
+          "target_mean": 96.62104790419161,
+          "point_mae": 46.933565648601466,
+          "point_bias_pred_minus_target": -33.82866810778496
         }
       }
     }
@@ -2982,5 +3662,8 @@
     "12-21": 214.99837931034483,
     "12-22": 225.30549488054606,
     "12-23": 216.95552188552188
-  }
+  },
+  "interval_method": "Conformalized quantile regression: validation nonconformity score max(q10-y, y-q90), finite-sample quantile method=higher; interval clipped at zero.",
+  "interval_label": "Likely range (about 80%)",
+  "post_monsoon_definition": "October only (month 10), per src.features.build_features.get_season_name."
 }

@@ -54,7 +54,13 @@ def run() -> dict:
         q10_val = q10.predict(features.loc[val_idx, columns])
         q90_val = q90.predict(features.loc[val_idx, columns])
         conformal_scores = np.maximum(q10_val-y_val, y_val-q90_val)
-        conformal_delta = float(max(0.0, np.quantile(conformal_scores, 0.9, method="higher")))
+        conformal_deltas = {
+            str(target_pct): float(max(0.0, np.quantile(conformal_scores, target_pct / 100, method="higher")))
+            for target_pct in (80, 90)
+        }
+        # The deployed range targets 80% marginal coverage; keep the 90% option
+        # in metrics for transparent comparison, without changing the model heads.
+        conformal_delta = conformal_deltas["80"]
         from src.models.audit_live_model import _test_rows
         test_idx = _test_rows(original, dar, horizon)
         y_test = features[target].reindex(test_idx).to_numpy(float)
@@ -67,6 +73,7 @@ def run() -> dict:
             "q10_model": q10,
             "q90_model": q90,
             "conformal_delta": conformal_delta,
+            "conformal_deltas": conformal_deltas,
             "feature_columns": columns,
             "horizon_hours": horizon,
             "input_source": "Open-Meteo weather forecast variables + calendar only; no PM2.5 input",
@@ -94,6 +101,7 @@ def run() -> dict:
             "n_test": len(test_idx),
             "selected_params": params,
             "conformal_delta": conformal_delta,
+            "conformal_deltas": conformal_deltas,
             "validation_mae": float(np.mean(np.abs(y_val-np.clip(point.predict(features.loc[val_idx, columns]),0,None)))),
             "test": actual,
             "validation_conformal_coverage": _coverage_metrics(y_val, q10_val, q90_val, conformal_delta, val_idx + pd.Timedelta(hours=horizon)),
