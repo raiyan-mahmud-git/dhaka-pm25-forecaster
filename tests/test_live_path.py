@@ -15,6 +15,8 @@ FIXTURE = Path(__file__).parent / "fixtures" / "openmeteo_live_parity_2024.json"
 
 def test_live_app_path_matches_training_features_on_winter_and_monsoon_snapshots():
     data = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    assert data["weather_endpoint"] == "https://historical-forecast-api.open-meteo.com/v1/forecast"
+    assert data["expected_features_source"].startswith("darussalam_features.parquet")
     assert len(data["cases"]) == 20
     assert {case["season"] for case in data["cases"]} == {"winter", "monsoon"}
     models = load_live_models()
