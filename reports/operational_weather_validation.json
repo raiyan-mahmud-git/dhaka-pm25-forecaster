@@ -1,0 +1,478 @@
+{
+  "source": {
+    "endpoint": "https://historical-forecast-api.open-meteo.com/v1/forecast",
+    "product": "Open-Meteo Historical Forecast API, default best-match stitched forecast series",
+    "params": {
+      "latitude": 23.78,
+      "longitude": 90.35,
+      "hourly": "temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation,surface_pressure",
+      "timezone": "Asia/Dhaka",
+      "wind_speed_unit": "ms",
+      "date_range": "2022-12-29 through 2024-12-31 (warmup plus full years)"
+    },
+    "alignment": "Parsed with app.data_sources.parse_openmeteo_payload; API local hour labels shift +1h onto project hour-ending timestamps. Features use weather at issue row t and t-24h, plus calendar.",
+    "note": "Historical Forecast endpoint is the archived/stiched forecast API; it is not the Historical Weather API / ERA5 endpoint."
+  },
+  "horizons": {
+    "24h": {
+      "2023_validation": {
+        "ERA5": {
+          "n": 8114,
+          "mae": 39.168207713016066,
+          "within_1_category_pct": 92.35888587626326,
+          "exact_category_accuracy_pct": 51.12151836332265,
+          "f1_at_55_5": 0.8458257160268129,
+          "interval_coverage_pct": 80.00985950209515,
+          "interval_coverage_by_season": {
+            "Winter": 77.03166730255627,
+            "Pre-Monsoon": 77.29885057471265,
+            "Monsoon": 83.6114200964034,
+            "Post-Monsoon": 85.31073446327684
+          },
+          "by_season_metrics": {
+            "Winter": {
+              "n": 2621,
+              "mae": 59.155440888930485,
+              "within_1_category_pct": 95.61236169400992,
+              "exact_category_accuracy_pct": 50.7058374666158,
+              "f1_at_55_5": 0.9677804295942721,
+              "interval_coverage_pct": 77.03166730255627
+            },
+            "Pre-Monsoon": {
+              "n": 2088,
+              "mae": 43.71700489610806,
+              "within_1_category_pct": 92.91187739463601,
+              "exact_category_accuracy_pct": 51.86781609195402,
+              "f1_at_55_5": 0.8154145077720207,
+              "interval_coverage_pct": 77.29885057471265
+            },
+            "Monsoon": {
+              "n": 2697,
+              "mae": 19.589662296810502,
+              "within_1_category_pct": 87.98665183537263,
+              "exact_category_accuracy_pct": 49.2769744160178,
+              "f1_at_55_5": 0.200734394124847,
+              "interval_coverage_pct": 83.6114200964034
+            },
+            "Post-Monsoon": {
+              "n": 708,
+              "mae": 26.34180985304242,
+              "within_1_category_pct": 95.33898305084746,
+              "exact_category_accuracy_pct": 57.485875706214685,
+              "f1_at_55_5": 0.8543263964950711,
+              "interval_coverage_pct": 85.31073446327684
+            }
+          },
+          "mean_width": 105.5185054863387,
+          "median_width": 87.00045829047342
+        },
+        "Historical Forecast API": {
+          "n": 8114,
+          "mae": 39.168207713016066,
+          "within_1_category_pct": 92.35888587626326,
+          "exact_category_accuracy_pct": 51.12151836332265,
+          "f1_at_55_5": 0.8458257160268129,
+          "interval_coverage_pct": 80.00985950209515,
+          "interval_coverage_by_season": {
+            "Winter": 77.03166730255627,
+            "Pre-Monsoon": 77.29885057471265,
+            "Monsoon": 83.6114200964034,
+            "Post-Monsoon": 85.31073446327684
+          },
+          "by_season_metrics": {
+            "Winter": {
+              "n": 2621,
+              "mae": 59.155440888930485,
+              "within_1_category_pct": 95.61236169400992,
+              "exact_category_accuracy_pct": 50.7058374666158,
+              "f1_at_55_5": 0.9677804295942721,
+              "interval_coverage_pct": 77.03166730255627
+            },
+            "Pre-Monsoon": {
+              "n": 2088,
+              "mae": 43.71700489610806,
+              "within_1_category_pct": 92.91187739463601,
+              "exact_category_accuracy_pct": 51.86781609195402,
+              "f1_at_55_5": 0.8154145077720207,
+              "interval_coverage_pct": 77.29885057471265
+            },
+            "Monsoon": {
+              "n": 2697,
+              "mae": 19.589662296810502,
+              "within_1_category_pct": 87.98665183537263,
+              "exact_category_accuracy_pct": 49.2769744160178,
+              "f1_at_55_5": 0.200734394124847,
+              "interval_coverage_pct": 83.6114200964034
+            },
+            "Post-Monsoon": {
+              "n": 708,
+              "mae": 26.34180985304242,
+              "within_1_category_pct": 95.33898305084746,
+              "exact_category_accuracy_pct": 57.485875706214685,
+              "f1_at_55_5": 0.8543263964950711,
+              "interval_coverage_pct": 85.31073446327684
+            }
+          },
+          "mean_width": 105.5185054863387,
+          "median_width": 87.00045829047342
+        },
+        "source_feature_abs_difference": {
+          "max": 0.0,
+          "mean": 0.0,
+          "nonzero_cells": 0
+        },
+        "change_historical_forecast_minus_era5": {
+          "mae": 0.0,
+          "within_1_category_pct": 0.0,
+          "exact_category_accuracy_pct": 0.0,
+          "f1_at_55_5": 0.0,
+          "interval_coverage_pct": 0.0
+        }
+      },
+      "2024_test": {
+        "ERA5": {
+          "n": 6401,
+          "mae": 34.87148302723157,
+          "within_1_category_pct": 92.53241680987345,
+          "exact_category_accuracy_pct": 50.42962037181691,
+          "f1_at_55_5": 0.8381895332390382,
+          "interval_coverage_pct": 82.33088579909389,
+          "interval_coverage_by_season": {
+            "Winter": 79.02552204176334,
+            "Pre-Monsoon": 79.76995940460081,
+            "Monsoon": 89.53586497890296,
+            "Post-Monsoon": 66.83417085427136
+          },
+          "by_season_metrics": {
+            "Winter": {
+              "n": 2155,
+              "mae": 56.443953456973674,
+              "within_1_category_pct": 93.59628770301624,
+              "exact_category_accuracy_pct": 52.34338747099768,
+              "f1_at_55_5": 0.95228774161977,
+              "interval_coverage_pct": 79.02552204176334
+            },
+            "Pre-Monsoon": {
+              "n": 1478,
+              "mae": 32.92074625348368,
+              "within_1_category_pct": 93.9106901217862,
+              "exact_category_accuracy_pct": 49.6617050067659,
+              "f1_at_55_5": 0.7493486190724336,
+              "interval_coverage_pct": 79.76995940460081
+            },
+            "Monsoon": {
+              "n": 2370,
+              "mae": 14.509079577390231,
+              "within_1_category_pct": 90.8438818565401,
+              "exact_category_accuracy_pct": 50.63291139240506,
+              "f1_at_55_5": 0.25,
+              "interval_coverage_pct": 89.53586497890296
+            },
+            "Post-Monsoon": {
+              "n": 398,
+              "mae": 46.5634713479077,
+              "within_1_category_pct": 91.70854271356784,
+              "exact_category_accuracy_pct": 41.70854271356784,
+              "f1_at_55_5": 0.8074324324324325,
+              "interval_coverage_pct": 66.83417085427136
+            }
+          },
+          "mean_width": 101.19769846277813,
+          "median_width": 78.39673193173223
+        },
+        "Historical Forecast API": {
+          "n": 6401,
+          "mae": 34.87148302723157,
+          "within_1_category_pct": 92.53241680987345,
+          "exact_category_accuracy_pct": 50.42962037181691,
+          "f1_at_55_5": 0.8381895332390382,
+          "interval_coverage_pct": 82.33088579909389,
+          "interval_coverage_by_season": {
+            "Winter": 79.02552204176334,
+            "Pre-Monsoon": 79.76995940460081,
+            "Monsoon": 89.53586497890296,
+            "Post-Monsoon": 66.83417085427136
+          },
+          "by_season_metrics": {
+            "Winter": {
+              "n": 2155,
+              "mae": 56.443953456973674,
+              "within_1_category_pct": 93.59628770301624,
+              "exact_category_accuracy_pct": 52.34338747099768,
+              "f1_at_55_5": 0.95228774161977,
+              "interval_coverage_pct": 79.02552204176334
+            },
+            "Pre-Monsoon": {
+              "n": 1478,
+              "mae": 32.92074625348368,
+              "within_1_category_pct": 93.9106901217862,
+              "exact_category_accuracy_pct": 49.6617050067659,
+              "f1_at_55_5": 0.7493486190724336,
+              "interval_coverage_pct": 79.76995940460081
+            },
+            "Monsoon": {
+              "n": 2370,
+              "mae": 14.509079577390231,
+              "within_1_category_pct": 90.8438818565401,
+              "exact_category_accuracy_pct": 50.63291139240506,
+              "f1_at_55_5": 0.25,
+              "interval_coverage_pct": 89.53586497890296
+            },
+            "Post-Monsoon": {
+              "n": 398,
+              "mae": 46.5634713479077,
+              "within_1_category_pct": 91.70854271356784,
+              "exact_category_accuracy_pct": 41.70854271356784,
+              "f1_at_55_5": 0.8074324324324325,
+              "interval_coverage_pct": 66.83417085427136
+            }
+          },
+          "mean_width": 101.19769846277813,
+          "median_width": 78.39673193173223
+        },
+        "source_feature_abs_difference": {
+          "max": 0.0,
+          "mean": 0.0,
+          "nonzero_cells": 0
+        },
+        "change_historical_forecast_minus_era5": {
+          "mae": 0.0,
+          "within_1_category_pct": 0.0,
+          "exact_category_accuracy_pct": 0.0,
+          "f1_at_55_5": 0.0,
+          "interval_coverage_pct": 0.0
+        }
+      }
+    },
+    "48h": {
+      "2023_validation": {
+        "ERA5": {
+          "n": 8123,
+          "mae": 40.63179578890225,
+          "within_1_category_pct": 91.00086175058476,
+          "exact_category_accuracy_pct": 48.17185768804629,
+          "f1_at_55_5": 0.8374948833401555,
+          "interval_coverage_pct": 80.00738643358365,
+          "interval_coverage_by_season": {
+            "Winter": 77.6045627376426,
+            "Pre-Monsoon": 78.40038314176245,
+            "Monsoon": 82.01705598813497,
+            "Post-Monsoon": 86.01694915254238
+          },
+          "by_season_metrics": {
+            "Winter": {
+              "n": 2630,
+              "mae": 61.294810729393575,
+              "within_1_category_pct": 94.86692015209125,
+              "exact_category_accuracy_pct": 47.756653992395435,
+              "f1_at_55_5": 0.9635180437783475,
+              "interval_coverage_pct": 77.6045627376426
+            },
+            "Pre-Monsoon": {
+              "n": 2088,
+              "mae": 44.57118874787873,
+              "within_1_category_pct": 91.8103448275862,
+              "exact_category_accuracy_pct": 51.24521072796935,
+              "f1_at_55_5": 0.8081471747700394,
+              "interval_coverage_pct": 78.40038314176245
+            },
+            "Monsoon": {
+              "n": 2697,
+              "mae": 20.65569001337089,
+              "within_1_category_pct": 85.50241008527995,
+              "exact_category_accuracy_pct": 45.0129773822766,
+              "f1_at_55_5": 0.10991957104557641,
+              "interval_coverage_pct": 82.01705598813497
+            },
+            "Post-Monsoon": {
+              "n": 708,
+              "mae": 28.352665117677677,
+              "within_1_category_pct": 95.19774011299435,
+              "exact_category_accuracy_pct": 52.68361581920904,
+              "f1_at_55_5": 0.8298572996706916,
+              "interval_coverage_pct": 86.01694915254238
+            }
+          },
+          "mean_width": 108.84456273041104,
+          "median_width": 88.9852885113293
+        },
+        "Historical Forecast API": {
+          "n": 8123,
+          "mae": 40.63179578890225,
+          "within_1_category_pct": 91.00086175058476,
+          "exact_category_accuracy_pct": 48.17185768804629,
+          "f1_at_55_5": 0.8374948833401555,
+          "interval_coverage_pct": 80.00738643358365,
+          "interval_coverage_by_season": {
+            "Winter": 77.6045627376426,
+            "Pre-Monsoon": 78.40038314176245,
+            "Monsoon": 82.01705598813497,
+            "Post-Monsoon": 86.01694915254238
+          },
+          "by_season_metrics": {
+            "Winter": {
+              "n": 2630,
+              "mae": 61.294810729393575,
+              "within_1_category_pct": 94.86692015209125,
+              "exact_category_accuracy_pct": 47.756653992395435,
+              "f1_at_55_5": 0.9635180437783475,
+              "interval_coverage_pct": 77.6045627376426
+            },
+            "Pre-Monsoon": {
+              "n": 2088,
+              "mae": 44.57118874787873,
+              "within_1_category_pct": 91.8103448275862,
+              "exact_category_accuracy_pct": 51.24521072796935,
+              "f1_at_55_5": 0.8081471747700394,
+              "interval_coverage_pct": 78.40038314176245
+            },
+            "Monsoon": {
+              "n": 2697,
+              "mae": 20.65569001337089,
+              "within_1_category_pct": 85.50241008527995,
+              "exact_category_accuracy_pct": 45.0129773822766,
+              "f1_at_55_5": 0.10991957104557641,
+              "interval_coverage_pct": 82.01705598813497
+            },
+            "Post-Monsoon": {
+              "n": 708,
+              "mae": 28.352665117677677,
+              "within_1_category_pct": 95.19774011299435,
+              "exact_category_accuracy_pct": 52.68361581920904,
+              "f1_at_55_5": 0.8298572996706916,
+              "interval_coverage_pct": 86.01694915254238
+            }
+          },
+          "mean_width": 108.84456273041104,
+          "median_width": 88.9852885113293
+        },
+        "source_feature_abs_difference": {
+          "max": 0.0,
+          "mean": 0.0,
+          "nonzero_cells": 0
+        },
+        "change_historical_forecast_minus_era5": {
+          "mae": 0.0,
+          "within_1_category_pct": 0.0,
+          "exact_category_accuracy_pct": 0.0,
+          "f1_at_55_5": 0.0,
+          "interval_coverage_pct": 0.0
+        }
+      },
+      "2024_test": {
+        "ERA5": {
+          "n": 6095,
+          "mae": 35.98194432306506,
+          "within_1_category_pct": 91.8129614438064,
+          "exact_category_accuracy_pct": 48.728465955701395,
+          "f1_at_55_5": 0.8176931346951313,
+          "interval_coverage_pct": 82.18211648892535,
+          "interval_coverage_by_season": {
+            "Winter": 79.25170068027211,
+            "Pre-Monsoon": 77.59484609878311,
+            "Monsoon": 89.50563746747615,
+            "Post-Monsoon": 68.8622754491018
+          },
+          "by_season_metrics": {
+            "Winter": {
+              "n": 2058,
+              "mae": 59.44356304648347,
+              "within_1_category_pct": 92.3226433430515,
+              "exact_category_accuracy_pct": 50.29154518950437,
+              "f1_at_55_5": 0.9474493719559087,
+              "interval_coverage_pct": 79.25170068027211
+            },
+            "Pre-Monsoon": {
+              "n": 1397,
+              "mae": 34.156956254868575,
+              "within_1_category_pct": 92.98496778811739,
+              "exact_category_accuracy_pct": 46.02720114531138,
+              "f1_at_55_5": 0.7026406429391504,
+              "interval_coverage_pct": 77.59484609878311
+            },
+            "Monsoon": {
+              "n": 2306,
+              "mae": 14.562887721046938,
+              "within_1_category_pct": 90.84995663486556,
+              "exact_category_accuracy_pct": 50.21682567215958,
+              "f1_at_55_5": 0.1044776119402985,
+              "interval_coverage_pct": 89.50563746747615
+            },
+            "Post-Monsoon": {
+              "n": 334,
+              "mae": 46.933565648601466,
+              "within_1_category_pct": 90.41916167664671,
+              "exact_category_accuracy_pct": 40.119760479041915,
+              "f1_at_55_5": 0.776824034334764,
+              "interval_coverage_pct": 68.8622754491018
+            }
+          },
+          "mean_width": 103.53748155905872,
+          "median_width": 78.60477735613324
+        },
+        "Historical Forecast API": {
+          "n": 6095,
+          "mae": 35.98194432306506,
+          "within_1_category_pct": 91.8129614438064,
+          "exact_category_accuracy_pct": 48.728465955701395,
+          "f1_at_55_5": 0.8176931346951313,
+          "interval_coverage_pct": 82.18211648892535,
+          "interval_coverage_by_season": {
+            "Winter": 79.25170068027211,
+            "Pre-Monsoon": 77.59484609878311,
+            "Monsoon": 89.50563746747615,
+            "Post-Monsoon": 68.8622754491018
+          },
+          "by_season_metrics": {
+            "Winter": {
+              "n": 2058,
+              "mae": 59.44356304648347,
+              "within_1_category_pct": 92.3226433430515,
+              "exact_category_accuracy_pct": 50.29154518950437,
+              "f1_at_55_5": 0.9474493719559087,
+              "interval_coverage_pct": 79.25170068027211
+            },
+            "Pre-Monsoon": {
+              "n": 1397,
+              "mae": 34.156956254868575,
+              "within_1_category_pct": 92.98496778811739,
+              "exact_category_accuracy_pct": 46.02720114531138,
+              "f1_at_55_5": 0.7026406429391504,
+              "interval_coverage_pct": 77.59484609878311
+            },
+            "Monsoon": {
+              "n": 2306,
+              "mae": 14.562887721046938,
+              "within_1_category_pct": 90.84995663486556,
+              "exact_category_accuracy_pct": 50.21682567215958,
+              "f1_at_55_5": 0.1044776119402985,
+              "interval_coverage_pct": 89.50563746747615
+            },
+            "Post-Monsoon": {
+              "n": 334,
+              "mae": 46.933565648601466,
+              "within_1_category_pct": 90.41916167664671,
+              "exact_category_accuracy_pct": 40.119760479041915,
+              "f1_at_55_5": 0.776824034334764,
+              "interval_coverage_pct": 68.8622754491018
+            }
+          },
+          "mean_width": 103.53748155905872,
+          "median_width": 78.60477735613324
+        },
+        "source_feature_abs_difference": {
+          "max": 0.0,
+          "mean": 0.0,
+          "nonzero_cells": 0
+        },
+        "change_historical_forecast_minus_era5": {
+          "mae": 0.0,
+          "within_1_category_pct": 0.0,
+          "exact_category_accuracy_pct": 0.0,
+          "f1_at_55_5": 0.0,
+          "interval_coverage_pct": 0.0
+        }
+      }
+    }
+  }
+}

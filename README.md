@@ -103,13 +103,13 @@ The app displays **Likely range (about 80%)**. Each horizon uses conformalized q
 | 48h | 80% | 77.6% / 78.4% / 82.0% / 86.0% | 79.3% / 77.6% / 89.5% / **68.9%** |
 | 48h | 90% | 86.6% / 88.3% / 93.4% / 94.8% | 88.9% / 89.5% / 96.4% / 82.6% |
 
-The app uses the 80% target as requested. October 2024 coverage is below 70% at both horizons, so October forecasts display a coverage note. The 90% alternative is broader but also does not reach 90% in October 2024.
+The app uses the 80% target. Coverage was lower in October 2024, a single-year observation: 66.8% at 24h and 68.9% at 48h, so October forecasts display a coverage note. The 90% alternative is broader but also does not reach 90% in October 2024.
 
 **2024 monthly coverage for the deployed 80% calibration** (24h / 48h): January 78.4% / 79.5%; February 78.4% / 81.3%; March 84.0% / 86.6%; April 79.0% / 71.2%; May 78.0% / 77.5%; June 89.3% / 88.6%; July 92.1% / 93.0%; August 90.1% / 88.4%; September 84.8% / 86.1%; October 66.8% / 68.9%; November 79.8% / 78.7%; December 79.9% / 76.2%.
 
 Coverage in the October post-monsoon group fell from 95.1% / 94.8% on 2023 validation at the 90% target to 79.4% / 82.6% on 2024 test. The target distribution and errors also shifted: October Darussalam mean PM₂.₅ rose from 78.0 µg/m³ (n=708) to 100.8 (n=398); 24h point MAE rose 26.3→46.6 µg/m³ and prediction bias changed from −13.3 to −36.3 µg/m³. At 48h, October point MAE rose 28.4→46.9 and bias changed −13.4 to −33.8 (n=708→334). This indicates stronger underprediction in October 2024; it does not establish the cause. October is the only month counted as post-monsoon, and the 2024 subgroup is smaller.
 
-The `is_weekend` feature currently uses `dayofweek >= 4`, which flags Friday, Saturday, and Sunday. Bangladesh weekend is Friday–Saturday, so Sunday is currently misclassified by this feature. Per the no-retrain constraint, this turn records the mismatch without changing the trained feature encoding.
+The `is_weekend` feature is a Friday-to-Sunday flag (`dayofweek >= 4`). Bangladesh’s weekend is Friday–Saturday, so Sunday is also flagged by the current feature. Per the no-retrain constraint, this turn records the mismatch without changing the trained feature encoding.
 
 ---
 
@@ -175,7 +175,9 @@ The app does not require a PM₂.₅ token or CSV secret for its public, non-com
 
 ### Data and fallback behavior
 
-The Forecast page uses Open-Meteo weather forecast variables and calendar features. PM₂.₅ is not a model input; an optional CAMS value may be shown separately as “Modeled estimate, may differ from what you see.” Weather inputs are cached for 30 minutes. If the newest usable weather value is more than two hours old, or the weather API fails, the app shows a clearly labeled train-fitted seasonal baseline. The outlook gives a **Likely range (about 80%)**, no safe/unsafe verdict, and notes that it does not use today’s measured readings. October is the post-monsoon month here; 2024 coverage for that month was under 70%, and the app flags this. The 48h model is marked low confidence because its paired 2024 CI includes zero.
+A 2023–2024 check using Open-Meteo’s Historical Forecast API (the archived forecast product corresponding to the live Forecast API) produced identical model input features and scores to the ERA5 inputs on the evaluated rows. See [`reports/live_source_decision.md`](reports/live_source_decision.md) for row counts and metrics.
+
+The Forecast page uses Open-Meteo weather forecast variables and calendar features. PM₂.₅ is not a model input; an optional CAMS value may be shown separately as “Modeled estimate, may differ from what you see.” Weather inputs are cached for 30 minutes. If the newest usable weather value is more than two hours old, or the weather API fails, the app shows a clearly labeled train-fitted seasonal baseline. The outlook gives a **Likely range (about 80%)**, no safe/unsafe verdict, and notes that it does not use today’s measured readings. The typical 2024 range is about 100 µg/m³ wide and spans about 3 EPA categories. October is the post-monsoon month here; coverage was lower in October 2024, a single-year observation, and the app flags this. The 48h model is marked low confidence because its paired 2024 CI includes zero.
 
 The checked-in repo does not include CAMS-BD raw or processed files. After downloading the CAMS-BD archive from Mendeley and running the cleaning and weather preparation steps above, the owner can rebuild the small local history/demo CSVs:
 
