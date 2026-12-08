@@ -49,27 +49,34 @@ def main() -> None:
       .stApp, [data-testid="stAppViewContainer"] { background: var(--app-bg); color: var(--app-text); }
       [data-testid="stHeader"] { background: transparent; }
       .block-container {
-        width: 100%; max-width: 1360px; padding: 2rem clamp(1.25rem, 3.2vw, 3rem) 3rem;
+        width: 100%; max-width: none; box-sizing: border-box;
+        padding: 2rem clamp(1.5rem, 2.5vw, 2.75rem) 3rem;
       }
       [data-testid="stSidebar"] { background: var(--app-sidebar); }
       [data-testid="stSidebar"] * { color: #F3F8FA; }
-      h1, h2, h3, p, label, [data-testid="stCaptionContainer"] { color: var(--app-text); }
-      [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] * { color: var(--app-muted); }
+      [data-testid="stMain"] h1, [data-testid="stMain"] h2,
+      [data-testid="stMain"] h3, [data-testid="stMain"] p,
+      [data-testid="stMain"] label { color: var(--app-text); }
+      [data-testid="stMain"] [data-testid="stCaptionContainer"],
+      [data-testid="stMain"] [data-testid="stCaptionContainer"] * { color: var(--app-muted); }
       a { color: var(--app-accent); }
-      .st-key-current_estimate {
-        max-width: 780px; margin: 1rem auto 1.5rem; padding: 1rem 1.25rem;
-        background: var(--app-surface); border: 1px solid var(--app-border);
-        border-radius: 16px; box-shadow: 0 5px 20px var(--app-shadow);
-      }
+      .st-key-current_estimate { margin: .75rem 0 1.25rem; }
       .st-key-forecast_24h, .st-key-forecast_48h {
-        height: 100%; min-height: 310px; padding: 1.15rem 1.25rem;
+        box-sizing: border-box; height: 100%; padding: 1.1rem 1.25rem;
         background: var(--app-surface); border: 1px solid var(--app-border);
         border-top: 4px solid var(--app-accent); border-radius: 16px;
         box-shadow: 0 5px 20px var(--app-shadow);
       }
+      [data-testid="stHorizontalBlock"] { align-items: stretch !important; }
+      [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { display: flex; flex-direction: column; }
+      [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] > div { flex: 1; }
       div[data-testid="stMetric"] {
         background: var(--app-surface); color: var(--app-text);
         border: 1px solid var(--app-border); border-radius: 12px; padding: .8rem;
+      }
+      .st-key-forecast_24h [data-testid="stMetric"],
+      .st-key-forecast_48h [data-testid="stMetric"] {
+        background: transparent; border: 0; border-radius: 0; padding: 0;
       }
       [data-testid="stMetricLabel"], [data-testid="stMetricValue"], [data-testid="stMetricDelta"] { color: var(--app-text); }
       div[data-testid="stAlert"] { background: var(--app-surface-alt); border: 1px solid var(--app-border); color: var(--app-text) !important; }
@@ -81,8 +88,6 @@ def main() -> None:
       }
       @media (max-width: 760px) {
         .block-container { padding: 1.25rem 1rem 2rem; }
-        .st-key-current_estimate { max-width: none; }
-        .st-key-forecast_24h, .st-key-forecast_48h { min-height: 0; }
       }
     </style>
     """
