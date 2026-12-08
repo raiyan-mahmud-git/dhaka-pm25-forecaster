@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
 from io import StringIO
 import os
 import time
@@ -14,10 +13,8 @@ import pandas as pd
 import requests
 
 from src.config import ROOT_DIR
-from src.data.airnow import DEFAULT_UTC_OFFSET_HOURS, fetch_airnow_hours
 from src.data.fetch_openmeteo import DARUSSALAM_LAT, DARUSSALAM_LON, HOURLY_VARS
 
-DEFAULT_LIVE_CSV_URL = "https://raw.githubusercontent.com/raiyan-mahmud-git/dhaka-pm25-forecaster/live-data/recent_pm25.csv"
 OPENMETEO_FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 WEATHER_COLUMNS = ["era5_temp", "era5_rh", "era5_ws", "era5_wd", "era5_precip", "era5_pressure"]
 WEATHER_API_COLUMNS = [
@@ -26,7 +23,7 @@ WEATHER_API_COLUMNS = [
 ]
 
 
-def live_csv_url() -> str:
+def live_csv_url() -> str | None:
     override = os.getenv("LIVE_PM25_CSV_URL")
     if override:
         return override
@@ -36,7 +33,7 @@ def live_csv_url() -> str:
         override = st.secrets.get("LIVE_PM25_CSV_URL")
     except FileNotFoundError:
         override = None
-    return str(override or DEFAULT_LIVE_CSV_URL)
+    return str(override) if override else None
 
 
 def parse_recent_pm25_csv(text: str) -> pd.DataFrame:
@@ -54,29 +51,12 @@ def parse_recent_pm25_csv(text: str) -> pd.DataFrame:
 
 
 def fetch_live_pm25_csv(url: str | None = None, timeout: float = 10.0) -> pd.DataFrame:
-    response = requests.get(url or live_csv_url(), timeout=timeout)
+    resolved_url = url or live_csv_url()
+    if not resolved_url:
+        raise ValueError("No live PM2.5 CSV URL is configured.")
+    response = requests.get(resolved_url, timeout=timeout)
     response.raise_for_status()
     return parse_recent_pm25_csv(response.text)
-
-
-def _to_utc_naive(value: datetime) -> datetime:
-    if value.tzinfo is None or value.utcoffset() is None:
-        return value
-    return value.astimezone(timezone.utc).replace(tzinfo=None)
-
-
-def fetch_recent_airnow(now_utc: datetime | None = None, hours: int = 6) -> pd.DataFrame:
-    """Direct fallback for the newest few AirNow hours; never fetch a long history."""
-    now_utc = _to_utc_naive(now_utc or datetime.now(timezone.utc))
-    end = now_utc.replace(minute=0, second=0, microsecond=0)
-    hours_utc = [end - timedelta(hours=offset) for offset in reversed(range(hours))]
-    return fetch_airnow_hours(
-        hours_utc,
-        utc_offset_hours=DEFAULT_UTC_OFFSET_HOURS,
-        max_workers=min(4, hours),
-        timeout=8,
-        retries=0,
-    )
 
 
 def parse_openmeteo_payload(payload: dict[str, Any]) -> pd.DataFrame:
@@ -154,6 +134,16 @@ def load_bundled_demo_pm25(now_label: pd.Timestamp) -> tuple[pd.DataFrame, str]:
     return placeholder_demo_pm25(now_label), "synthetic placeholder (owner data generator has not been run)"
 
 
+def load_bundled_demo_weather() -> pd.DataFrame:
+    """Load weather aligned to the historical measured demo sample."""
+    path = ROOT_DIR / "app" / "data" / "demo_weather.csv"
+    if not path.exists():
+        return empty_weather()
+    frame = pd.read_csv(path, parse_dates=["timestamp"])
+    frame = frame.set_index("timestamp").sort_index()
+    return frame[WEATHER_COLUMNS]
+
+
 def latest_valid_reading(frame: pd.DataFrame) -> tuple[pd.Timestamp | None, float | None]:
     if "pm25" not in frame:
         return None, None
@@ -178,25 +168,31 @@ def freshness_state(age_hours: float) -> str:
 
 def load_pm25_with_fallbacks(
     now_label: pd.Timestamp,
-    csv_loader=fetch_live_pm25_csv,
-    direct_loader=fetch_recent_airnow,
+    csv_loader=None,
+    direct_loader=None,
     demo_loader=load_bundled_demo_pm25,
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
-    """Try the workflow CSV, then a few direct AirNow hours, then a demo source."""
+    """Try the configured live CSV, an explicitly supplied optional source, then demo data."""
     errors: list[str] = []
-    try:
-        frame = csv_loader()
-        if latest_valid_reading(frame)[0] is not None:
-            return frame, {"source": "AirNowTech live-data CSV", "is_demo": False, "warnings": errors}
-        errors.append("Live CSV contains no valid PM2.5 reading.")
-    except Exception as exc:  # network and malformed-response fallback boundary
-        errors.append(f"Live CSV unavailable: {type(exc).__name__}.")
-    try:
-        frame = direct_loader()
-        if latest_valid_reading(frame)[0] is not None:
-            return frame, {"source": "AirNowTech direct fallback", "is_demo": False, "warnings": errors}
-        errors.append("Direct AirNow fallback returned no valid reading.")
-    except Exception as exc:  # all external failure paths resolve to the demo state
-        errors.append(f"Direct AirNow unavailable: {type(exc).__name__}.")
+    if csv_loader is not None:
+        try:
+            frame = csv_loader()
+            if latest_valid_reading(frame)[0] is not None:
+                return frame, {"source": "configured live PM2.5 CSV", "is_demo": False, "warnings": errors}
+            errors.append("Live CSV contains no valid PM2.5 reading.")
+        except Exception:  # network and malformed-response fallback boundary
+            errors.append("Live CSV unavailable; showing demo data.")
+    else:
+        errors.append("No live PM2.5 CSV is configured; showing the historical demo sample.")
+    if direct_loader is not None:
+        try:
+            frame = direct_loader()
+            if latest_valid_reading(frame)[0] is not None:
+                return frame, {"source": "optional live PM2.5 source", "is_demo": False, "warnings": errors}
+            errors.append("Optional live PM2.5 source returned no valid reading.")
+        except Exception:  # external failure boundary for explicitly configured providers
+            errors.append("Direct AirNow unavailable.")
+    else:
+        errors.append("No current measured PM2.5 source is configured.")
     demo, description = demo_loader(now_label)
     return demo, {"source": description, "is_demo": True, "warnings": errors}

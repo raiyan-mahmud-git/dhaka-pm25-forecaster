@@ -31,6 +31,7 @@ venv/
 !/app/data/history_seasonal.csv
 !/app/data/history_diurnal.csv
 !/app/data/demo_recent.csv
+!/app/data/demo_weather.csv
 /tests/fixtures/parity_cases.*
 
 # OS / IDE

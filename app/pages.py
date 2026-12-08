@@ -12,15 +12,14 @@ import pandas as pd
 import streamlit as st
 
 from app.data_sources import (
-    DEFAULT_LIVE_CSV_URL,
     empty_weather,
     fetch_live_pm25_csv,
     fetch_openmeteo_weather,
-    fetch_recent_airnow,
     freshness_state,
     latest_valid_reading,
     live_csv_url,
     load_bundled_demo_pm25,
+    load_bundled_demo_weather,
     load_pm25_with_fallbacks,
     placeholder_demo_pm25,
 )
@@ -40,11 +39,6 @@ def _cached_pm_csv(url: str) -> pd.DataFrame:
 
 
 @st.cache_data(ttl=1800, show_spinner=False)
-def _cached_direct_pm() -> pd.DataFrame:
-    return fetch_recent_airnow()
-
-
-@st.cache_data(ttl=1800, show_spinner=False)
 def _cached_weather() -> pd.DataFrame:
     return fetch_openmeteo_weather()
 
@@ -61,10 +55,10 @@ def get_forecast_context() -> dict:
         pm, description = placeholder_demo_pm25(now_label), "synthetic offline preview"
         source_meta = {"source": description, "is_demo": True, "warnings": ["Offline preview mode is enabled."]}
     else:
+        configured_url = live_csv_url()
         pm, source_meta = load_pm25_with_fallbacks(
             now_label,
-            csv_loader=lambda: _cached_pm_csv(live_csv_url()),
-            direct_loader=_cached_direct_pm,
+            csv_loader=(lambda: _cached_pm_csv(configured_url)) if configured_url else None,
             demo_loader=load_bundled_demo_pm25,
         )
     latest_ts, latest_value = latest_valid_reading(pm)
@@ -75,7 +69,15 @@ def get_forecast_context() -> dict:
     age_hours = max(0.0, (now_label - latest_ts).total_seconds() / 3600)
     state = "demo" if source_meta["is_demo"] else freshness_state(age_hours)
     weather_error = None
-    if state != "stale":
+    if state == "demo" and source_meta["source"] == "bundled measured demo sample":
+        try:
+            weather = load_bundled_demo_weather()
+            if weather.empty:
+                weather_error = "Weather for the bundled historical demo sample is unavailable."
+        except (OSError, ValueError, KeyError, pd.errors.ParserError):
+            weather = empty_weather()
+            weather_error = "Weather for the bundled historical demo sample could not be loaded."
+    elif state != "stale":
         try:
             weather = _cached_weather()
         except Exception as exc:  # external API outage degrades to native-NaN LightGBM inputs
@@ -149,11 +151,11 @@ def _load_history_csv(name: str) -> pd.DataFrame | None:
 
 def _render_forecast(context: dict) -> None:
     st.title("Dhaka air forecast")
-    st.caption("Hourly PM₂.₅ outlook · US Embassy Dhaka measurements · 24h and 48h horizons")
+    st.caption("Hourly PM₂.₅ outlook for Darussalam, Mirpur · 24h and 48h model estimates")
     ts = context["now"]
     timestamp_text = ts.strftime("%d %b %Y, %H:%M")
     if context["is_demo"]:
-        st.warning(f"DEMO DATA · {context['source']}. Sample timestamp: {timestamp_text} (UTC+7 hour-ending label). This is not a live reading.")
+        st.warning(f"DEMO MODE · {context['source']}. Sample timestamp: {timestamp_text} (UTC+7 hour-ending label). The values below are historical demo model outputs, not current forecasts or live readings.")
     elif context["freshness"] == "stale":
         st.error(f"STALE DATA · Latest measured value is {context['age_hours']:.1f} hours old. Forecasts are hidden. Last timestamp: {timestamp_text}.")
     elif context["freshness"] == "delayed":
@@ -170,7 +172,7 @@ def _render_forecast(context: dict) -> None:
         unsafe_allow_html=True,
     )
     if context["freshness"] == "stale" and not context["is_demo"]:
-        st.info("Refresh after the AirNowTech workflow publishes a newer CSV, or check back when a new hourly file is available.")
+        st.info("No recent measured PM₂.₅ input is available. Forecasts are hidden until a current source is configured.")
         return
 
     try:
@@ -192,7 +194,7 @@ def _render_forecast(context: dict) -> None:
             unsafe_allow_html=True,
         )
         with col.container(key=f"forecast_{horizon}"):
-            st.subheader(f"{horizon} forecast")
+            st.subheader(f"{'Demo ' if context['is_demo'] else ''}{horizon} model estimate")
             st.caption(f"Forecast for {target_label} (UTC+7 hour-ending)")
             st.markdown(f"<div class='forecast-number'>{forecast['point']:.1f}<small> µg/m³</small></div>", unsafe_allow_html=True)
             st.markdown(f"**{forecast['category']}** · {forecast['q10']:.1f}–{forecast['q90']:.1f} µg/m³ (10–90% interval)")
@@ -206,7 +208,10 @@ def _render_forecast(context: dict) -> None:
             st.write(forecast["advice"])
 
     st.caption("The headline point estimate is clipped to the conformal-adjusted, nonnegative 10–90% interval. See About / Data for the method and limitations.")
-    st.info("The model was trained on measured Darussalam station data in Mirpur. Live input is measured at US Embassy Dhaka in Baridhara, so site conditions differ.")
+    if context["is_demo"]:
+        st.info("These estimates use a historical sample from the measured Darussalam station record. They do not describe current Dhaka conditions.")
+    else:
+        st.info("The model was trained on measured Darussalam station data in Mirpur. Check the source and age above; no currently validated live source is configured by default.")
 
 
 def _render_history() -> None:
@@ -328,7 +333,7 @@ def _render_about(context: dict) -> None:
     st.title("About / Data")
     st.caption("How forecasts are built, what the inputs mean, and where they can fail.")
     st.subheader("Measured and modeled inputs")
-    st.markdown("- **Measured training target:** CAMS-BD Darussalam station, Mirpur, Dhaka. Attribution: Ansari and Rafi, [Mendeley Data DOI 10.17632/hwmzyh5w4w.1](https://data.mendeley.com/datasets/hwmzyh5w4w/1), CC BY 4.0.\n- **Measured live input:** AirNowTech US Embassy Dhaka station `DK1010001`, hourly PM₂.₅ in µg/m³.\n- **Modeled weather:** Open-Meteo forecast values using Copernicus-derived weather variables at the Darussalam coordinates.\n- **Historical weather for training:** Open-Meteo Historical Weather API using Copernicus ERA5 reanalysis.")
+    st.markdown("- **Measured training target and demo sample:** CAMS-BD Darussalam station, Mirpur, Dhaka. Attribution: Ansari and Rafi, [Mendeley Data DOI 10.17632/hwmzyh5w4w.1](https://data.mendeley.com/datasets/hwmzyh5w4w/1), CC BY 4.0. The bundled demo sample is historical, not live.\n- **Live measured input:** Not configured. AirNowTech Embassy Dhaka `DK1010001` is historical-only; its data transmission stopped in March 2025.\n- **Modeled weather:** Open-Meteo forecast values using Copernicus-derived weather variables at the Darussalam coordinates. The bundled demo uses matching historical ERA5 weather.")
     st.subheader("Forecast and interval method")
     st.markdown("The app applies the saved LightGBM Set A point model and separate q10/q90 models. Each interval uses the calibration delta in `models/metrics.json`, clips endpoints at zero, sorts crossed quantiles, then clips the headline point into the interval. The interval is a 10–90% band, not a guarantee.")
     try:
@@ -340,9 +345,9 @@ def _render_about(context: dict) -> None:
     except (OSError, ValueError, KeyError):
         st.warning("Saved interval coverage metrics could not be loaded.")
     st.subheader("Limitations")
-    st.markdown("- The model predicts Darussalam (Mirpur), while live readings are from the US Embassy site in Baridhara; the two stations do not always match.\n- Winter and post-monsoon interval coverage is lower than the overall result. Sudden pollution spikes above 400 µg/m³ are often underpredicted.\n- The training record has a Feb–Jun 2021 measurement gap and comes from one station.\n- A late live observation shifts the real lead time: the page shows the observation age and exact forecast target timestamps.\n- Weather data is modeled; AirNow PM₂.₅ is measured.")
+    st.markdown("- No validated live PM₂.₅ source is connected. Forecast page output is a historical demo estimate until a source is configured.\n- The model predicts Darussalam (Mirpur); measurements from other Dhaka sites may not match.\n- The district-level CAMS/ERA5 alternative performed worse than Darussalam measurements in the 2024 backtest; see the live-source assessment in the repository README.\n- Winter and post-monsoon interval coverage is lower than overall coverage. Sudden pollution spikes above 400 µg/m³ are often underpredicted.\n- The training record has a Feb–Jun 2021 measurement gap and comes from one station.\n- Weather inputs are modeled.")
     st.subheader("Terms and updates")
-    st.markdown("Open-Meteo's free API is documented as **non-commercial use only**; see [Open-Meteo terms](https://open-meteo.com/en/terms). AirNow data is provided by the US EPA / US Department of State.\n\nThe live PM₂.₅ timestamp currently selected is **" + context["now"].strftime("%Y-%m-%d %H:%M") + " UTC+7**. Workflow data can lag because AirNow hourly files are published after their observation hour.")
+    st.markdown("Open-Meteo's free API is **non-commercial use only**; see [Open-Meteo terms](https://open-meteo.com/en/terms). The AirNow archive is provided by the US EPA / U.S. Department of State, but is not a live source.\n\nThe timestamp currently selected is **" + context["now"].strftime("%Y-%m-%d %H:%M") + " UTC+7**. When demo data is shown, this is the historical sample time, not the current time.")
 
 
 def render_page(page: str, context: dict) -> None:

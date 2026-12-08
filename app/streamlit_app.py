@@ -42,7 +42,7 @@ def main() -> None:
             label_visibility="collapsed",
         )
         st.divider()
-        st.caption("AirNow PM₂.₅ is measured. Open-Meteo weather is modeled.")
+        st.caption("No live PM₂.₅ source is configured. Demo PM₂.₅ is historical; weather is modeled.")
         st.session_state["offline_demo"] = st.toggle(
             "Preview with synthetic demo data",
             value=False,

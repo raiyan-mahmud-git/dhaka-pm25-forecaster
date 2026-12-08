@@ -15,6 +15,7 @@ from src.config import PROCESSED_DIR, ROOT_DIR
 from src.features.build_features import get_season_name
 
 DEFAULT_INPUT = PROCESSED_DIR / "darussalam_hourly_clean.parquet"
+DEFAULT_WEATHER_INPUT = PROCESSED_DIR / "openmeteo_era5_darussalam.parquet"
 DEFAULT_OUTPUT_DIR = ROOT_DIR / "app" / "data"
 
 
@@ -22,7 +23,11 @@ def _write(frame: pd.DataFrame, path: Path) -> None:
     frame.to_csv(path, index=False)
 
 
-def make_app_data(input_path: Path = DEFAULT_INPUT, output_dir: Path = DEFAULT_OUTPUT_DIR) -> dict[str, Path]:
+def make_app_data(
+    input_path: Path = DEFAULT_INPUT,
+    output_dir: Path = DEFAULT_OUTPUT_DIR,
+    weather_path: Path = DEFAULT_WEATHER_INPUT,
+) -> dict[str, Path]:
     source = pd.read_parquet(input_path)
     if "pm25" not in source:
         raise ValueError(f"Expected pm25 column in {input_path}")
@@ -43,12 +48,23 @@ def make_app_data(input_path: Path = DEFAULT_INPUT, output_dir: Path = DEFAULT_O
     demo = source[["pm25"]].tail(168).reset_index(names="timestamp")
     demo["source"] = "MEASURED CAMS-BD Darussalam; demo input, not live air quality"
 
+    weather = pd.read_parquet(weather_path)
+    weather_cols = ["era5_temp", "era5_rh", "era5_ws", "era5_wd", "era5_precip", "era5_pressure"]
+    missing_weather = set(weather_cols).difference(weather.columns)
+    if missing_weather:
+        raise ValueError(f"Processed Open-Meteo weather parquet is missing {sorted(missing_weather)}")
+    weather_demo = weather.reindex(pd.DatetimeIndex(demo["timestamp"]))[weather_cols]
+    weather_demo.index.name = "timestamp"
+    weather_demo = weather_demo.reset_index()
+    weather_demo["weather_data_type"] = "MODELED_OPENMETEO_ERA5_DEMO"
+
     frames = {
         "history_daily.csv": daily,
         "history_monthly.csv": month_num,
         "history_seasonal.csv": seasonal,
         "history_diurnal.csv": diurnal,
         "demo_recent.csv": demo,
+        "demo_weather.csv": weather_demo,
     }
     outputs = {}
     for name, frame in frames.items():
