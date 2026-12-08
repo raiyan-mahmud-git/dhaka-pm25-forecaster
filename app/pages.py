@@ -173,6 +173,67 @@ def _load_history_csv(name: str) -> pd.DataFrame | None:
         return None
 
 
+def _render_openaq_comparison() -> None:
+    """Optional external check; OpenAQ values are never used as forecast inputs."""
+    from app.openaq_validation import get_openaq_api_key, run_openaq_comparison
+
+    st.subheader("Optional OpenAQ monitor comparison")
+    st.caption(
+        "Checks hourly PM₂.₅ monitors within 25 km of Darussalam against the live model for 2025 onward. "
+        "Nearby readings are from other locations and are not used to build forecasts."
+    )
+    if not get_openaq_api_key():
+        st.info("Not configured. Add OPENAQ_API_KEY in Streamlit app settings → Secrets, then reload this page to enable the comparison.")
+        return
+    if st.button("Run OpenAQ comparison", key="run_openaq_comparison"):
+        with st.spinner("Finding nearby PM₂.₅ monitors and comparing available hourly data…"):
+            try:
+                st.session_state["openaq_comparison_result"] = run_openaq_comparison(get_openaq_api_key())
+                st.session_state.pop("openaq_comparison_error", None)
+            except Exception as exc:
+                # Keep response details out of the UI; request exceptions can contain request metadata.
+                st.session_state["openaq_comparison_error"] = type(exc).__name__
+                st.session_state.pop("openaq_comparison_result", None)
+    if st.session_state.get("openaq_comparison_error"):
+        st.warning(f"OpenAQ comparison could not be completed ({st.session_state['openaq_comparison_error']}). Check the key and try again later.")
+    result = st.session_state.get("openaq_comparison_result")
+    if not result:
+        return
+    if result.get("status") != "ok":
+        st.info("No usable hourly PM₂.₅ data was returned from nearby OpenAQ monitors.")
+        return
+    st.caption(f"Search radius: {result['radius_km']:.0f} km · comparison period: {result['comparison_period']} · OpenAQ's radius search is capped at 25 km.")
+    rows = []
+    for location in result["locations"]:
+        rows.append({
+            "Monitor": location["location"], "Distance (km)": location["distance_km"],
+            "Latest hourly value": location["latest_measurement"], "Units": location["units"],
+            "History begins": location["history_start"], "Hourly records (2025+)": location["hourly_rows_2025_2026"],
+            "Provider": location["provider"], "Source attribution": location["source_attribution"],
+            "License": location["license"],
+        })
+        for horizon in ("24h", "48h"):
+            comparison = location.get("comparison", {}).get(horizon)
+            if comparison:
+                st.markdown(f"**{location['location']} · {horizon} outlook comparison** (different site from Darussalam)")
+                st.write(
+                    f"N={comparison['n']:,} · MAE {comparison['mae']:.1f} µg/m³ · "
+                    f"bias (model − monitor) {comparison['bias_model_minus_monitor']:+.1f} µg/m³ · "
+                    f"correlation {comparison['correlation']:.2f}" if comparison["correlation"] is not None else
+                    f"N={comparison['n']:,} · MAE {comparison['mae']:.1f} µg/m³ · "
+                    f"bias (model − monitor) {comparison['bias_model_minus_monitor']:+.1f} µg/m³ · correlation unavailable"
+                )
+                if comparison.get("by_season"):
+                    seasonal = pd.DataFrame([
+                        {"Season": season, "N": values["n"], "MAE (µg/m³)": values["mae"],
+                         "Bias (µg/m³)": values["bias_model_minus_monitor"], "Correlation": values["correlation"]}
+                        for season, values in comparison["by_season"].items()
+                    ])
+                    st.dataframe(seasonal, hide_index=True, width="stretch")
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+    st.caption("Hourly values are OpenAQ hourly averages. Provider, source attribution, and license are shown as supplied by OpenAQ; follow both OpenAQ's terms and the provider's terms. [OpenAQ terms and attribution](https://docs.openaq.org/about/terms).")
+
+
 def _render_forecast(context: dict) -> None:
     st.title("Dhaka air outlook")
     st.caption("Expected PM₂.₅ range for tomorrow and 48 hours ahead. This outlook does not use today's measured readings.")
@@ -296,6 +357,7 @@ def _render_performance() -> None:
     st.caption("MAE difference is model minus baseline; a fully negative interval supports a lower model error. Full seasonal results: reports/live_source_decision.md.")
     if gate_rows.get("48h", {}).get("status") == "low_confidence":
         st.warning("48h is low confidence: no demonstrated improvement over the seasonal average on the 2024 hindcast; its paired 95% CI includes zero.")
+    _render_openaq_comparison()
     st.subheader("Measured-input historical Set A model")
     st.caption("The results below describe the historical measured-Darussalam-input Set A model; these metrics are not the live weather/calendar scores.")
     published = _load_published_summary()
@@ -414,7 +476,7 @@ def _render_about(context: dict) -> None:
     st.subheader("Limitations")
     st.markdown("- CAMS Global is a broad model grid, not a monitor at Darussalam; local spikes and spatial differences can be missed.\n- Mendeley and Open-Meteo expose valid-time PM estimates but not per-row CAMS initialization/lead metadata. The alignment uses only values with valid timestamps at or before the issue time, but the historical API does not provide archived run vintages for a strict as-issued replay.\n- CAMS forecast errors vary by year; see the annual source error table in `reports/live_source_decision.md`.\n- Sudden pollution spikes above 400 µg/m³ are often underpredicted. The deployed live-model winter and post-monsoon coverage is shown above; historical station-input coverage is labeled separately.\n- The training target record has a Feb–Jun 2021 measurement gap and comes from one station.\n- Weather inputs are modeled; the forecast is not an official observation or a safe/unsafe health verdict.")
     st.subheader("Terms and updates")
-    st.markdown("Open-Meteo's free API is **non-commercial use only**; see [Open-Meteo terms](https://open-meteo.com/en/terms). CAMS model data attribution is required. AirNow archive data is historical only.\n\nThe timestamp currently selected is **" + context["now"].strftime("%Y-%m-%d %H:%M") + " Asia/Dhaka**. When demo data is shown, this is the historical sample time, not the current time.")
+    st.markdown("Open-Meteo's free API is **non-commercial use only**; see [Open-Meteo terms](https://open-meteo.com/en/terms). CAMS model data attribution is required. Optional OpenAQ monitor comparisons use data from other sites; [OpenAQ terms and attribution](https://docs.openaq.org/about/terms) and the monitor provider's license apply. AirNow archive data is historical only.\n\nThe timestamp currently selected is **" + context["now"].strftime("%Y-%m-%d %H:%M") + " Asia/Dhaka**. When demo data is shown, this is the historical sample time, not the current time.")
 
 
 def render_page(page: str, context: dict) -> None:
