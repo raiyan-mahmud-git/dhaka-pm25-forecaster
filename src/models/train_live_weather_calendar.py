@@ -96,6 +96,7 @@ def run() -> dict:
             "conformal_delta": conformal_delta,
             "validation_mae": float(np.mean(np.abs(y_val-np.clip(point.predict(features.loc[val_idx, columns]),0,None)))),
             "test": actual,
+            "validation_conformal_coverage": _coverage_metrics(y_val, q10_val, q90_val, conformal_delta, val_idx + pd.Timedelta(hours=horizon)),
             "conformal_coverage": coverage,
             "feature_columns": columns,
             "full_backup": full_backup.name,

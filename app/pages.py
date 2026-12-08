@@ -294,7 +294,7 @@ def _render_performance() -> None:
     if gate_rows.get("48h", {}).get("status") == "low_confidence":
         st.warning("48h is low confidence: no demonstrated improvement over the seasonal average on the 2024 hindcast; its paired 95% CI includes zero.")
     st.subheader("Measured-input historical Set A model")
-    st.caption("The results below describe the original measured-Darussalam-input model; they are not the live weather/calendar scores.")
+    st.caption("The results below describe the historical measured-Darussalam-input Set A model; these metrics are not the live weather/calendar scores.")
     published = _load_published_summary()
     horizon_tabs = st.tabs(["24 hours", "48 hours"])
     figure_names = [
@@ -374,15 +374,41 @@ def _render_about(context: dict) -> None:
     st.subheader("Forecast and interval method")
     st.markdown("The deployed models use weather and calendar features only, with 10–90% intervals calibrated on 2023 validation data. Freshness is checked against the weather data used by the model: if the newest usable value is more than two hours old, or the weather API fails, the app shows a labeled train-fitted seasonal baseline. The 24h model passes the paired 2024 weekly-block CI gate; 48h remains low confidence. Validation is limited to the 2024 hindcast, with no measured check for 2025–2026 and no comparison with CAMS's own operational forecast. Details are in `models/live_metrics.json` and `reports/live_source_decision.md`.")
     try:
-        metrics = _read_json(METRICS_PATH)
+        live_metrics = _read_json(LIVE_METRICS_PATH)
+        live_rows = []
+        below_threshold = []
+        for horizon in ("24h", "48h"):
+            record = live_metrics["live_compatible_models"][horizon]
+            delta = record["conformal_delta"]
+            for split, key in (("2023 validation", "validation_conformal_coverage"), ("2024 test", "conformal_coverage_by_season")):
+                coverage = record[key]
+                for season, values in coverage.items():
+                    rate = float(values["coverage_pct"])
+                    live_rows.append({"Horizon": horizon, "Split": split, "Season": season,
+                                      "10–90% coverage": f"{rate:.1f}%", "Conformal delta (µg/m³)": f"{delta:.2f}"})
+                    if season in {"Winter", "Post-Monsoon"} and rate < 75.0:
+                        below_threshold.append((horizon, split, season, rate))
+        st.subheader("Deployed live-model interval coverage")
+        st.caption("Weather/calendar-only models; conformal intervals calibrated on 2023 validation data. The 2024 values are the held-out test. Delta is fixed per horizon.")
+        st.dataframe(pd.DataFrame(live_rows), hide_index=True, width="stretch")
+        if below_threshold:
+            summary = "; ".join(f"{h} {season} ({split}): {rate:.1f}%" for h, split, season, rate in below_threshold)
+            st.warning("Winter or post-monsoon interval coverage is more than five points below 80%: " + summary)
+        else:
+            st.caption("No winter or post-monsoon live-model coverage is below 75% on validation or test.")
+    except (OSError, ValueError, KeyError, TypeError):
+        st.warning("Deployed live-model interval coverage metrics could not be loaded.")
+    try:
+        historical_metrics = _read_json(METRICS_PATH)
+        st.subheader("Historical station-input Set A coverage (not the live model)")
         for h in ("24h", "48h"):
-            cov = metrics["horizons"][h]["quantile_test_coverage"]
+            cov = historical_metrics["horizons"][h]["quantile_test_coverage"]
             by_season = ", ".join(f"{season}: {value:.1f}%" for season, value in cov["by_season"].items())
-            st.write(f"**{h} held-out coverage:** {cov['overall_cov']:.1f}% overall; {by_season}.")
+            st.write(f"**{h} station-input model test coverage:** {cov['overall_cov']:.1f}% overall; {by_season}; delta +{historical_metrics['horizons'][h]['quantile_cqr_delta']:.2f} µg/m³.")
     except (OSError, ValueError, KeyError):
-        st.warning("Saved interval coverage metrics could not be loaded.")
+        st.warning("Historical station-input coverage metrics could not be loaded.")
     st.subheader("Limitations")
-    st.markdown("- CAMS Global is a broad model grid, not a monitor at Darussalam; local spikes and spatial differences can be missed.\n- Mendeley and Open-Meteo expose valid-time PM estimates but not per-row CAMS initialization/lead metadata. The alignment uses only values with valid timestamps at or before the issue time, but the historical API does not provide archived run vintages for a strict as-issued replay.\n- CAMS forecast errors vary by year; see the annual source error table in `reports/live_source_decision.md`.\n- Winter and post-monsoon interval coverage is lower than overall coverage. Sudden pollution spikes above 400 µg/m³ are often underpredicted.\n- The training target record has a Feb–Jun 2021 measurement gap and comes from one station.\n- Weather inputs are modeled; the forecast is not an official observation or a safe/unsafe health verdict.")
+    st.markdown("- CAMS Global is a broad model grid, not a monitor at Darussalam; local spikes and spatial differences can be missed.\n- Mendeley and Open-Meteo expose valid-time PM estimates but not per-row CAMS initialization/lead metadata. The alignment uses only values with valid timestamps at or before the issue time, but the historical API does not provide archived run vintages for a strict as-issued replay.\n- CAMS forecast errors vary by year; see the annual source error table in `reports/live_source_decision.md`.\n- Sudden pollution spikes above 400 µg/m³ are often underpredicted. The deployed live-model winter and post-monsoon coverage is shown above; historical station-input coverage is labeled separately.\n- The training target record has a Feb–Jun 2021 measurement gap and comes from one station.\n- Weather inputs are modeled; the forecast is not an official observation or a safe/unsafe health verdict.")
     st.subheader("Terms and updates")
     st.markdown("Open-Meteo's free API is **non-commercial use only**; see [Open-Meteo terms](https://open-meteo.com/en/terms). CAMS model data attribution is required. AirNow archive data is historical only.\n\nThe timestamp currently selected is **" + context["now"].strftime("%Y-%m-%d %H:%M") + " Asia/Dhaka**. When demo data is shown, this is the historical sample time, not the current time.")
 

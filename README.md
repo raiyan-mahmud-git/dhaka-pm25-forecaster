@@ -2,7 +2,7 @@
 
 An end-to-end machine learning project that forecasts hourly **PM2.5 (µg/m³)** in Dhaka **24 and 48 hours ahead** using strictly causal features, US EPA 2024 AQI breakpoints, and conformalized quantile uncertainty bands — built to provide an expected range for tomorrow and the following day.
 
-> **Project status (2026-12-08):** Live outlooks use Open-Meteo weather forecast variables and calendar only; they do not use today’s measured PM₂.₅ readings. An optional current CAMS PM₂.₅ value is display-only and labeled as a modeled estimate. Validation is limited to the 2024 hindcast, with no measured check for 2025–2026 and no comparison with CAMS’s own operational forecast. The 24h model passes the paired weekly-block CI gate; 48h is **low confidence** (“no demonstrated improvement over the seasonal average”). If the newest model weather is more than two hours old or the weather API fails, the app displays a labeled train-fitted seasonal baseline. See [`reports/live_source_decision.md`](reports/live_source_decision.md) for metrics and limits.
+> **Project status (2026-12-08):** Live outlooks use Open-Meteo weather forecast variables and calendar only; they do not use today’s measured PM₂.₅ readings. An optional current CAMS PM₂.₅ value is display-only and labeled as a modeled estimate. Validation is limited to the 2024 hindcast, with no measured check for 2025–2026 and no comparison with CAMS’s own operational forecast. The corrected target-hour CAMS comparison is an optimistic proxy that uses the future target-hour value. The 24h model passes the paired weekly-block CI gate; 48h is **low confidence** (“no demonstrated improvement over the seasonal average”). If the newest model weather is more than two hours old or the weather API fails, the app displays a labeled train-fitted seasonal baseline. See [`reports/live_source_decision.md`](reports/live_source_decision.md) for metrics and limits.
 
 ---
 
@@ -60,29 +60,43 @@ python -m src.models.error_analysis
 
 ---
 
-## 3. Results Summary (2024 Test Set — Shared Rows Across All Models)
+## 3. Historical Station-Input Set A Results (2024 Test; Not the Deployed Live Model)
 
-Model type, hyperparameters (`TimeSeriesSplit(n_splits=5)` on `train` `2012-11` → `2022-12-29`), and feature-set selection used **validation (`2023-01` → `2023-12-29`) and training CV only**; the **2024 test set (`2024-01` → `2024-12-31`)** was held out for final reporting and diagnostics, with **48-hour purge buffers** between splits.
+These are results for the **historical measured-Darussalam-input Set A models**, not the currently deployed weather/calendar-only live models. Hyperparameters and feature selection used validation (`2023-01` → `2023-12-29`) and training CV only; 2024 was held out, with 48-hour purge buffers between splits.
 
 **Base rates (`≥ 35.5 µg/m³` / `≥ 55.5 µg/m³`):** `train`: `70.4% / 51.8%` | `val`: `79.4% / 63.8%` | `test`: `79.7% / 59.9%`.
 
-All models below are scored on the **exact same test rows** where target, `pm25_current`, and the 24h damped-anomaly input all exist (`N = 6,401` at 24h; `N = 6,095` at 48h). CIs are 95% weekly block-bootstrap intervals (1,000 resamples).
+All historical station-input models below are scored on the exact same rows where target, `pm25_current`, and the damped-anomaly input exist (`N = 6,401` at 24h; `N = 6,095` at 48h). CIs are 95% weekly block-bootstrap intervals.
 
 | Horizon | Model / Baseline | MAE (µg/m³) | 95% Bootstrap CI | RMSE (µg/m³) | Within-1-Cat Acc | F1 (`≥ 35.5`) | F1 (`≥ 55.5`) |
 |---|---|---:|---|---:|---:|---:|---:|
-| **t+24h** | **`LightGBM (Set A)` (Deployable)** | **`32.72`** | **`[26.93, 38.71]`** | **`56.42`** | **`94.2%`** | **`90.4%`** | **`86.1%`** |
+| **t+24h** | **`LightGBM (Set A)` (Historical measured-input model; not deployed live)** | **`32.72`** | **`[26.93, 38.71]`** | **`56.42`** | **`94.2%`** | **`90.4%`** | **`86.1%`** |
 | **t+24h** | Damped Seasonal + Anomaly (`φ=0.505`) | `34.82` | `[28.54, 41.30]` | `58.60` | `92.8%` | `89.1%` | `85.5%` |
 | **t+24h** | Seasonal Mean `(month, hour)` | `37.26` | `[30.08, 43.94]` | `61.49` | `91.6%` | `87.1%` | `80.4%` |
 | **t+24h** | Persistence (`tomorrow = today`) | `41.66` | `[34.23, 49.92]` | `71.20` | `89.4%` | `88.4%` | `82.2%` |
 | **t+24h** | Always-Positive | `—` | `—` | `—` | `—` | `87.9%` | `73.4%` |
-| **t+48h** | **`LightGBM (Set A)` (Deployable)** | **`34.81`** | **`[28.53, 41.48]`** | **`58.96`** | **`92.7%`** | **`88.3%`** | **`84.1%`** |
+| **t+48h** | **`LightGBM (Set A)` (Historical measured-input model; not deployed live)** | **`34.81`** | **`[28.53, 41.48]`** | **`58.96`** | **`92.7%`** | **`88.3%`** | **`84.1%`** |
 | **t+48h** | Damped Seasonal + Anomaly (`φ=0.289`) | `36.66` | `[30.17, 43.63]` | `60.84` | `91.8%` | `87.6%` | `83.3%` |
 | **t+48h** | Seasonal Mean `(month, hour)` | `37.36` | `[30.76, 43.84]` | `62.01` | `91.3%` | `86.6%` | `79.7%` |
 | **t+48h** | Persistence (`t+48h = today`) | `46.29` | `[37.70, 56.11]` | `77.17` | `85.9%` | `85.4%` | `78.8%` |
 | **t+48h** | Always-Positive | `—` | `—` | `—` | `—` | `87.5%` | `72.8%` |
 
 - **Why `Set A` instead of `Set B`:** `Set B` (which adds target-hour `t+h` weather) looked better when evaluated with retrospective ERA5 reanalysis, but when scored realistically using Open-Meteo's archived forecasts (`previous-runs-api.open-meteo.com`), the 2023 archive lacked 5 of 6 weather variables (`rh`, `ws`, `wd`, `precip`, `pressure` were 100% missing), so only **2024** is a fair comparison — and on 2024 (`N = 6,231` at 24h, `N = 5,903` at 48h, a different row set from the main results table where archived forecasts are also non-null), `Set B` with archived forecasts did not beat `Set A` (`32.88` vs `31.82` MAE at 24h; `33.76` vs `33.54` at 48h).
-- **Conformalized 10–90% prediction intervals (calibrated on `val`):** `79.5%` test coverage at 24h (`delta = +3.68 µg/m³`, mean width `89.8 µg/m³`) and `80.8%` test coverage at 48h (`delta = +6.56 µg/m³`, mean width `98.8 µg/m³`).
+- **Historical station-input Set A model intervals only (not deployed live-model coverage):** its conformal 10–90% band had `79.5%` test coverage at 24h (`delta = +3.68 µg/m³`) and `80.8%` at 48h (`delta = +6.56 µg/m³`). The deployed weather/calendar-only live models have separate coverage results below.
+
+
+### Deployed weather/calendar-only live-model coverage
+
+The 10–90% conformal intervals below use the deployed 19-feature models. Calibration delta is fit on 2023 validation data and then held fixed for the 2024 test. Values are interval coverage by season and overall.
+
+| Horizon | Split | Delta (µg/m³) | Overall | Winter | Pre-Monsoon | Monsoon | Post-Monsoon |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 24h | 2023 validation | 31.09 | 90.0% | 86.3% | 88.5% | 93.4% | 95.1% |
+| 24h | 2024 test | 31.09 | 91.4% | 88.7% | 90.9% | 96.3% | 79.4% |
+| 48h | 2023 validation | 32.48 | 90.0% | 86.6% | 88.3% | 93.4% | 94.8% |
+| 48h | 2024 test | 32.48 | 91.6% | 88.9% | 89.5% | 96.4% | 82.6% |
+
+No winter or post-monsoon deployed-model coverage is below 75% (the 80% target minus five percentage points) on either split.
 
 ---
 
@@ -117,9 +131,9 @@ For full plain-language error analysis, see [reports/findings.md](reports/findin
 
 ## 6. Known Limitations
 - **Single training station & retired Embassy feed:** Trained only on `Darussalam (Mirpur)`. Historical comparison against US Embassy Dhaka (Baridhara, `DK1010001`) gave `r ≈ 0.78` in 2023 (`N = 563`) and `r ≈ 0.70` in 2024 (`N = 554`). AirNow stopped transmitting Embassy data in March 2025; this comparison does not establish a current live feed.
-- **Modeled PM2.5 alternative:** The Dhaka district CAMS/ERA5 series with a train-only linear correction still scored `37.41 µg/m³` at 24h and `35.85 µg/m³` at 48h on the 2024 rows, versus `32.72` and `34.81` with Darussalam measurements. It is an area-weighted model estimate, not a monitor reading. See the [live-source assessment](reports/live_source_decision.md).
+- **CAMS comparison limitation:** The corrected target-hour CAMS comparison is an optimistic proxy because it uses CAMS PM₂.₅ at the target hour, which is not available when issuing the forecast; it is not a comparison with CAMS operational forecast output. See the [live-source assessment](reports/live_source_decision.md).
 - **Single test year (`2024`):** Final test metrics reflect one calendar year (though 6-year rolling-origin evaluation on 2018–2024 also beat all baselines in every year).
-- **Seasonal interval under-coverage in Winter & Post-Monsoon:** While overall test coverage of the conformalized 10–90% band is `79.5%` (24h) and `80.8%` (48h), coverage is lower in **Winter (`74.9%` at 24h, `77.0%` at 48h)** and **Post-Monsoon (`73.9%` at 24h, `71.5%` at 48h)** vs Monsoon (`85.6%` / `87.8%`).
+- **Historical station-input intervals:** The seasonal figures immediately above are for the old measured-input Set A model only. The deployed live model has separate 2023 validation and 2024 test coverage shown in the live-model table below; no live-model winter or post-monsoon coverage is below 75%.
 - **2021 Feb–Jun gap:** Darussalam has `0%` PM2.5 measurements in Feb–Jun 2021 (`4,344h` gap).
 - **Extreme spike underprediction:** Sudden early-morning winter plumes (`≥ 400 µg/m³`) are systematically underpredicted (`-106 µg/m³` bias for Hazardous hours).
 

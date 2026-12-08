@@ -337,6 +337,7 @@ def _run_audit() -> dict:
         prior_metrics["live_compatible_models"][h]["validation_mae"] = training_results[h]["validation_mae"]
         prior_metrics["live_compatible_models"][h]["validation_grid"] = [{"variant": "weather_calendar_only", "params": training_results[h]["selected_params"], "validation_mae": training_results[h]["validation_mae"]}]
         prior_metrics["live_compatible_models"][h]["conformal_delta"] = training_results[h]["conformal_delta"]
+        prior_metrics["live_compatible_models"][h]["validation_conformal_coverage"] = training_results[h]["validation_conformal_coverage"]
         prior_metrics["live_compatible_models"][h]["conformal_coverage_by_season"] = training_results[h]["conformal_coverage"]
         prior_metrics["live_compatible_models"][h]["feature_columns"] = results[h]["deployed_feature_columns"]
         prior_metrics["live_compatible_models"][h]["test"] = results[h]["target_season_metrics"]["live_model_openmeteo_inputs"]
