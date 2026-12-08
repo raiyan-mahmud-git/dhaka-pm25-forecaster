@@ -7,7 +7,7 @@
       "n_test": 6401,
       "best_live_baseline": "damped_seasonal_plus_cams_anomaly",
       "baseline_mae": 37.08000038213008,
-      "validation_selected_variant": "full",
+      "validation_selected_variant": "weather_calendar_only",
       "variants": {
         "full": {
           "selected_params": null,
@@ -97,6 +97,27 @@
             0.809704718223095
           ]
         }
+      },
+      "selection_explanation": "Weather/calendar-only tied with full on validation under paired weekly-block uncertainty and was chosen to remove fragile CAMS PM dependencies.",
+      "deployed_weather_calendar_model_paired_comparison_vs_preserved_full": {
+        "validation": {
+          "full_mae": 39.39592925090577,
+          "weather_calendar_mae": 39.168207713016066,
+          "paired_ci_weather_minus_full": [
+            -1.3768681435300802,
+            0.9179495127810912
+          ],
+          "n": 8114
+        },
+        "test": {
+          "full_mae": 34.5241600727217,
+          "weather_calendar_mae": 34.87148302723157,
+          "paired_ci_weather_minus_full": [
+            -0.5780073786030218,
+            1.2629618438218808
+          ],
+          "n": 6401
+        }
       }
     },
     "48h": {
@@ -105,7 +126,7 @@
       "n_test": 6095,
       "best_live_baseline": "seasonal_mean_month_hour",
       "baseline_mae": 37.35996397967539,
-      "validation_selected_variant": "full",
+      "validation_selected_variant": "weather_calendar_only",
       "variants": {
         "full": {
           "selected_params": null,
@@ -195,7 +216,29 @@
             0.7654402194224442
           ]
         }
+      },
+      "selection_explanation": "Weather/calendar-only tied with full on validation under paired weekly-block uncertainty and was chosen to remove fragile CAMS PM dependencies.",
+      "deployed_weather_calendar_model_paired_comparison_vs_preserved_full": {
+        "validation": {
+          "full_mae": 40.911496760277544,
+          "weather_calendar_mae": 40.63179578890225,
+          "paired_ci_weather_minus_full": [
+            -1.3331269635300802,
+            0.7240790592342784
+          ],
+          "n": 8123
+        },
+        "test": {
+          "full_mae": 36.225599909188404,
+          "weather_calendar_mae": 35.98194432306506,
+          "paired_ci_weather_minus_full": [
+            -1.093089191684306,
+            0.6621084229817051
+          ],
+          "n": 6095
+        }
       }
     }
-  }
+  },
+  "deployment_tie_rule": "Deploy weather_calendar_only when its paired weekly-block CI versus full includes zero on both validation and identical-row 2024 test; it removes fragile PM input dependence."
 }

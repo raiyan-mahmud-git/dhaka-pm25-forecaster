@@ -318,30 +318,35 @@
             "n": 6401,
             "mae": 37.26318708506317,
             "within_1_category_pct": 91.64193094828933,
+            "exact_category_accuracy_pct": 46.27401968442431,
             "f1_at_55_5": 0.8036422382141284
           },
           "Winter": {
             "n": 2155,
             "mae": 59.50427342219591,
             "within_1_category_pct": 93.1322505800464,
+            "exact_category_accuracy_pct": 49.698375870069604,
             "f1_at_55_5": 0.9518482490272373
           },
           "Pre-Monsoon": {
             "n": 1478,
             "mae": 37.63993935823353,
             "within_1_category_pct": 92.01623815967524,
+            "exact_category_accuracy_pct": 38.49797023004059,
             "f1_at_55_5": 0.6407766990291263
           },
           "Monsoon": {
             "n": 2370,
             "mae": 14.901584919289064,
             "within_1_category_pct": 90.46413502109705,
+            "exact_category_accuracy_pct": 48.9451476793249,
             "f1_at_55_5": 0.0
           },
           "Post-Monsoon": {
             "n": 398,
             "mae": 48.596393659479716,
             "within_1_category_pct": 89.19597989949749,
+            "exact_category_accuracy_pct": 40.7035175879397,
             "f1_at_55_5": 0.7662565905096661
           }
         },
@@ -350,30 +355,35 @@
             "n": 6401,
             "mae": 37.08000038213008,
             "within_1_category_pct": 91.64193094828933,
+            "exact_category_accuracy_pct": 46.46149039212623,
             "f1_at_55_5": 0.8058608058608059
           },
           "Winter": {
             "n": 2155,
             "mae": 58.91958861017502,
             "within_1_category_pct": 93.17865429234338,
+            "exact_category_accuracy_pct": 49.09512761020881,
             "f1_at_55_5": 0.9518482490272373
           },
           "Pre-Monsoon": {
             "n": 1478,
             "mae": 37.68140748480877,
             "within_1_category_pct": 92.35453315290934,
+            "exact_category_accuracy_pct": 39.039242219215154,
             "f1_at_55_5": 0.6492325184764071
           },
           "Monsoon": {
             "n": 2370,
             "mae": 15.01962231774798,
             "within_1_category_pct": 90.21097046413502,
+            "exact_category_accuracy_pct": 49.66244725738397,
             "f1_at_55_5": 0.02072538860103627
           },
           "Post-Monsoon": {
             "n": 398,
             "mae": 47.95915536552106,
             "within_1_category_pct": 89.19597989949749,
+            "exact_category_accuracy_pct": 40.7035175879397,
             "f1_at_55_5": 0.7676056338028169
           }
         },
@@ -382,30 +392,35 @@
             "n": 6401,
             "mae": 55.417267614435254,
             "within_1_category_pct": 73.01984064989846,
+            "exact_category_accuracy_pct": 28.136228714263396,
             "f1_at_55_5": 0.6824564371510743
           },
           "Winter": {
             "n": 2155,
             "mae": 95.78544779582367,
             "within_1_category_pct": 67.09976798143852,
+            "exact_category_accuracy_pct": 20.139211136890953,
             "f1_at_55_5": 0.8343767785998861
           },
           "Pre-Monsoon": {
             "n": 1478,
             "mae": 47.75685385656293,
             "within_1_category_pct": 65.76454668470907,
+            "exact_category_accuracy_pct": 21.177266576454667,
             "f1_at_55_5": 0.47329276538201487
           },
           "Monsoon": {
             "n": 2370,
             "mae": 24.41204641350211,
             "within_1_category_pct": 82.36286919831224,
+            "exact_category_accuracy_pct": 39.620253164556964,
             "f1_at_55_5": 0.1752808988764045
           },
           "Post-Monsoon": {
             "n": 398,
             "mae": 49.917361809045225,
             "within_1_category_pct": 76.38190954773869,
+            "exact_category_accuracy_pct": 28.894472361809044,
             "f1_at_55_5": 0.6849894291754757
           }
         },
@@ -414,30 +429,35 @@
             "n": 6401,
             "mae": 34.81959947178082,
             "within_1_category_pct": 92.79800031245118,
+            "exact_category_accuracy_pct": 51.491954382127794,
             "f1_at_55_5": 0.8547123953551174
           },
           "Winter": {
             "n": 2155,
             "mae": 56.48886461873409,
             "within_1_category_pct": 94.8491879350348,
+            "exact_category_accuracy_pct": 50.02320185614849,
             "f1_at_55_5": 0.9580867850098619
           },
           "Pre-Monsoon": {
             "n": 1478,
             "mae": 33.69380014608331,
             "within_1_category_pct": 90.5277401894452,
+            "exact_category_accuracy_pct": 51.6914749661705,
             "f1_at_55_5": 0.8064371926687528
           },
           "Monsoon": {
             "n": 2370,
             "mae": 14.676759803809242,
             "within_1_category_pct": 92.44725738396625,
+            "exact_category_accuracy_pct": 53.502109704641356,
             "f1_at_55_5": 0.2203742203742204
           },
           "Post-Monsoon": {
             "n": 398,
             "mae": 41.61657189587435,
             "within_1_category_pct": 92.21105527638191,
+            "exact_category_accuracy_pct": 46.733668341708544,
             "f1_at_55_5": 0.8449367088607594
           }
         },
@@ -446,95 +466,184 @@
             "n": 6401,
             "mae": 32.721838256725455,
             "within_1_category_pct": 94.17278550226527,
+            "exact_category_accuracy_pct": 54.52273082330886,
             "f1_at_55_5": 0.8613901165126557
           },
           "Winter": {
             "n": 2155,
             "mae": 53.25029856472633,
             "within_1_category_pct": 94.80278422273783,
+            "exact_category_accuracy_pct": 53.54988399071926,
             "f1_at_55_5": 0.9558607160372732
           },
           "Pre-Monsoon": {
             "n": 1478,
             "mae": 30.471456542580153,
             "within_1_category_pct": 94.18132611637347,
+            "exact_category_accuracy_pct": 56.359945872801084,
             "f1_at_55_5": 0.8335540838852097
           },
           "Monsoon": {
             "n": 2370,
             "mae": 13.970449288866714,
             "within_1_category_pct": 94.43037974683544,
+            "exact_category_accuracy_pct": 55.527426160337555,
             "f1_at_55_5": 0.25948103792415167
           },
           "Post-Monsoon": {
             "n": 398,
             "mae": 41.58622032604726,
             "within_1_category_pct": 89.19597989949749,
+            "exact_category_accuracy_pct": 46.984924623115575,
             "f1_at_55_5": 0.8282504012841091
           }
         },
         "live_model_openmeteo_inputs": {
           "Overall": {
             "n": 6401,
-            "mae": 34.5241600727217,
-            "within_1_category_pct": 92.71988751757539,
-            "f1_at_55_5": 0.837679920193815
+            "mae": 34.87148302723157,
+            "within_1_category_pct": 92.53241680987345,
+            "exact_category_accuracy_pct": 50.42962037181691,
+            "f1_at_55_5": 0.8381895332390382
           },
           "Winter": {
             "n": 2155,
-            "mae": 55.498270457937444,
-            "within_1_category_pct": 93.96751740139212,
-            "f1_at_55_5": 0.9550122249388753
+            "mae": 56.443953456973674,
+            "within_1_category_pct": 93.59628770301624,
+            "exact_category_accuracy_pct": 52.34338747099768,
+            "f1_at_55_5": 0.95228774161977
           },
           "Pre-Monsoon": {
             "n": 1478,
-            "mae": 34.088925070444986,
-            "within_1_category_pct": 93.84303112313937,
-            "f1_at_55_5": 0.726389638424177
+            "mae": 32.92074625348368,
+            "within_1_category_pct": 93.9106901217862,
+            "exact_category_accuracy_pct": 49.6617050067659,
+            "f1_at_55_5": 0.7493486190724336
           },
           "Monsoon": {
             "n": 2370,
-            "mae": 14.469508621222488,
+            "mae": 14.509079577390231,
             "within_1_category_pct": 90.8438818565401,
-            "f1_at_55_5": 0.23554603854389722
+            "exact_category_accuracy_pct": 50.63291139240506,
+            "f1_at_55_5": 0.25
           },
           "Post-Monsoon": {
             "n": 398,
-            "mae": 41.99550025683774,
-            "within_1_category_pct": 92.96482412060301,
-            "f1_at_55_5": 0.8500823723228995
+            "mae": 46.5634713479077,
+            "within_1_category_pct": 91.70854271356784,
+            "exact_category_accuracy_pct": 41.70854271356784,
+            "f1_at_55_5": 0.8074324324324325
           }
         },
         "live_model_mendeley_inputs": {
           "Overall": {
             "n": 6401,
-            "mae": 34.41986559053565,
-            "within_1_category_pct": 92.65739728167473,
-            "f1_at_55_5": 0.83683314415437
+            "mae": 34.87148302723157,
+            "within_1_category_pct": 92.53241680987345,
+            "exact_category_accuracy_pct": 50.42962037181691,
+            "f1_at_55_5": 0.8381895332390382
           },
           "Winter": {
             "n": 2155,
-            "mae": 55.3827255031783,
-            "within_1_category_pct": 94.0139211136891,
-            "f1_at_55_5": 0.9528693528693528
+            "mae": 56.443953456973674,
+            "within_1_category_pct": 93.59628770301624,
+            "exact_category_accuracy_pct": 52.34338747099768,
+            "f1_at_55_5": 0.95228774161977
           },
           "Pre-Monsoon": {
             "n": 1478,
-            "mae": 33.72285569137003,
-            "within_1_category_pct": 93.64005412719891,
-            "f1_at_55_5": 0.7298728813559322
+            "mae": 32.92074625348368,
+            "within_1_category_pct": 93.9106901217862,
+            "exact_category_accuracy_pct": 49.6617050067659,
+            "f1_at_55_5": 0.7493486190724336
           },
           "Monsoon": {
             "n": 2370,
-            "mae": 14.334516652389414,
-            "within_1_category_pct": 90.92827004219409,
-            "f1_at_55_5": 0.24242424242424243
+            "mae": 14.509079577390231,
+            "within_1_category_pct": 90.8438818565401,
+            "exact_category_accuracy_pct": 50.63291139240506,
+            "f1_at_55_5": 0.25
           },
           "Post-Monsoon": {
             "n": 398,
-            "mae": 43.107037707692676,
-            "within_1_category_pct": 91.95979899497488,
-            "f1_at_55_5": 0.8391376451077943
+            "mae": 46.5634713479077,
+            "within_1_category_pct": 91.70854271356784,
+            "exact_category_accuracy_pct": 41.70854271356784,
+            "f1_at_55_5": 0.8074324324324325
+          }
+        },
+        "cams_target_hour_raw_optimistic_proxy": {
+          "Overall": {
+            "n": 6401,
+            "mae": 54.58206714263214,
+            "within_1_category_pct": 74.89454772691766,
+            "exact_category_accuracy_pct": 28.55803780659272,
+            "f1_at_55_5": 0.7033114809211632
+          },
+          "Winter": {
+            "n": 2155,
+            "mae": 94.25552750811524,
+            "within_1_category_pct": 70.58004640371229,
+            "exact_category_accuracy_pct": 19.489559164733176,
+            "f1_at_55_5": 0.8523206751054853
+          },
+          "Pre-Monsoon": {
+            "n": 1478,
+            "mae": 47.47681326116374,
+            "within_1_category_pct": 66.914749661705,
+            "exact_category_accuracy_pct": 21.24492557510149,
+            "f1_at_55_5": 0.4817618719889883
+          },
+          "Monsoon": {
+            "n": 2370,
+            "mae": 24.405092827004218,
+            "within_1_category_pct": 83.08016877637131,
+            "exact_category_accuracy_pct": 39.87341772151899,
+            "f1_at_55_5": 0.20044543429844097
+          },
+          "Post-Monsoon": {
+            "n": 398,
+            "mae": 45.8501256281407,
+            "within_1_category_pct": 79.14572864321609,
+            "exact_category_accuracy_pct": 37.437185929648244,
+            "f1_at_55_5": 0.7398373983739838
+          }
+        },
+        "cams_target_hour_corrected_optimistic_proxy": {
+          "Overall": {
+            "n": 6401,
+            "mae": 44.29541119639575,
+            "within_1_category_pct": 88.62677706608343,
+            "exact_category_accuracy_pct": 36.60365567880019,
+            "f1_at_55_5": 0.8384912959381045
+          },
+          "Winter": {
+            "n": 2155,
+            "mae": 80.0503175526264,
+            "within_1_category_pct": 81.9953596287703,
+            "exact_category_accuracy_pct": 30.02320185614849,
+            "f1_at_55_5": 0.9536585365853658
+          },
+          "Pre-Monsoon": {
+            "n": 1478,
+            "mae": 30.878958348975235,
+            "within_1_category_pct": 92.69282814614344,
+            "exact_category_accuracy_pct": 56.698240866035185,
+            "f1_at_55_5": 0.8532110091743119
+          },
+          "Monsoon": {
+            "n": 2370,
+            "mae": 21.36382000832462,
+            "within_1_category_pct": 92.0253164556962,
+            "exact_category_accuracy_pct": 27.763713080168777,
+            "f1_at_55_5": 0.3711151736745887
+          },
+          "Post-Monsoon": {
+            "n": 398,
+            "mae": 37.07321327312706,
+            "within_1_category_pct": 89.19597989949749,
+            "exact_category_accuracy_pct": 50.25125628140703,
+            "f1_at_55_5": 0.8441176470588235
           }
         }
       },
@@ -543,65 +652,124 @@
           "n": 6401,
           "mae": 37.26318708506317,
           "within_1_category_pct": 91.64193094828933,
+          "exact_category_accuracy_pct": 46.27401968442431,
           "f1_at_55_5": 0.8036422382141284
         },
         "damped_seasonal_plus_cams_anomaly": {
           "n": 6401,
           "mae": 37.08000038213008,
           "within_1_category_pct": 91.64193094828933,
+          "exact_category_accuracy_pct": 46.46149039212623,
           "f1_at_55_5": 0.8058608058608059
         },
         "cams_persistence": {
           "n": 6401,
           "mae": 55.417267614435254,
           "within_1_category_pct": 73.01984064989846,
+          "exact_category_accuracy_pct": 28.136228714263396,
           "f1_at_55_5": 0.6824564371510743
         },
         "original_damped_station_anomaly_reference": {
           "n": 6401,
           "mae": 34.81959947178082,
           "within_1_category_pct": 92.79800031245118,
+          "exact_category_accuracy_pct": 51.491954382127794,
           "f1_at_55_5": 0.8547123953551174
         },
         "station_input_set_A_reference": {
           "n": 6401,
           "mae": 32.721838256725455,
           "within_1_category_pct": 94.17278550226527,
+          "exact_category_accuracy_pct": 54.52273082330886,
           "f1_at_55_5": 0.8613901165126557
         },
         "live_model_openmeteo_inputs": {
           "n": 6401,
-          "mae": 34.5241600727217,
-          "within_1_category_pct": 92.71988751757539,
-          "f1_at_55_5": 0.837679920193815
+          "mae": 34.87148302723157,
+          "within_1_category_pct": 92.53241680987345,
+          "exact_category_accuracy_pct": 50.42962037181691,
+          "f1_at_55_5": 0.8381895332390382
         },
         "live_model_mendeley_inputs": {
           "n": 6401,
-          "mae": 34.41986559053565,
-          "within_1_category_pct": 92.65739728167473,
-          "f1_at_55_5": 0.83683314415437
+          "mae": 34.87148302723157,
+          "within_1_category_pct": 92.53241680987345,
+          "exact_category_accuracy_pct": 50.42962037181691,
+          "f1_at_55_5": 0.8381895332390382
         }
       },
       "live_openmeteo_minus_baseline_weekly_block_bootstrap_95pct_ci": {
         "seasonal_mean_month_hour": [
-          -4.752359163292018,
-          -0.7491495067398964
+          -4.426624981015261,
+          -0.5458662163991174
         ],
         "damped_seasonal_plus_cams_anomaly": [
-          -4.356354626611283,
-          -0.7764009136347069
+          -4.0468351718894855,
+          -0.47580352135267523
         ],
         "cams_persistence": [
-          -27.42545844465835,
-          -14.726028269015218
+          -27.270470732732818,
+          -14.308485007116467
         ],
         "original_damped_station_anomaly_reference": [
-          -1.772777701051877,
-          1.063600609485693
+          -1.4101293806065502,
+          1.4398039379945937
         ]
       },
       "best_live_available_baseline": "damped_seasonal_plus_cams_anomaly",
-      "live_gate_passes_best_baseline": true
+      "live_gate_passes_best_baseline": true,
+      "target_hour_cams_optimistic_proxy": {
+        "proxy_note": "Optimistic target-hour hindcast proxy; it uses CAMS PM at t+h and is unavailable at the forecast issue time. Open-Meteo CAMS Global is used where available, with Mendeley Dhaka-district CAMS filling the final target hours beyond the Open-Meteo cache. This is not a comparison with CAMS operational forecast output; a true forecast is expected to be less accurate than this target-valid-time proxy.",
+        "raw": {
+          "n": 6401,
+          "mae": 54.58206714263214,
+          "within_1_category_pct": 74.89454772691766,
+          "exact_category_accuracy_pct": 28.55803780659272,
+          "f1_at_55_5": 0.7033114809211632
+        },
+        "linearly_corrected": {
+          "n": 6401,
+          "mae": 44.29541119639575,
+          "within_1_category_pct": 88.62677706608343,
+          "exact_category_accuracy_pct": 36.60365567880019,
+          "f1_at_55_5": 0.8384912959381045
+        },
+        "linear_correction_train_only": {
+          "intercept": 41.12268081421274,
+          "slope": 0.7297941576328745,
+          "n_train": 49772
+        },
+        "live_minus_raw_weekly_block_bootstrap_95pct_ci": [
+          -26.010774644113436,
+          -13.748643222082926
+        ],
+        "live_minus_corrected_weekly_block_bootstrap_95pct_ci": [
+          -14.568611095143133,
+          -4.707005893625235
+        ]
+      },
+      "deployed_feature_variant": "weather_calendar_only",
+      "deployed_feature_columns": [
+        "era5_temp",
+        "era5_rh",
+        "era5_ws",
+        "era5_wd_sin",
+        "era5_wd_cos",
+        "era5_precip",
+        "era5_pressure",
+        "era5_temp_lag_24h",
+        "era5_rh_lag_24h",
+        "era5_ws_lag_24h",
+        "hour",
+        "hour_sin",
+        "hour_cos",
+        "dayofweek",
+        "is_weekend",
+        "month",
+        "month_sin",
+        "month_cos",
+        "season_id"
+      ]
     },
     "48h": {
       "n_identical_rows": 6095,
@@ -613,30 +781,35 @@
             "n": 6095,
             "mae": 37.35996397967539,
             "within_1_category_pct": 91.28794093519278,
+            "exact_category_accuracy_pct": 45.74241181296144,
             "f1_at_55_5": 0.7966154810404262
           },
           "Winter": {
             "n": 2058,
             "mae": 61.27111434403014,
             "within_1_category_pct": 92.61418853255587,
+            "exact_category_accuracy_pct": 48.15354713313897,
             "f1_at_55_5": 0.9486590038314177
           },
           "Pre-Monsoon": {
             "n": 1397,
             "mae": 36.80079542207465,
             "within_1_category_pct": 92.05440229062276,
+            "exact_category_accuracy_pct": 38.582677165354326,
             "f1_at_55_5": 0.625
           },
           "Monsoon": {
             "n": 2306,
             "mae": 14.988621668611376,
             "within_1_category_pct": 90.06938421509106,
+            "exact_category_accuracy_pct": 48.74241110147442,
             "f1_at_55_5": 0.0
           },
           "Post-Monsoon": {
             "n": 334,
             "mae": 46.822019052848376,
             "within_1_category_pct": 88.32335329341318,
+            "exact_category_accuracy_pct": 40.119760479041915,
             "f1_at_55_5": 0.755939524838013
           }
         },
@@ -645,30 +818,35 @@
             "n": 6095,
             "mae": 37.409896386530086,
             "within_1_category_pct": 91.43560295324036,
+            "exact_category_accuracy_pct": 45.64397046759639,
             "f1_at_55_5": 0.7973692452239274
           },
           "Winter": {
             "n": 2058,
             "mae": 61.21733276299764,
             "within_1_category_pct": 92.75996112730806,
+            "exact_category_accuracy_pct": 47.862001943634596,
             "f1_at_55_5": 0.9486590038314177
           },
           "Pre-Monsoon": {
             "n": 1397,
             "mae": 36.936592078846395,
             "within_1_category_pct": 92.41231209735147,
+            "exact_category_accuracy_pct": 38.72584108804581,
             "f1_at_55_5": 0.6291309669522643
           },
           "Monsoon": {
             "n": 2306,
             "mae": 15.11588066787587,
             "within_1_category_pct": 90.11274934952299,
+            "exact_category_accuracy_pct": 48.655680832610585,
             "f1_at_55_5": 0.0
           },
           "Post-Monsoon": {
             "n": 334,
             "mae": 46.61798711192082,
             "within_1_category_pct": 88.32335329341318,
+            "exact_category_accuracy_pct": 40.119760479041915,
             "f1_at_55_5": 0.755939524838013
           }
         },
@@ -677,30 +855,35 @@
             "n": 6095,
             "mae": 56.97608859721083,
             "within_1_category_pct": 70.17227235438884,
+            "exact_category_accuracy_pct": 28.498769483182933,
             "f1_at_55_5": 0.6575194078353493
           },
           "Winter": {
             "n": 2058,
             "mae": 99.2544655004859,
             "within_1_category_pct": 63.70262390670553,
+            "exact_category_accuracy_pct": 20.699708454810494,
             "f1_at_55_5": 0.8129149064574532
           },
           "Pre-Monsoon": {
             "n": 1397,
             "mae": 47.955354330708666,
             "within_1_category_pct": 63.9226914817466,
+            "exact_category_accuracy_pct": 21.832498210450964,
             "f1_at_55_5": 0.47280334728033474
           },
           "Monsoon": {
             "n": 2306,
             "mae": 25.398712055507374,
             "within_1_category_pct": 79.61838681699913,
+            "exact_category_accuracy_pct": 40.19947961838682,
             "f1_at_55_5": 0.1275626423690205
           },
           "Post-Monsoon": {
             "n": 334,
             "mae": 52.21709580838324,
             "within_1_category_pct": 70.95808383233533,
+            "exact_category_accuracy_pct": 23.652694610778443,
             "f1_at_55_5": 0.6079545454545454
           }
         },
@@ -709,30 +892,35 @@
             "n": 6095,
             "mae": 36.66406715846827,
             "within_1_category_pct": 91.8129614438064,
+            "exact_category_accuracy_pct": 48.53158326497129,
             "f1_at_55_5": 0.8334067224423896
           },
           "Winter": {
             "n": 2058,
             "mae": 60.97161852717071,
             "within_1_category_pct": 93.19727891156462,
+            "exact_category_accuracy_pct": 48.10495626822158,
             "f1_at_55_5": 0.9512320328542094
           },
           "Pre-Monsoon": {
             "n": 1397,
             "mae": 34.674276031491736,
             "within_1_category_pct": 90.69434502505369,
+            "exact_category_accuracy_pct": 49.39155332856121,
             "f1_at_55_5": 0.7710965133906014
           },
           "Monsoon": {
             "n": 2306,
             "mae": 14.98086405836856,
             "within_1_category_pct": 91.37033824804857,
+            "exact_category_accuracy_pct": 49.43625325238508,
             "f1_at_55_5": 0.10478359908883828
           },
           "Post-Monsoon": {
             "n": 334,
             "mae": 44.91635409387688,
             "within_1_category_pct": 91.01796407185628,
+            "exact_category_accuracy_pct": 41.31736526946108,
             "f1_at_55_5": 0.8016032064128257
           }
         },
@@ -741,95 +929,184 @@
             "n": 6095,
             "mae": 34.814035123953275,
             "within_1_category_pct": 92.69893355209187,
+            "exact_category_accuracy_pct": 51.107465135356854,
             "f1_at_55_5": 0.8405797101449275
           },
           "Winter": {
             "n": 2058,
             "mae": 57.89173903674719,
             "within_1_category_pct": 92.90573372206026,
+            "exact_category_accuracy_pct": 52.623906705539355,
             "f1_at_55_5": 0.9512570548999487
           },
           "Pre-Monsoon": {
             "n": 1397,
             "mae": 31.97758693220664,
             "within_1_category_pct": 91.55332856120258,
+            "exact_category_accuracy_pct": 54.473872584108804,
             "f1_at_55_5": 0.803088803088803
           },
           "Monsoon": {
             "n": 2306,
             "mae": 14.412697147224653,
             "within_1_category_pct": 93.32176929748482,
+            "exact_category_accuracy_pct": 50.13009540329575,
             "f1_at_55_5": 0.16919739696312364
           },
           "Post-Monsoon": {
             "n": 334,
             "mae": 45.3352592128046,
             "within_1_category_pct": 91.91616766467065,
+            "exact_category_accuracy_pct": 34.4311377245509,
             "f1_at_55_5": 0.746268656716418
           }
         },
         "live_model_openmeteo_inputs": {
           "Overall": {
             "n": 6095,
-            "mae": 36.225599909188404,
-            "within_1_category_pct": 92.05906480721903,
-            "f1_at_55_5": 0.8160637645616187
+            "mae": 35.98194432306506,
+            "within_1_category_pct": 91.8129614438064,
+            "exact_category_accuracy_pct": 48.728465955701395,
+            "f1_at_55_5": 0.8176931346951313
           },
           "Winter": {
             "n": 2058,
-            "mae": 59.431122882574115,
-            "within_1_category_pct": 93.10009718172984,
-            "f1_at_55_5": 0.9499615088529638
+            "mae": 59.44356304648347,
+            "within_1_category_pct": 92.3226433430515,
+            "exact_category_accuracy_pct": 50.29154518950437,
+            "f1_at_55_5": 0.9474493719559087
           },
           "Pre-Monsoon": {
             "n": 1397,
-            "mae": 36.153279682059676,
-            "within_1_category_pct": 91.7680744452398,
-            "f1_at_55_5": 0.6883720930232559
+            "mae": 34.156956254868575,
+            "within_1_category_pct": 92.98496778811739,
+            "exact_category_accuracy_pct": 46.02720114531138,
+            "f1_at_55_5": 0.7026406429391504
           },
           "Monsoon": {
             "n": 2306,
-            "mae": 14.562102906274552,
-            "within_1_category_pct": 91.28360797918474,
-            "f1_at_55_5": 0.16252821670428894
+            "mae": 14.562887721046938,
+            "within_1_category_pct": 90.84995663486556,
+            "exact_category_accuracy_pct": 50.21682567215958,
+            "f1_at_55_5": 0.1044776119402985
           },
           "Post-Monsoon": {
             "n": 334,
-            "mae": 43.11209442053666,
-            "within_1_category_pct": 92.21556886227546,
-            "f1_at_55_5": 0.7887931034482759
+            "mae": 46.933565648601466,
+            "within_1_category_pct": 90.41916167664671,
+            "exact_category_accuracy_pct": 40.119760479041915,
+            "f1_at_55_5": 0.776824034334764
           }
         },
         "live_model_mendeley_inputs": {
           "Overall": {
             "n": 6095,
-            "mae": 36.26522544420982,
-            "within_1_category_pct": 92.10828547990157,
-            "f1_at_55_5": 0.8155548724254534
+            "mae": 35.98194432306506,
+            "within_1_category_pct": 91.8129614438064,
+            "exact_category_accuracy_pct": 48.728465955701395,
+            "f1_at_55_5": 0.8176931346951313
           },
           "Winter": {
             "n": 2058,
-            "mae": 59.15596545413655,
-            "within_1_category_pct": 92.85714285714286,
-            "f1_at_55_5": 0.9492047203694202
+            "mae": 59.44356304648347,
+            "within_1_category_pct": 92.3226433430515,
+            "exact_category_accuracy_pct": 50.29154518950437,
+            "f1_at_55_5": 0.9474493719559087
           },
           "Pre-Monsoon": {
             "n": 1397,
-            "mae": 36.59107598283458,
-            "within_1_category_pct": 91.83965640658555,
-            "f1_at_55_5": 0.6906141367323291
+            "mae": 34.156956254868575,
+            "within_1_category_pct": 92.98496778811739,
+            "exact_category_accuracy_pct": 46.02720114531138,
+            "f1_at_55_5": 0.7026406429391504
           },
           "Monsoon": {
             "n": 2306,
-            "mae": 14.534426933465456,
-            "within_1_category_pct": 91.54379878577623,
-            "f1_at_55_5": 0.12264150943396226
+            "mae": 14.562887721046938,
+            "within_1_category_pct": 90.84995663486556,
+            "exact_category_accuracy_pct": 50.21682567215958,
+            "f1_at_55_5": 0.1044776119402985
           },
           "Post-Monsoon": {
             "n": 334,
-            "mae": 43.89057042291786,
-            "within_1_category_pct": 92.51497005988024,
-            "f1_at_55_5": 0.7903930131004366
+            "mae": 46.933565648601466,
+            "within_1_category_pct": 90.41916167664671,
+            "exact_category_accuracy_pct": 40.119760479041915,
+            "f1_at_55_5": 0.776824034334764
+          }
+        },
+        "cams_target_hour_raw_optimistic_proxy": {
+          "Overall": {
+            "n": 6095,
+            "mae": 53.65962621492836,
+            "within_1_category_pct": 75.71780147662018,
+            "exact_category_accuracy_pct": 29.155045118949957,
+            "f1_at_55_5": 0.7129415941771703
+          },
+          "Winter": {
+            "n": 2058,
+            "mae": 93.48828560738015,
+            "within_1_category_pct": 71.37998056365403,
+            "exact_category_accuracy_pct": 20.21379980563654,
+            "f1_at_55_5": 0.8591590708615113
+          },
+          "Pre-Monsoon": {
+            "n": 1397,
+            "mae": 46.04226914817466,
+            "within_1_category_pct": 68.79026485325697,
+            "exact_category_accuracy_pct": 22.763063707945598,
+            "f1_at_55_5": 0.5053840631730079
+          },
+          "Monsoon": {
+            "n": 2306,
+            "mae": 24.458980919340853,
+            "within_1_category_pct": 82.87077189939289,
+            "exact_category_accuracy_pct": 39.20208152645273,
+            "f1_at_55_5": 0.19090909090909092
+          },
+          "Post-Monsoon": {
+            "n": 334,
+            "mae": 41.71577844311377,
+            "within_1_category_pct": 82.03592814371258,
+            "exact_category_accuracy_pct": 41.61676646706587,
+            "f1_at_55_5": 0.7669172932330827
+          }
+        },
+        "cams_target_hour_corrected_optimistic_proxy": {
+          "Overall": {
+            "n": 6095,
+            "mae": 43.75323692921644,
+            "within_1_category_pct": 88.58080393765381,
+            "exact_category_accuracy_pct": 36.751435602953244,
+            "f1_at_55_5": 0.8369467607440667
+          },
+          "Winter": {
+            "n": 2058,
+            "mae": 79.71077795459827,
+            "within_1_category_pct": 81.82701652089406,
+            "exact_category_accuracy_pct": 30.466472303207,
+            "f1_at_55_5": 0.9505508583141173
+          },
+          "Pre-Monsoon": {
+            "n": 1397,
+            "mae": 29.72213027170526,
+            "within_1_category_pct": 93.19971367215462,
+            "exact_category_accuracy_pct": 56.979241231209734,
+            "f1_at_55_5": 0.852863436123348
+          },
+          "Monsoon": {
+            "n": 2306,
+            "mae": 21.303349031970956,
+            "within_1_category_pct": 91.89071986123157,
+            "exact_category_accuracy_pct": 28.274067649609712,
+            "f1_at_55_5": 0.3902439024390244
+          },
+          "Post-Monsoon": {
+            "n": 334,
+            "mae": 35.879817951238515,
+            "within_1_category_pct": 88.02395209580838,
+            "exact_category_accuracy_pct": 49.40119760479042,
+            "f1_at_55_5": 0.8309352517985612
           }
         }
       },
@@ -838,65 +1115,124 @@
           "n": 6095,
           "mae": 37.35996397967539,
           "within_1_category_pct": 91.28794093519278,
+          "exact_category_accuracy_pct": 45.74241181296144,
           "f1_at_55_5": 0.7966154810404262
         },
         "damped_seasonal_plus_cams_anomaly": {
           "n": 6095,
           "mae": 37.409896386530086,
           "within_1_category_pct": 91.43560295324036,
+          "exact_category_accuracy_pct": 45.64397046759639,
           "f1_at_55_5": 0.7973692452239274
         },
         "cams_persistence": {
           "n": 6095,
           "mae": 56.97608859721083,
           "within_1_category_pct": 70.17227235438884,
+          "exact_category_accuracy_pct": 28.498769483182933,
           "f1_at_55_5": 0.6575194078353493
         },
         "original_damped_station_anomaly_reference": {
           "n": 6095,
           "mae": 36.66406715846827,
           "within_1_category_pct": 91.8129614438064,
+          "exact_category_accuracy_pct": 48.53158326497129,
           "f1_at_55_5": 0.8334067224423896
         },
         "station_input_set_A_reference": {
           "n": 6095,
           "mae": 34.814035123953275,
           "within_1_category_pct": 92.69893355209187,
+          "exact_category_accuracy_pct": 51.107465135356854,
           "f1_at_55_5": 0.8405797101449275
         },
         "live_model_openmeteo_inputs": {
           "n": 6095,
-          "mae": 36.225599909188404,
-          "within_1_category_pct": 92.05906480721903,
-          "f1_at_55_5": 0.8160637645616187
+          "mae": 35.98194432306506,
+          "within_1_category_pct": 91.8129614438064,
+          "exact_category_accuracy_pct": 48.728465955701395,
+          "f1_at_55_5": 0.8176931346951313
         },
         "live_model_mendeley_inputs": {
           "n": 6095,
-          "mae": 36.26522544420982,
-          "within_1_category_pct": 92.10828547990157,
-          "f1_at_55_5": 0.8155548724254534
+          "mae": 35.98194432306506,
+          "within_1_category_pct": 91.8129614438064,
+          "exact_category_accuracy_pct": 48.728465955701395,
+          "f1_at_55_5": 0.8176931346951313
         }
       },
       "live_openmeteo_minus_baseline_weekly_block_bootstrap_95pct_ci": {
         "seasonal_mean_month_hour": [
-          -2.994686582695443,
-          0.4899174480145094
+          -3.222398241571668,
+          0.14040433747017517
         ],
         "damped_seasonal_plus_cams_anomaly": [
-          -2.9044223190688525,
-          0.3388502909859706
+          -3.1403472810821094,
+          0.010408835617725196
         ],
         "cams_persistence": [
-          -27.590382307269127,
-          -14.368623195101252
+          -28.21735422853467,
+          -14.54910708909431
         ],
         "original_damped_station_anomaly_reference": [
-          -1.5114654066587332,
-          0.6014700906850384
+          -1.9357222008000625,
+          0.416298385575148
         ]
       },
       "best_live_available_baseline": "seasonal_mean_month_hour",
-      "live_gate_passes_best_baseline": true
+      "live_gate_passes_best_baseline": true,
+      "target_hour_cams_optimistic_proxy": {
+        "proxy_note": "Optimistic target-hour hindcast proxy; it uses CAMS PM at t+h and is unavailable at the forecast issue time. Open-Meteo CAMS Global is used where available, with Mendeley Dhaka-district CAMS filling the final target hours beyond the Open-Meteo cache. This is not a comparison with CAMS operational forecast output; a true forecast is expected to be less accurate than this target-valid-time proxy.",
+        "raw": {
+          "n": 6095,
+          "mae": 53.65962621492836,
+          "within_1_category_pct": 75.71780147662018,
+          "exact_category_accuracy_pct": 29.155045118949957,
+          "f1_at_55_5": 0.7129415941771703
+        },
+        "linearly_corrected": {
+          "n": 6095,
+          "mae": 43.75323692921644,
+          "within_1_category_pct": 88.58080393765381,
+          "exact_category_accuracy_pct": 36.751435602953244,
+          "f1_at_55_5": 0.8369467607440667
+        },
+        "linear_correction_train_only": {
+          "intercept": 41.12268081421274,
+          "slope": 0.7297941576328745,
+          "n_train": 49772
+        },
+        "live_minus_raw_weekly_block_bootstrap_95pct_ci": [
+          -24.178448635642543,
+          -11.649898637963224
+        ],
+        "live_minus_corrected_weekly_block_bootstrap_95pct_ci": [
+          -13.148688325492438,
+          -2.5587971585586686
+        ]
+      },
+      "deployed_feature_variant": "weather_calendar_only",
+      "deployed_feature_columns": [
+        "era5_temp",
+        "era5_rh",
+        "era5_ws",
+        "era5_wd_sin",
+        "era5_wd_cos",
+        "era5_precip",
+        "era5_pressure",
+        "era5_temp_lag_24h",
+        "era5_rh_lag_24h",
+        "era5_ws_lag_24h",
+        "hour",
+        "hour_sin",
+        "hour_cos",
+        "dayofweek",
+        "is_weekend",
+        "month",
+        "month_sin",
+        "month_cos",
+        "season_id"
+      ]
     }
   },
   "openmeteo_vs_mendeley_model_input_comparison": {
@@ -906,15 +1242,17 @@
       "validation_input_series": "Open-Meteo CAMS Global (2023); hyperparameters selected on validation MAE",
       "test_openmeteo": {
         "n": 6401,
-        "mae": 34.5241600727217,
-        "within_1_category_pct": 92.71988751757539,
-        "f1_at_55_5": 0.837679920193815
+        "mae": 34.87148302723157,
+        "within_1_category_pct": 92.53241680987345,
+        "exact_category_accuracy_pct": 50.42962037181691,
+        "f1_at_55_5": 0.8381895332390382
       },
       "test_mendeley": {
         "n": 6401,
-        "mae": 34.41986559053565,
-        "within_1_category_pct": 92.65739728167473,
-        "f1_at_55_5": 0.83683314415437
+        "mae": 34.87148302723157,
+        "within_1_category_pct": 92.53241680987345,
+        "exact_category_accuracy_pct": 50.42962037181691,
+        "f1_at_55_5": 0.8381895332390382
       },
       "openmeteo_input_mean_offset_2023": 4.773323663566455,
       "openmeteo_input_mean_offset_2024": 3.707413410943504,
@@ -927,15 +1265,17 @@
       "validation_input_series": "Open-Meteo CAMS Global (2023); hyperparameters selected on validation MAE",
       "test_openmeteo": {
         "n": 6095,
-        "mae": 36.225599909188404,
-        "within_1_category_pct": 92.05906480721903,
-        "f1_at_55_5": 0.8160637645616187
+        "mae": 35.98194432306506,
+        "within_1_category_pct": 91.8129614438064,
+        "exact_category_accuracy_pct": 48.728465955701395,
+        "f1_at_55_5": 0.8176931346951313
       },
       "test_mendeley": {
         "n": 6095,
-        "mae": 36.26522544420982,
-        "within_1_category_pct": 92.10828547990157,
-        "f1_at_55_5": 0.8155548724254534
+        "mae": 35.98194432306506,
+        "within_1_category_pct": 91.8129614438064,
+        "exact_category_accuracy_pct": 48.728465955701395,
+        "f1_at_55_5": 0.8176931346951313
       },
       "openmeteo_input_mean_offset_2023": 4.773323663566455,
       "openmeteo_input_mean_offset_2024": 3.707413410943504,
@@ -948,184 +1288,204 @@
       "latest_1h_set_to_nan": {
         "metrics": {
           "n": 6401,
-          "mae": 37.493567980363856,
-          "within_1_category_pct": 89.50164036869239,
-          "f1_at_55_5": 0.7824363470041165
+          "mae": 34.87148302723157,
+          "within_1_category_pct": 92.53241680987345,
+          "exact_category_accuracy_pct": 50.42962037181691,
+          "f1_at_55_5": 0.8381895332390382
         },
-        "mae_change_vs_normal": 2.9694079076421573
+        "mae_change_vs_normal": 0.0
       },
       "latest_1h_replace_from_12h_earlier": {
         "metrics": {
           "n": 6401,
-          "mae": 36.52603099496035,
-          "within_1_category_pct": 91.64193094828933,
-          "f1_at_55_5": 0.7874585468797106
+          "mae": 34.87148302723157,
+          "within_1_category_pct": 92.53241680987345,
+          "exact_category_accuracy_pct": 50.42962037181691,
+          "f1_at_55_5": 0.8381895332390382
         },
-        "mae_change_vs_normal": 2.001870922238652
+        "mae_change_vs_normal": 0.0
       },
       "latest_2h_set_to_nan": {
         "metrics": {
           "n": 6401,
-          "mae": 37.024460191241474,
-          "within_1_category_pct": 90.06405249179815,
-          "f1_at_55_5": 0.7896735003796507
+          "mae": 34.87148302723157,
+          "within_1_category_pct": 92.53241680987345,
+          "exact_category_accuracy_pct": 50.42962037181691,
+          "f1_at_55_5": 0.8381895332390382
         },
-        "mae_change_vs_normal": 2.5003001185197746
+        "mae_change_vs_normal": 0.0
       },
       "latest_2h_replace_from_12h_earlier": {
         "metrics": {
           "n": 6401,
-          "mae": 35.96930124708202,
-          "within_1_category_pct": 92.25121074832057,
-          "f1_at_55_5": 0.8072448829332941
+          "mae": 34.87148302723157,
+          "within_1_category_pct": 92.53241680987345,
+          "exact_category_accuracy_pct": 50.42962037181691,
+          "f1_at_55_5": 0.8381895332390382
         },
-        "mae_change_vs_normal": 1.445141174360323
+        "mae_change_vs_normal": 0.0
       },
       "latest_3h_set_to_nan": {
         "metrics": {
           "n": 6401,
-          "mae": 37.0061142806148,
-          "within_1_category_pct": 90.7514450867052,
-          "f1_at_55_5": 0.7818679647094615
+          "mae": 34.87148302723157,
+          "within_1_category_pct": 92.53241680987345,
+          "exact_category_accuracy_pct": 50.42962037181691,
+          "f1_at_55_5": 0.8381895332390382
         },
-        "mae_change_vs_normal": 2.4819542078931036
+        "mae_change_vs_normal": 0.0
       },
       "latest_3h_replace_from_12h_earlier": {
         "metrics": {
           "n": 6401,
-          "mae": 36.45901107613205,
-          "within_1_category_pct": 91.72004374316512,
-          "f1_at_55_5": 0.790537505614613
+          "mae": 34.87148302723157,
+          "within_1_category_pct": 92.53241680987345,
+          "exact_category_accuracy_pct": 50.42962037181691,
+          "f1_at_55_5": 0.8381895332390382
         },
-        "mae_change_vs_normal": 1.9348510034103512
+        "mae_change_vs_normal": 0.0
       },
       "latest_6h_set_to_nan": {
         "metrics": {
           "n": 6401,
-          "mae": 38.689360084242715,
-          "within_1_category_pct": 88.48617403530699,
-          "f1_at_55_5": 0.7437490046185699
+          "mae": 34.87148302723157,
+          "within_1_category_pct": 92.53241680987345,
+          "exact_category_accuracy_pct": 50.42962037181691,
+          "f1_at_55_5": 0.8381895332390382
         },
-        "mae_change_vs_normal": 4.165200011521016
+        "mae_change_vs_normal": 0.0
       },
       "latest_6h_replace_from_12h_earlier": {
         "metrics": {
           "n": 6401,
-          "mae": 37.27081428708059,
-          "within_1_category_pct": 90.47023902515232,
-          "f1_at_55_5": 0.7631214406649223
+          "mae": 34.87148302723157,
+          "within_1_category_pct": 92.53241680987345,
+          "exact_category_accuracy_pct": 50.42962037181691,
+          "f1_at_55_5": 0.8381895332390382
         },
-        "mae_change_vs_normal": 2.746654214358891
+        "mae_change_vs_normal": 0.0
       },
       "latest_12h_set_to_nan": {
         "metrics": {
           "n": 6401,
-          "mae": 38.00758995620998,
-          "within_1_category_pct": 89.75160131229495,
-          "f1_at_55_5": 0.7571900047147572
+          "mae": 34.87148302723157,
+          "within_1_category_pct": 92.53241680987345,
+          "exact_category_accuracy_pct": 50.42962037181691,
+          "f1_at_55_5": 0.8381895332390382
         },
-        "mae_change_vs_normal": 3.4834298834882844
+        "mae_change_vs_normal": 0.0
       },
       "latest_12h_replace_from_12h_earlier": {
         "metrics": {
           "n": 6401,
-          "mae": 37.213978025355956,
-          "within_1_category_pct": 91.17325417903453,
-          "f1_at_55_5": 0.7739090770868177
+          "mae": 34.87148302723157,
+          "within_1_category_pct": 92.53241680987345,
+          "exact_category_accuracy_pct": 50.42962037181691,
+          "f1_at_55_5": 0.8381895332390382
         },
-        "mae_change_vs_normal": 2.6898179526342574
+        "mae_change_vs_normal": 0.0
       }
     },
     "48h": {
       "latest_1h_set_to_nan": {
         "metrics": {
           "n": 6095,
-          "mae": 36.84806730268681,
-          "within_1_category_pct": 92.99425758818704,
-          "f1_at_55_5": 0.7967024420594183
+          "mae": 35.98194432306506,
+          "within_1_category_pct": 91.8129614438064,
+          "exact_category_accuracy_pct": 48.728465955701395,
+          "f1_at_55_5": 0.8176931346951313
         },
-        "mae_change_vs_normal": 0.622467393498404
+        "mae_change_vs_normal": 0.0
       },
       "latest_1h_replace_from_12h_earlier": {
         "metrics": {
           "n": 6095,
-          "mae": 36.8759901641153,
-          "within_1_category_pct": 93.66694011484825,
-          "f1_at_55_5": 0.8040797686101385
+          "mae": 35.98194432306506,
+          "within_1_category_pct": 91.8129614438064,
+          "exact_category_accuracy_pct": 48.728465955701395,
+          "f1_at_55_5": 0.8176931346951313
         },
-        "mae_change_vs_normal": 0.6503902549268972
+        "mae_change_vs_normal": 0.0
       },
       "latest_2h_set_to_nan": {
         "metrics": {
           "n": 6095,
-          "mae": 36.539938443994494,
-          "within_1_category_pct": 93.58490566037736,
-          "f1_at_55_5": 0.8120300751879699
+          "mae": 35.98194432306506,
+          "within_1_category_pct": 91.8129614438064,
+          "exact_category_accuracy_pct": 48.728465955701395,
+          "f1_at_55_5": 0.8176931346951313
         },
-        "mae_change_vs_normal": 0.3143385348060903
+        "mae_change_vs_normal": 0.0
       },
       "latest_2h_replace_from_12h_earlier": {
         "metrics": {
           "n": 6095,
-          "mae": 36.451188689714556,
-          "within_1_category_pct": 93.73256767842494,
-          "f1_at_55_5": 0.8182226884459763
+          "mae": 35.98194432306506,
+          "within_1_category_pct": 91.8129614438064,
+          "exact_category_accuracy_pct": 48.728465955701395,
+          "f1_at_55_5": 0.8176931346951313
         },
-        "mae_change_vs_normal": 0.22558878052615228
+        "mae_change_vs_normal": 0.0
       },
       "latest_3h_set_to_nan": {
         "metrics": {
           "n": 6095,
-          "mae": 36.87577315846699,
-          "within_1_category_pct": 93.43724364232978,
-          "f1_at_55_5": 0.8032485442844008
+          "mae": 35.98194432306506,
+          "within_1_category_pct": 91.8129614438064,
+          "exact_category_accuracy_pct": 48.728465955701395,
+          "f1_at_55_5": 0.8176931346951313
         },
-        "mae_change_vs_normal": 0.6501732492785877
+        "mae_change_vs_normal": 0.0
       },
       "latest_3h_replace_from_12h_earlier": {
         "metrics": {
           "n": 6095,
-          "mae": 36.85831264420674,
-          "within_1_category_pct": 93.48646431501231,
-          "f1_at_55_5": 0.8024408848207475
+          "mae": 35.98194432306506,
+          "within_1_category_pct": 91.8129614438064,
+          "exact_category_accuracy_pct": 48.728465955701395,
+          "f1_at_55_5": 0.8176931346951313
         },
-        "mae_change_vs_normal": 0.6327127350183375
+        "mae_change_vs_normal": 0.0
       },
       "latest_6h_set_to_nan": {
         "metrics": {
           "n": 6095,
-          "mae": 38.22794848752391,
-          "within_1_category_pct": 89.89335520918786,
-          "f1_at_55_5": 0.753957783641161
+          "mae": 35.98194432306506,
+          "within_1_category_pct": 91.8129614438064,
+          "exact_category_accuracy_pct": 48.728465955701395,
+          "f1_at_55_5": 0.8176931346951313
         },
-        "mae_change_vs_normal": 2.002348578335507
+        "mae_change_vs_normal": 0.0
       },
       "latest_6h_replace_from_12h_earlier": {
         "metrics": {
           "n": 6095,
-          "mae": 37.75578374111088,
-          "within_1_category_pct": 91.58326497128793,
-          "f1_at_55_5": 0.7652559835156126
+          "mae": 35.98194432306506,
+          "within_1_category_pct": 91.8129614438064,
+          "exact_category_accuracy_pct": 48.728465955701395,
+          "f1_at_55_5": 0.8176931346951313
         },
-        "mae_change_vs_normal": 1.5301838319224785
+        "mae_change_vs_normal": 0.0
       },
       "latest_12h_set_to_nan": {
         "metrics": {
           "n": 6095,
-          "mae": 42.867494883508996,
-          "within_1_category_pct": 82.11648892534865,
-          "f1_at_55_5": 0.691699604743083
+          "mae": 35.98194432306506,
+          "within_1_category_pct": 91.8129614438064,
+          "exact_category_accuracy_pct": 48.728465955701395,
+          "f1_at_55_5": 0.8176931346951313
         },
-        "mae_change_vs_normal": 6.641894974320593
+        "mae_change_vs_normal": 0.0
       },
       "latest_12h_replace_from_12h_earlier": {
         "metrics": {
           "n": 6095,
-          "mae": 39.07953598196759,
-          "within_1_category_pct": 87.95734208367514,
-          "f1_at_55_5": 0.7507379468678255
+          "mae": 35.98194432306506,
+          "within_1_category_pct": 91.8129614438064,
+          "exact_category_accuracy_pct": 48.728465955701395,
+          "f1_at_55_5": 0.8176931346951313
         },
-        "mae_change_vs_normal": 2.8539360727791845
+        "mae_change_vs_normal": 0.0
       }
     }
   },
@@ -1135,11 +1495,11 @@
       "24h": {
         "best_live_available_baseline": "damped_seasonal_plus_cams_anomaly",
         "baseline_mae": 37.08000038213008,
-        "live_model_mae": 34.5241600727217,
+        "live_model_mae": 34.87148302723157,
         "passes": true,
         "bootstrap_ci_against_best": [
-          -4.356354626611283,
-          -0.7764009136347069
+          -4.0468351718894855,
+          -0.47580352135267523
         ],
         "status": "passed",
         "ci_rule": "passed only when the paired weekly-block 95% CI for live-minus-baseline MAE is entirely below zero",
@@ -1148,11 +1508,11 @@
       "48h": {
         "best_live_available_baseline": "seasonal_mean_month_hour",
         "baseline_mae": 37.35996397967539,
-        "live_model_mae": 36.225599909188404,
+        "live_model_mae": 35.98194432306506,
         "passes": false,
         "bootstrap_ci_against_best": [
-          -2.994686582695443,
-          0.4899174480145094
+          -3.222398241571668,
+          0.14040433747017517
         ],
         "status": "low_confidence",
         "ci_rule": "passed only when the paired weekly-block 95% CI for live-minus-baseline MAE is entirely below zero",
@@ -1167,7 +1527,7 @@
     "outcome": "24h demonstrated; 48h low confidence"
   },
   "legacy_miscentered_baseline": {
-    "description": "Earlier 42.62/39.80 damped baseline used station month-hour means to center raw CAMS PM input, and reused phi fitted only from station anomalies. This mixes CAMS and station climatologies and is replaced by the source-centered CAMS anomaly baseline.",
+    "description": "Earlier 42.62/39.80 damped baseline used station month-hour means to center raw CAMS PM input, and reused phi fitted only from station anomalies. This mixes CAMS and station climatologies and is replaced by the source-centered CAMS anomaly baseline. Its apparent 48h improvement is an artifact of inconsistent centering and different target rows.",
     "metrics": {
       "24h": {
         "n": 6401,
@@ -1183,7 +1543,7 @@
       }
     }
   },
-  "app_missing_input_behavior": "Open-Meteo null rows are marked no_reading. latest_valid_reading skips them and anchors forecast_at to the newest valid PM timestamp. The normal feature recipe forward-fills PM gaps for at most 3 hours; longer gaps remain NaN. Readings 6\u201324h old are labeled delayed; older than 24h hides live forecasts. The app does not backfill from 12h earlier beyond the standard 3-hour causal fill.",
+  "app_missing_input_behavior": "The deployed weather/calendar-only model does not use PM inputs. The app uses current weather forecast data, and switches to the labeled seasonal baseline if newest model weather is more than two hours old or the weather API fails. CAMS PM, when shown, is display-only.",
   "openaq": {
     "skipped": true,
     "reason": "OPENAQ_API_KEY is not configured in environment or Streamlit secrets; no OpenAQ call was made."

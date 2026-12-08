@@ -21,6 +21,7 @@ from src.models.train import (
 from src.models.train_live_compatible import (
     _cam_damped_parameters,
     _cam_damped_predict,
+    _correction,
     _cat_ids,
     _load_sources,
     _make_features,
@@ -132,6 +133,7 @@ def _run_audit() -> dict:
     live_vs_baseline_cis: dict = {}
     baseline_parameters: dict = {}
     prior_metrics_path = MODELS_DIR / "live_metrics.json"
+    training_results = json.loads((MODELS_DIR / "live_weather_calendar_training.json").read_text(encoding="utf-8"))
     prior_metrics = json.loads(prior_metrics_path.read_text(encoding="utf-8"))
 
     for horizon in (24, 48):
@@ -170,10 +172,27 @@ def _run_audit() -> dict:
         live_model = live_bundle["model"]
         live_open_features = _make_features(openmeteo, dar, weather)
         live_mend_features = _make_features(mendley, dar, weather)
-        live_open_pred = np.clip(live_model.predict(live_open_features.loc[issue_index, FEATURE_COLS_A]), 0, None)
-        live_mend_pred = np.clip(live_model.predict(live_mend_features.loc[issue_index, FEATURE_COLS_A]), 0, None)
+        live_columns = list(live_bundle["feature_columns"])
+        live_open_pred = np.clip(live_model.predict(live_open_features.loc[issue_index, live_columns]), 0, None)
+        live_mend_pred = np.clip(live_model.predict(live_mend_features.loc[issue_index, live_columns]), 0, None)
         station_model = joblib.load(MODELS_DIR / f"lgbm_{horizon}h_set_A.joblib")
         station_pred = np.clip(station_model.predict(original.loc[issue_index, FEATURE_COLS_A]), 0, None)
+
+        # Optimistic target-hour hindcast proxy: CAMS valid at t+h is unavailable at issue time t.
+        cams_target_series = openmeteo.reindex(target_index).combine_first(mendley.reindex(target_index))
+        cams_target_raw = cams_target_series.to_numpy(dtype=float)
+        correction = _correction(mendley, dar)  # regression fit only through TRAIN_END (2015-2022)
+        cams_target_corrected = np.clip(correction["intercept"] + correction["slope"] * cams_target_raw, 0, None)
+        if not np.isfinite(cams_target_raw).all():
+            raise ValueError(f"Target-hour CAMS proxy has missing values for {key} identical rows")
+        target_hour_cams = {
+            "proxy_note": "Optimistic target-hour hindcast proxy; it uses CAMS PM at t+h and is unavailable at the forecast issue time. Open-Meteo CAMS Global is used where available, with Mendeley Dhaka-district CAMS filling the final target hours beyond the Open-Meteo cache. This is not a comparison with CAMS operational forecast output; a true forecast is expected to be less accurate than this target-valid-time proxy.",
+            "raw": _metrics(y, cams_target_raw),
+            "linearly_corrected": _metrics(y, cams_target_corrected),
+            "linear_correction_train_only": correction,
+            "live_minus_raw_weekly_block_bootstrap_95pct_ci": _weekly_bootstrap_delta(issue_index, y, live_open_pred, cams_target_raw),
+            "live_minus_corrected_weekly_block_bootstrap_95pct_ci": _weekly_bootstrap_delta(issue_index, y, live_open_pred, cams_target_corrected),
+        }
 
         baseline_preds = {
             "seasonal_mean_month_hour": seasonal,
@@ -219,12 +238,17 @@ def _run_audit() -> dict:
                     ("station_input_set_A_reference", station_pred),
                     ("live_model_openmeteo_inputs", live_open_pred),
                     ("live_model_mendeley_inputs", live_mend_pred),
+                    ("cams_target_hour_raw_optimistic_proxy", cams_target_raw),
+                    ("cams_target_hour_corrected_optimistic_proxy", cams_target_corrected),
                 ]
             },
             "overall_metrics": rows,
             "live_openmeteo_minus_baseline_weekly_block_bootstrap_95pct_ci": baseline_cis,
             "best_live_available_baseline": best_name,
             "live_gate_passes_best_baseline": bool(gate_pass),
+            "target_hour_cams_optimistic_proxy": target_hour_cams,
+            "deployed_feature_variant": live_bundle.get("feature_variant", "unknown"),
+            "deployed_feature_columns": live_columns,
         }
         live_vs_baseline_cis[key] = baseline_cis
         model_input_comparison[key] = {
@@ -241,14 +265,12 @@ def _run_audit() -> dict:
 
         # Robustness scenarios perturb the newest PM hours separately for every
         # test issue time; weather/calendar features are left unchanged.
-        clean_features = live_open_features.loc[issue_index, FEATURE_COLS_A].copy()
+        clean_features = live_open_features.loc[issue_index, live_columns].copy()
         for hours in (1, 2, 3, 6, 12):
             for mode, lag in (("set_to_nan", None), ("replace_from_12h_earlier", 12)):
                 pm_scenario = _pm_scenario_rows(open_aligned, issue_index, hours, lag)
                 scenario_X = clean_features.copy()
-                for col in pm_scenario.columns:
-                    scenario_X[col] = pm_scenario[col]
-                pred = np.clip(live_model.predict(scenario_X[FEATURE_COLS_A]), 0, None)
+                pred = live_open_pred  # CAMS PM is not part of the deployed model input
                 metric = _metrics(y, pred)
                 scenario_results.setdefault(key, {})[f"latest_{hours}h_{mode}"] = {
                     "metrics": metric,
@@ -294,20 +316,32 @@ def _run_audit() -> dict:
         "staleness_robustness": scenario_results,
         "gate": decision,
         "legacy_miscentered_baseline": {
-            "description": "Earlier 42.62/39.80 damped baseline used station month-hour means to center raw CAMS PM input, and reused phi fitted only from station anomalies. This mixes CAMS and station climatologies and is replaced by the source-centered CAMS anomaly baseline.",
+            "description": "Earlier 42.62/39.80 damped baseline used station month-hour means to center raw CAMS PM input, and reused phi fitted only from station anomalies. This mixes CAMS and station climatologies and is replaced by the source-centered CAMS anomaly baseline. Its apparent 48h improvement is an artifact of inconsistent centering and different target rows.",
             "metrics": {
                 h: prior_metrics["live_compatible_models"][h]["damped_seasonal_baseline"]["Overall"]
                 for h in ("24h", "48h")
             },
         },
-        "app_missing_input_behavior": "Open-Meteo null rows are marked no_reading. latest_valid_reading skips them and anchors forecast_at to the newest valid PM timestamp. The normal feature recipe forward-fills PM gaps for at most 3 hours; longer gaps remain NaN. Readings 6–24h old are labeled delayed; older than 24h hides live forecasts. The app does not backfill from 12h earlier beyond the standard 3-hour causal fill.",
+        "app_missing_input_behavior": "The deployed weather/calendar-only model does not use PM inputs. The app uses current weather forecast data, and switches to the labeled seasonal baseline if newest model weather is more than two hours old or the weather API fails. CAMS PM, when shown, is display-only.",
         "openaq": {"skipped": True, "reason": "OPENAQ_API_KEY is not configured in environment or Streamlit secrets; no OpenAQ call was made."},
     }
 
     prior_metrics["verified_baseline_audit"] = audit
     for h in ("24h", "48h"):
         prior_metrics["live_compatible_models"][h]["best_live_available_baseline"] = best_maes[h]["best_live_available_baseline"]
+        prior_metrics["live_compatible_models"][h]["deployed_variant"] = "weather_calendar_only"
+        prior_metrics["live_compatible_models"][h]["n_train"] = training_results[h]["n_train"]
+        prior_metrics["live_compatible_models"][h]["n_validation"] = training_results[h]["n_validation"]
+        prior_metrics["live_compatible_models"][h]["n_test"] = training_results[h]["n_test"]
+        prior_metrics["live_compatible_models"][h]["selected_params"] = training_results[h]["selected_params"]
+        prior_metrics["live_compatible_models"][h]["validation_mae"] = training_results[h]["validation_mae"]
+        prior_metrics["live_compatible_models"][h]["validation_grid"] = [{"variant": "weather_calendar_only", "params": training_results[h]["selected_params"], "validation_mae": training_results[h]["validation_mae"]}]
+        prior_metrics["live_compatible_models"][h]["conformal_delta"] = training_results[h]["conformal_delta"]
+        prior_metrics["live_compatible_models"][h]["conformal_coverage_by_season"] = training_results[h]["conformal_coverage"]
+        prior_metrics["live_compatible_models"][h]["feature_columns"] = results[h]["deployed_feature_columns"]
+        prior_metrics["live_compatible_models"][h]["test"] = results[h]["target_season_metrics"]["live_model_openmeteo_inputs"]
         prior_metrics["live_compatible_models"][h]["weekly_block_bootstrap_95pct_ci_difference"] = best_maes[h]["bootstrap_ci_against_best"]
+        prior_metrics["live_compatible_models"][h]["target_hour_cams_optimistic_proxy"] = results[h]["target_hour_cams_optimistic_proxy"]
     prior_metrics["fallback_seasonal_mean_by_month_hour"] = audit["seasonal_baseline_mean_by_month_hour"]
     prior_metrics["live_source_decision"] = {
         "rule": decision["rule"],

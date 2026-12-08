@@ -108,6 +108,7 @@ def _metrics(y: np.ndarray, pred: np.ndarray) -> dict[str, float | int]:
         "n": int(len(y)),
         "mae": float(np.mean(np.abs(y - pred))),
         "within_1_category_pct": float(np.mean(np.abs(true_cat - pred_cat) <= 1) * 100),
+        "exact_category_accuracy_pct": float(np.mean(true_cat == pred_cat) * 100),
         "f1_at_55_5": float(f1_score(y >= 55.5, pred >= 55.5, zero_division=0)),
     }
 
