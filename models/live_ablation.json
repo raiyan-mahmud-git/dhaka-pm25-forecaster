@@ -1,0 +1,201 @@
+{
+  "rule": "Select feature family on 2023 validation MAE; evaluate selected family once on fixed 2024 rows.",
+  "horizons": {
+    "24h": {
+      "n_train": 50408,
+      "n_validation": 8114,
+      "n_test": 6401,
+      "best_live_baseline": "damped_seasonal_plus_cams_anomaly",
+      "baseline_mae": 37.08000038213008,
+      "validation_selected_variant": "full",
+      "variants": {
+        "full": {
+          "selected_params": null,
+          "validation_mae": 39.45078152771472,
+          "test": {
+            "n": 6401,
+            "mae": 34.5241600727217,
+            "within_1_category_pct": 92.71988751757539,
+            "f1_at_55_5": 0.837679920193815
+          },
+          "ci_vs_best_live_baseline": [
+            -4.356354626611283,
+            -0.7764009136347069
+          ],
+          "random_trailing_masking": {
+            "train_rows_augmented": 7745,
+            "mask_hours": "random 1\u20133 trailing hours; 15% of train rows",
+            "validation_mae": 39.238141313981565,
+            "test": {
+              "n": 6401,
+              "mae": 34.65328244965147,
+              "within_1_category_pct": 92.87611310732699,
+              "f1_at_55_5": 0.838580994443653
+            },
+            "paired_validation_ci_vs_unmasked_full": [
+              -0.4669489548680482,
+              0.02457714544572771
+            ],
+            "paired_test_ci_vs_unmasked_full": [
+              -0.09364903010699498,
+              0.3767600726471682
+            ],
+            "adopted": false
+          }
+        },
+        "weather_calendar_only": {
+          "selected_params": {
+            "num_leaves": 31,
+            "learning_rate": 0.03,
+            "n_estimators": 500,
+            "min_child_samples": 100
+          },
+          "validation_mae": 39.640454539198934,
+          "test": {
+            "n": 6401,
+            "mae": 34.85686063606229,
+            "within_1_category_pct": 92.68864239962505,
+            "f1_at_55_5": 0.8404658341518171
+          },
+          "ci_vs_best_live_baseline": [
+            -3.7599189159565025,
+            -0.6447129609579181
+          ],
+          "paired_validation_ci_vs_full": [
+            -0.6850744871058374,
+            1.0306461407651681
+          ],
+          "paired_test_ci_vs_full": [
+            -0.39875829390756967,
+            1.1357336759551484
+          ]
+        },
+        "long_window_pm_only": {
+          "selected_params": {
+            "num_leaves": 31,
+            "learning_rate": 0.03,
+            "n_estimators": 500,
+            "min_child_samples": 100
+          },
+          "validation_mae": 39.98370432303082,
+          "test": {
+            "n": 6401,
+            "mae": 34.88649109330246,
+            "within_1_category_pct": 92.56366192782379,
+            "f1_at_55_5": 0.8365846762793328
+          },
+          "ci_vs_best_live_baseline": [
+            -4.0010793732263785,
+            -0.3749809044169083
+          ],
+          "paired_validation_ci_vs_full": [
+            0.1863931096426835,
+            0.8962781089986764
+          ],
+          "paired_test_ci_vs_full": [
+            -0.053927751582857064,
+            0.809704718223095
+          ]
+        }
+      }
+    },
+    "48h": {
+      "n_train": 50384,
+      "n_validation": 8123,
+      "n_test": 6095,
+      "best_live_baseline": "seasonal_mean_month_hour",
+      "baseline_mae": 37.35996397967539,
+      "validation_selected_variant": "full",
+      "variants": {
+        "full": {
+          "selected_params": null,
+          "validation_mae": 40.90813472864429,
+          "test": {
+            "n": 6095,
+            "mae": 36.225599909188404,
+            "within_1_category_pct": 92.05906480721903,
+            "f1_at_55_5": 0.8160637645616187
+          },
+          "ci_vs_best_live_baseline": [
+            -2.994686582695443,
+            0.4899174480145094
+          ],
+          "random_trailing_masking": {
+            "train_rows_augmented": 7681,
+            "mask_hours": "random 1\u20133 trailing hours; 15% of train rows",
+            "validation_mae": 40.94669991459318,
+            "test": {
+              "n": 6095,
+              "mae": 36.34626992860656,
+              "within_1_category_pct": 91.7473338802297,
+              "f1_at_55_5": 0.8133211121295447
+            },
+            "paired_validation_ci_vs_unmasked_full": [
+              -0.19855737852611177,
+              0.31003493848682884
+            ],
+            "paired_test_ci_vs_unmasked_full": [
+              -0.1455959055817719,
+              0.412120043274889
+            ],
+            "adopted": false
+          }
+        },
+        "weather_calendar_only": {
+          "selected_params": {
+            "num_leaves": 31,
+            "learning_rate": 0.05,
+            "n_estimators": 300,
+            "min_child_samples": 50
+          },
+          "validation_mae": 41.00643234018372,
+          "test": {
+            "n": 6095,
+            "mae": 36.39822143031497,
+            "within_1_category_pct": 92.38720262510253,
+            "f1_at_55_5": 0.8209206300657593
+          },
+          "ci_vs_best_live_baseline": [
+            -2.592541498596494,
+            0.4443405254824563
+          ],
+          "paired_validation_ci_vs_full": [
+            -0.7242446372923562,
+            0.9367246860300683
+          ],
+          "paired_test_ci_vs_full": [
+            -0.7992993586514878,
+            1.10285880539331
+          ]
+        },
+        "long_window_pm_only": {
+          "selected_params": {
+            "num_leaves": 31,
+            "learning_rate": 0.05,
+            "n_estimators": 300,
+            "min_child_samples": 50
+          },
+          "validation_mae": 41.23959843914431,
+          "test": {
+            "n": 6095,
+            "mae": 36.52013419128354,
+            "within_1_category_pct": 92.05906480721903,
+            "f1_at_55_5": 0.8166513621059076
+          },
+          "ci_vs_best_live_baseline": [
+            -2.533957854141998,
+            0.6583769133587531
+          ],
+          "paired_validation_ci_vs_full": [
+            -0.0345618131351199,
+            0.7626980479355271
+          ],
+          "paired_test_ci_vs_full": [
+            -0.16012460118118893,
+            0.7654402194224442
+          ]
+        }
+      }
+    }
+  }
+}
