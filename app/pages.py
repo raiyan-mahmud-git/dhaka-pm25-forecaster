@@ -207,7 +207,7 @@ def _render_openaq_comparison() -> None:
     for location in result["locations"]:
         rows.append({
             "Monitor": location["location"], "Distance (km)": location["distance_km"],
-            "Latest hourly value": location["latest_measurement"], "Units": location["units"],
+            "Latest reading time": location["latest_measurement"], "Units": location["units"],
             "Sensor history begins (OpenAQ)": location.get("sensor_history_start", "Not supplied by OpenAQ"),
             "First returned hour in query": location.get("first_returned_hour", "Rerun comparison to retrieve"),
             "Hourly records in query": location["hourly_rows_2025_2026"],
