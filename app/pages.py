@@ -279,8 +279,15 @@ def _render_forecast(context: dict) -> None:
                 st.caption("Train-fitted month/hour average; no model interval available.")
             else:
                 st.subheader("Expected range for tomorrow" if horizon == "24h" else "Expected range for 48 hours ahead")
-                if horizon == "48h" and forecast.get("confidence_status") == "low_confidence":
-                    st.warning("Low confidence: no demonstrated improvement over the seasonal average on the 2024 hindcast.")
+                with st.container(key=f"confidence_{horizon}"):
+                    if context["is_demo"]:
+                        st.info("Historical demo forecast; live confidence gate does not apply.")
+                    elif horizon == "24h" and forecast.get("confidence_status") == "passed":
+                        st.success("Passed the 2024 paired-CI gate against the best available baseline.")
+                    elif horizon == "48h" and forecast.get("confidence_status") == "low_confidence":
+                        st.warning("Low confidence: the 2024 paired CI includes zero, so improvement over the seasonal average is not demonstrated.")
+                    else:
+                        st.info("Confidence was not assessed for this model.")
                 st.metric("Expected PM₂.₅", f"{forecast['point']:.1f} µg/m³")
                 st.write(f"Likely range (about 80%): **{forecast['q10']:.1f}–{forecast['q90']:.1f} µg/m³**")
                 if forecast["target_timestamp"].month == 10:

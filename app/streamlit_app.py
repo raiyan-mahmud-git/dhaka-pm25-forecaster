@@ -67,6 +67,11 @@ def main() -> None:
         border-top: 4px solid var(--app-accent); border-radius: 16px;
         box-shadow: 0 5px 20px var(--app-shadow);
       }
+      .st-key-confidence_24h, .st-key-confidence_48h {
+        min-height: 88px; display: flex; align-items: center; margin: .15rem 0 .8rem;
+      }
+      .st-key-confidence_24h [data-testid="stAlert"],
+      .st-key-confidence_48h [data-testid="stAlert"] { width: 100%; margin: 0; }
       [data-testid="stHorizontalBlock"] { align-items: stretch !important; }
       [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { display: flex; flex-direction: column; }
       [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] > div { flex: 1; }
