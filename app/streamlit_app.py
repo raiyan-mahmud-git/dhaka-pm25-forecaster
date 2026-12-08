@@ -13,7 +13,7 @@ def main() -> None:
         initial_sidebar_state="expanded",
     )
     with st.sidebar:
-        st.markdown("## Dhaka Air\n#### Hourly PM₂.₅ outlook")
+        st.markdown("## Dhaka Air\n#### Daily PM₂.₅ outlook")
         dark_mode = st.toggle("Dark mode", key="dark_mode", help="Switch the dashboard between light and dark colors.")
         page = st.radio(
             "Navigate",
@@ -21,11 +21,11 @@ def main() -> None:
             label_visibility="collapsed",
         )
         st.divider()
-        st.caption("Live outlooks use weather and calendar inputs. Optional CAMS PM₂.₅ is a modeled estimate, not a local monitor reading. Demo values are historical.")
+        st.caption("Live outlooks use weather and calendar inputs. Optional CAMS PM₂.₅ is modeled, not a local monitor reading. Fallback demo uses historical observations; preview values are simulated.")
         st.session_state["offline_demo"] = st.toggle(
-            "Preview with synthetic demo data",
+            "Preview with simulated data",
             value=False,
-            help="For UI preview only; never represents a live measurement.",
+            help="Generated values for UI preview only; they are not historical or live measurements.",
         )
 
     palette = {
@@ -105,7 +105,7 @@ def main() -> None:
     st.markdown(css, unsafe_allow_html=True)
 
     with st.spinner("Checking the latest inputs…"):
-        context = get_forecast_context()
+        context = get_forecast_context(include_current_cams=page == "About / Data")
     render_page(page, context)
 
 

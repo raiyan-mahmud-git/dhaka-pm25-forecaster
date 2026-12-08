@@ -22,7 +22,15 @@ from app.data_sources import (
     load_bundled_demo_weather,
     placeholder_demo_pm25,
 )
-from app.inference import forecast_at, live_models_gate_passed, load_live_models, load_models, seasonal_baseline_forecast
+from app.inference import (
+    daily_outlook_at,
+    forecast_at,
+    live_models_gate_passed,
+    load_live_models,
+    load_models,
+    seasonal_baseline_forecast,
+    seasonal_daily_outlook,
+)
 from src.config import EPA_PM25_CATEGORIES, FIGURES_DIR, ROOT_DIR
 from src.features.build_features import pm25_to_epa_category
 
@@ -66,7 +74,7 @@ def _seasonal_fallback_context(now_label: pd.Timestamp, pm: pd.DataFrame, latest
     }
 
 
-def get_forecast_context() -> dict:
+def get_forecast_context(*, include_current_cams: bool = False) -> dict:
     now_label = _now_label()
     if st.session_state.get("offline_demo", False):
         pm = placeholder_demo_pm25(now_label)
@@ -104,18 +112,21 @@ def get_forecast_context() -> dict:
         )
 
     weather_age = max(0.0, (now_label - newest_weather).total_seconds() / 3600)
-    try:
-        pm = _cached_cams_pm25(now_label)
-        latest_pm_ts, latest_pm_value = latest_valid_reading(pm)
-    except Exception:
-        pm, latest_pm_ts, latest_pm_value = empty_pm, None, None
+    latest_pm_ts = latest_pm_value = None
+    pm = empty_pm
+    if include_current_cams:
+        try:
+            pm = _cached_cams_pm25(now_label)
+            latest_pm_ts, latest_pm_value = latest_valid_reading(pm)
+        except Exception:
+            pm, latest_pm_ts, latest_pm_value = empty_pm, None, None
     if weather_age > 2:
         return _seasonal_fallback_context(
             now_label, pm, latest_pm_ts, latest_pm_value, weather_age,
             f"Newest model weather is {weather_age:.1f} hours old, over the 2-hour limit; showing the seasonal baseline.",
         )
     warnings = []
-    if latest_pm_value is None:
+    if include_current_cams and latest_pm_value is None:
         warnings.append("Optional current CAMS PM₂.₅ estimate is unavailable; forecasts do not use it.")
     return {"pm": pm, "weather": weather, "now": now_label,
             "latest_timestamp": latest_pm_ts, "current_pm25": latest_pm_value,
@@ -238,7 +249,7 @@ def _render_openaq_comparison() -> None:
 
 def _render_forecast(context: dict) -> None:
     st.title("Dhaka air outlook")
-    st.caption("Expected PM₂.₅ range for tomorrow and 48 hours ahead. This outlook does not use today's measured readings.")
+    st.caption("Expected PM₂.₅ outlook for tomorrow and the day after tomorrow. It does not use today's measured readings.")
     ts = context["now"]
     if context.get("baseline_fallback"):
         st.warning("SEASONAL BASELINE MODE · Weather data is unavailable or more than two hours old. These are seasonal averages, not model forecasts.")
@@ -246,56 +257,104 @@ def _render_forecast(context: dict) -> None:
         st.warning(f"DEMO MODE · {context['source']}. Sample timestamp: {ts.strftime('%d %b %Y, %H:%M')} Asia/Dhaka. This is not a current outlook.")
     else:
         st.caption(f"Weather data age: {context.get('weather_age_hours', context['age_hours']):.1f} hours · PM₂.₅ readings are not model inputs.")
-
-    if context.get("current_pm25") is not None:
-        reading_ts = context.get("latest_timestamp") or ts
-        with st.container(key="current_estimate"):
-            st.metric("Current CAMS PM₂.₅ modeled estimate, may differ from what you see", f"{context['current_pm25']:.1f} µg/m³")
-            st.caption(f"Modeled estimate, may differ from what you see · valid {reading_ts.strftime('%d %b %Y, %H:%M')} Asia/Dhaka. Not used by the forecast model.")
     for warning in context.get("source_warnings", []):
         st.info(warning)
 
-    if context.get("baseline_fallback"):
-        forecasts = context["baseline_forecasts"]
+    tomorrow = ts.normalize() + pd.Timedelta(days=1)
+    day_after = ts.normalize() + pd.Timedelta(days=2)
+    try:
+        daily_report = _read_json(ROOT_DIR / "reports" / "daily_outlook_backtest.json")
+        daily_adopted = bool(daily_report["adoption_decision"]["use_daily_outlook"])
+    except (OSError, ValueError, KeyError, TypeError):
+        daily_report, daily_adopted = {}, False
+
+    if context.get("baseline_fallback") or context["is_demo"]:
+        outlooks = {
+            "24h": {"target_date": tomorrow, "aggregates": seasonal_daily_outlook(tomorrow), "baseline": True},
+            "48h": {"target_date": day_after, "aggregates": seasonal_daily_outlook(day_after), "baseline": True},
+        }
     else:
         try:
             live_models = None if context["is_demo"] else load_live_models()
-            output = forecast_at(context["pm"], context["weather"], ts,
-                                 models=live_models if live_models is not None else load_models())
-            forecasts = output["forecasts"]
-            for warning in output["warnings"]:
-                st.warning(warning)
+            if daily_adopted:
+                output = daily_outlook_at(context["weather"], ts,
+                                          models=live_models if live_models is not None else load_models(),
+                                          calibration=daily_report)
+                outlooks = output["outlooks"]
+                for horizon, day in outlooks.items():
+                    day["target_date"] = day["target_date"]
+                    day["baseline"] = False
+                    day["seasonal"] = seasonal_daily_outlook(day["target_date"])
+            else:
+                # Retain a clear single-hour fallback if the aggregate gate is
+                # absent or fails. Each card names its actual target hour.
+                hourly = forecast_at(context["pm"], context["weather"], ts,
+                                     models=live_models if live_models is not None else load_models())
+                st.info("Daily outlook has not passed its 2024 backtest gate; showing explicit target-hour forecasts.")
+                columns = st.columns(2)
+                for col, horizon in zip(columns, ("24h", "48h"), strict=True):
+                    forecast = hourly["forecasts"][horizon]
+                    target = forecast["target_timestamp"]
+                    seasonal_value = seasonal_baseline_forecast(target - pd.Timedelta(hours=int(horizon[:-1])), int(horizon[:-1]))["point"]
+                    pct = (forecast["point"] / seasonal_value - 1) * 100 if seasonal_value else 0
+                    category_color = forecast["color"]
+                    with col.container(key=f"forecast_{horizon}"):
+                        st.subheader(f"Expected PM₂.₅ at {target:%H:%M} on {target:%a %d %b}")
+                        st.caption(f"Valid for {target:%A, %d %B %Y} · Asia/Dhaka")
+                        st.metric("Expected PM₂.₅", f"{forecast['point']:.1f} µg/m³")
+                        st.markdown(f"<span style='color:{category_color};font-weight:700'>● {forecast['category']}</span>", unsafe_allow_html=True)
+                        st.write(f"Likely range (about 80%): **{forecast['q10']:.1f}–{forecast['q90']:.1f} µg/m³**")
+                        st.caption(f"Train-period seasonal mean for this month/hour: {seasonal_value:.1f} µg/m³ · {pct:+.1f}%")
+                st.info("This outlook uses modeled weather and calendar patterns, not today's measured PM₂.₅ readings.")
+                return
         except Exception as exc:
-            st.error(f"Outlook could not be computed: {type(exc).__name__}: {exc}")
-            return
+            st.warning(f"Weather inputs could not support the daily outlook ({type(exc).__name__}); showing the train-fitted seasonal baseline.")
+            outlooks = {
+                "24h": {"target_date": tomorrow, "aggregates": seasonal_daily_outlook(tomorrow), "baseline": True},
+                "48h": {"target_date": day_after, "aggregates": seasonal_daily_outlook(day_after), "baseline": True},
+            }
 
     columns = st.columns(2)
-    for col, horizon in zip(columns, ("24h", "48h"), strict=True):
-        forecast = forecasts[horizon]
+    for col, horizon, date_label in zip(columns, ("24h", "48h"), (tomorrow, day_after), strict=True):
+        outlook = outlooks[horizon]
+        target_date = outlook["target_date"]
+        aggregates = outlook["aggregates"]
+        daily = aggregates["daily_mean"]
         with col.container(key=f"forecast_{horizon}"):
-            if context.get("baseline_fallback"):
-                st.subheader("Expected range for tomorrow" if horizon == "24h" else "Expected range for 48 hours ahead")
-                st.metric("Seasonal average", f"{forecast['point']:.1f} µg/m³")
-                st.caption("Train-fitted month/hour average; no model interval available.")
+            title = "Tomorrow" if horizon == "24h" else "Day after tomorrow"
+            st.subheader(f"{title} · {target_date:%a, %d %b %Y}")
+            st.caption(f"Valid for {target_date:%A, %d %B %Y} · Asia/Dhaka")
+            if context["is_demo"]:
+                st.info("Demo mode · these cards use train-fitted seasonal averages, not a live model forecast.")
+            elif outlook.get("baseline"):
+                st.info("Seasonal baseline · weather input unavailable or stale; this is not a model forecast.")
+            if not context["is_demo"] and horizon == "48h" and not daily_report.get("adoption_decision", {}).get("horizons", {}).get("48h", {}).get("passes", False):
+                st.warning("Low confidence: no demonstrated improvement over the seasonal average on the 2024 hindcast.")
+            elif not context["is_demo"] and not outlook.get("baseline"):
+                st.success("Daily mean passed the paired 2024 weekly-block CI gate." if horizon == "24h" else "Daily model estimate; validation did not demonstrate an improvement over the seasonal average.")
+            st.metric("Expected daily mean PM₂.₅", f"{daily['point']:.1f} µg/m³")
+            st.markdown(f"<span style='color:{daily['color']};font-weight:700'>● {daily['category']}</span>", unsafe_allow_html=True)
+            if not outlook.get("baseline"):
+                st.write(f"Likely range (about 80%): **{daily['lower']:.1f}–{daily['upper']:.1f} µg/m³**")
+                seasonal = outlook["seasonal"]["daily_mean"]["point"]
+                pct = (daily["point"] / seasonal - 1) * 100 if seasonal else 0.0
+                st.caption(f"Train-period seasonal mean for this date: {seasonal:.1f} µg/m³ · {pct:+.1f}%")
+                if target_date.month == 10:
+                    october_coverage = {"24h": 76.5, "48h": 70.6}[horizon]
+                    st.warning(f"Daily-range coverage was {october_coverage:.1f}% in October 2024, a single-year observation; post-monsoon means October only here.")
             else:
-                st.subheader("Expected range for tomorrow" if horizon == "24h" else "Expected range for 48 hours ahead")
-                with st.container(key=f"confidence_{horizon}"):
-                    if context["is_demo"]:
-                        st.info("Historical demo forecast; live confidence gate does not apply.")
-                    elif horizon == "24h" and forecast.get("confidence_status") == "passed":
-                        st.success("Passed the 2024 paired-CI gate against the best available baseline.")
-                    elif horizon == "48h" and forecast.get("confidence_status") == "low_confidence":
-                        st.warning("Low confidence: the 2024 paired CI includes zero, so improvement over the seasonal average is not demonstrated.")
-                    else:
-                        st.info("Confidence was not assessed for this model.")
-                st.metric("Expected PM₂.₅", f"{forecast['point']:.1f} µg/m³")
-                st.write(f"Likely range (about 80%): **{forecast['q10']:.1f}–{forecast['q90']:.1f} µg/m³**")
-                if forecast["target_timestamp"].month == 10:
-                    october_pct = {"24h": 66.8, "48h": 68.9}[horizon]
-                    st.warning(f"Coverage was lower in October 2024, a single-year observation: {october_pct:.1f}% for this horizon. October is the post-monsoon month in this app.")
-            st.caption(f"Target time: {forecast['target_timestamp'].strftime('%a, %d %b %Y · %H:%M')} Asia/Dhaka")
+                st.caption("Train-period seasonal mean by month and hour; no model interval is available.")
+            part_rows = []
+            for name, label in (("night_00_05", "Night 00–05"), ("morning_06_11", "Morning 06–11"), ("afternoon_12_17", "Afternoon 12–17"), ("evening_18_23", "Evening 18–23")):
+                part = aggregates[name]
+                part_rows.append(
+                    "<div style='display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:.6rem;padding:.45rem 0;border-bottom:1px solid var(--app-border);align-items:center'>"
+                    f"<span>{label}</span><span>{part['point']:.1f} µg/m³</span>"
+                    f"<span style='color:{part['color']};font-weight:650'>● {part['category']}</span></div>"
+                )
+            st.markdown("""<div style='font-weight:650;margin:.65rem 0 .15rem'>Day-part means · Asia/Dhaka</div>""" + "".join(part_rows), unsafe_allow_html=True)
 
-    st.info("This is an outlook from modeled weather and calendar patterns. It does not use today's measured PM₂.₅ readings and does not give a safe/unsafe verdict. Conditions at a monitor or your location may differ.")
+    st.info("This outlook uses modeled weather and calendar patterns. It does not use today's measured PM₂.₅ readings or give a safe/unsafe verdict. Conditions at a monitor or your location may differ.")
 
 
 def _render_history() -> None:
@@ -444,10 +503,14 @@ def _render_performance() -> None:
 def _render_about(context: dict) -> None:
     st.title("About / Data")
     st.caption("How forecasts are built, what the inputs mean, and where they can fail.")
+    if context.get("current_pm25") is not None:
+        reading_ts = context.get("latest_timestamp") or context["now"]
+        st.metric("Current CAMS PM₂.₅ modeled estimate (may differ from local readings)", f"{context['current_pm25']:.1f} µg/m³")
+        st.caption(f"Display only; not used by the forecast model · valid {reading_ts:%d %b %Y, %H:%M} Asia/Dhaka.")
     st.subheader("Measured and modeled inputs")
     st.markdown("- **Measured training target and demo sample:** CAMS-BD Darussalam station, Mirpur, Dhaka. Attribution: Ansari and Rafi, [Mendeley Data DOI 10.17632/hwmzyh5w4w/1](https://data.mendeley.com/datasets/hwmzyh5w4w/1), CC BY 4.0. The bundled sample is historical, not live.\n- **Live outlook inputs:** Open-Meteo weather forecast variables and calendar features. PM₂.₅ inputs are not used by the deployed live model. An optional current CAMS PM₂.₅ value may be shown as a modeled estimate, may differ from what you see, and is display-only. Attribution: Open-Meteo and CAMS [API documentation](https://open-meteo.com/en/docs/air-quality-api). The separate Dhaka-district CAMS source used only for PM feature experiments is Rahman et al., [Mendeley Data](https://data.mendeley.com/datasets/htz4fhttr4/1), CC BY 4.0.\n- **Weather during training:** ERA5 values; live weather variables use the corresponding Open-Meteo forecast fields, aligned to local hour-ending rows.\n- **Historical measured input:** AirNowTech Embassy Dhaka `DK1010001` is retired; transmission stopped in March 2025.")
     st.subheader("Forecast and interval method")
-    st.markdown("The deployed models use weather and calendar features only. The displayed **Likely range (about 80%)** uses conformal calibration fitted on 2023 validation data. Freshness is checked against the weather data used by the model: if the newest usable value is more than two hours old, or the weather API fails, the app shows a labeled train-fitted seasonal baseline. The 24h model passes the paired 2024 weekly-block CI gate; 48h remains low confidence. Validation is limited to the 2024 hindcast, with no measured check for 2025–2026 and no comparison with CAMS's own operational forecast. In this app, post-monsoon means October only. Coverage was lower in October 2024, a single-year observation (66.8% at 24h and 68.9% at 48h). Details are in `models/live_metrics.json` and `reports/live_source_decision.md`.")
+    st.markdown("The app builds each calendar-day outlook by averaging the 24 hourly predictions for that day; the 24-hour live model predicts tomorrow's hours, while the 48-hour model predicts the day after tomorrow. It also shows night (00–05), morning (06–11), afternoon (12–17), and evening (18–23) means in Asia/Dhaka time. The daily-mean 24h hindcast beats the train-period month/hour seasonal-mean baseline under a paired 2024 weekly-block CI; at 48h, the CI includes zero, so the card is marked low confidence. Daily 80% ranges are calibrated on 2023 validation aggregates. Historical Forecast API weather produced the same 19 input features as ERA5 for the 2023–2024 evaluation. This is still a hindcast: there is no measured check for 2025–2026 and no comparison with CAMS's own operational forecast. Post-monsoon means October only; daily-range coverage in October 2024 was 76.5% at 24h and 70.6% at 48h, a single-year observation.")
     st.caption("The typical 2024 likely range is about 100 µg/m³ wide and spans about 3 EPA categories.")
     try:
         live_metrics = _read_json(LIVE_METRICS_PATH)
@@ -464,16 +527,42 @@ def _render_about(context: dict) -> None:
                                       "Likely range (about 80%) coverage": f"{rate:.1f}%", "Conformal delta (µg/m³)": f"{delta:.2f}"})
                     if season in {"Winter", "Post-Monsoon"} and rate < 75.0:
                         below_threshold.append((horizon, split, season, rate))
-        st.subheader("Deployed live-model interval coverage")
-        st.caption("Weather/calendar-only models; likely ranges target about 80% overall coverage, calibrated on 2023 validation data. The 2024 values are the held-out test. Delta is fixed per horizon. Post-monsoon means October only.")
+        st.subheader("Underlying hourly-model interval coverage")
+        st.caption("Per-hour quantile bounds before they are averaged into the daily cards; likely ranges target about 80% overall coverage and are calibrated on 2023 validation data. The 2024 values are the held-out test. Daily aggregate coverage is shown in the Daily outlook hindcast table above. Post-monsoon means October only.")
         st.dataframe(pd.DataFrame(live_rows), hide_index=True, width="stretch")
         if below_threshold:
             summary = "; ".join(f"{h} {season} ({split}): {rate:.1f}%" for h, split, season, rate in below_threshold)
-            st.warning("Likely-range coverage is more than five points below the 80% target for: " + summary + ". In 2024, October coverage is under 70% at both horizons.")
+            st.warning("Hourly likely-range coverage is more than five points below the 80% target for: " + summary + ". In 2024, October hourly coverage is under 70% at both horizons.")
         else:
-            st.caption("No winter or post-monsoon live-model coverage is below 75% on validation or test.")
+            st.caption("No winter or post-monsoon hourly-model coverage is below 75% on validation or test.")
     except (OSError, ValueError, KeyError, TypeError):
         st.warning("Deployed live-model interval coverage metrics could not be loaded.")
+    try:
+        daily_metrics = _read_json(ROOT_DIR / "reports" / "daily_outlook_backtest.json")
+        daily_rows = []
+        for horizon in ("24h", "48h"):
+            aggregate = daily_metrics["sources"]["historical_forecast"]["horizons"][horizon]["aggregates"]["daily_mean"]
+            for split, label in (("2023_validation", "2023 validation"), ("2024_test", "2024 test")):
+                value = aggregate[split]
+                live = value["live_model"]
+                baseline = value["seasonal_mean_baseline"]
+                ci = value["paired_weekly_block_bootstrap_95pct_ci_live_minus_seasonal_mae"]
+                daily_rows.append({
+                    "Horizon": horizon,
+                    "Split": label,
+                    "Days": value["n_days"],
+                    "Daily MAE model / seasonal (µg/m³)": f"{live['mae_ug_m3']:.2f} / {baseline['mae_ug_m3']:.2f}",
+                    "Exact category % model / seasonal": f"{live['exact_category_accuracy_pct']:.1f} / {baseline['exact_category_accuracy_pct']:.1f}",
+                    "Within 1 category % model / seasonal": f"{live['within_1_category_pct']:.1f} / {baseline['within_1_category_pct']:.1f}",
+                    "F1 ≥55.5 model / seasonal": f"{live['f1_at_daily_mean_ge_55_5']:.3f} / {baseline['f1_at_daily_mean_ge_55_5']:.3f}",
+                    "Paired 95% CI ΔMAE": f"[{ci[0]:.2f}, {ci[1]:.2f}]",
+                    "80% range coverage": f"{value['interval']['coverage_pct']:.1f}%",
+                })
+        st.subheader("Daily outlook hindcast")
+        st.caption("Each daily value averages 24 hourly forecasts; day parts use night 00–05, morning 06–11, afternoon 12–17, evening 18–23 Asia/Dhaka. The daily 24h gate passes; 48h remains low confidence because its 2024 CI includes zero. Full day-part and seasonal interval results are in reports/daily_outlook_backtest.md.")
+        st.dataframe(pd.DataFrame(daily_rows), hide_index=True, width="stretch")
+    except (OSError, ValueError, KeyError, TypeError):
+        st.warning("Daily-outlook backtest metrics could not be loaded.")
     try:
         historical_metrics = _read_json(METRICS_PATH)
         st.subheader("Historical station-input Set A coverage (not the live model; 10–90 quantile range)")

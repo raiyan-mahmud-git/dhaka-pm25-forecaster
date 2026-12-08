@@ -206,3 +206,126 @@ def forecast_at(
     if pd.isna(weather_grid.loc[now - pd.Timedelta(hours=24), "era5_temp"]):
         warnings_out.append("Weather is unavailable 24 hours before the forecast issue time.")
     return {"now": now, "features": x, "forecasts": forecasts, "warnings": warnings_out}
+
+
+DAY_PART_HOURS = {
+    "Night (00–05)": tuple(range(0, 6)),
+    "Morning (06–11)": tuple(range(6, 12)),
+    "Afternoon (12–17)": tuple(range(12, 18)),
+    "Evening (18–23)": tuple(range(18, 24)),
+}
+
+
+def daily_outlook_at(
+    df_weather: pd.DataFrame,
+    now: pd.Timestamp,
+    *,
+    models: ModelBundle | None = None,
+    calibration: dict | None = None,
+) -> dict[str, Any]:
+    """Predict each hour of tomorrow and the following day, then aggregate.
+
+    The model's issue timestamp for each target hour remains target minus its
+    24h or 48h horizon. Forecast weather at those issue timestamps is allowed
+    to be in the future relative to the current clock: it is available from the
+    weather forecast API. No PM values are used in the model features.
+    """
+    now = pd.Timestamp(now)
+    if now.tzinfo is not None:
+        raise ValueError("now must be a timezone-naive Asia/Dhaka timestamp")
+    now = now.floor("h")
+    models = models or load_live_models()
+    if calibration is None:
+        import json
+
+        with (MODELS_DIR.parent / "reports" / "daily_outlook_backtest.json").open(encoding="utf-8") as f:
+            calibration = json.load(f)
+
+    weather = df_weather.copy().sort_index()
+    weather.index = pd.DatetimeIndex(weather.index)
+    if weather.index.tz is not None:
+        raise ValueError("weather timestamps must be timezone-naive Asia/Dhaka hour-ending labels")
+    weather = weather.loc[~weather.index.duplicated(keep="last")]
+    if not weather.empty:
+        hourly_index = pd.date_range(weather.index.min(), weather.index.max(), freq="h", name="timestamp")
+        weather = weather.reindex(hourly_index)
+    required_weather = ["era5_temp", "era5_rh", "era5_ws", "era5_wd", "era5_precip", "era5_pressure"]
+    missing_weather = [column for column in required_weather if column not in weather]
+    if missing_weather:
+        raise ValueError(f"Weather input is missing model columns: {', '.join(missing_weather)}")
+    pm_empty = pd.DataFrame({"pm25": np.nan}, index=weather.index)
+    features = build_features(pm_empty, weather, include_targets=False)
+    feature_columns = models.feature_columns or FEATURE_COLS_A
+    if any(column not in features for column in feature_columns):
+        raise ValueError("Weather feature rows do not match the deployed live model")
+
+    result: dict[str, Any] = {}
+    for horizon, day_offset in ((24, 1), (48, 2)):
+        target_date = now.normalize() + pd.Timedelta(days=day_offset)
+        targets = pd.date_range(target_date, periods=24, freq="h", name="timestamp")
+        issues = targets - pd.Timedelta(hours=horizon)
+        absent = issues[~issues.isin(features.index)]
+        if len(absent):
+            raise ValueError(f"Weather forecast does not cover all {horizon}h issue times")
+        x = features.reindex(issues).loc[:, feature_columns]
+        if x.isna().all(axis=1).any():
+            raise ValueError(f"Weather inputs are missing for one or more {horizon}h issue times")
+        point = np.maximum(0.0, np.asarray(models.point[horizon].predict(x), dtype=float))
+        q10 = np.asarray(models.q10[horizon].predict(x), dtype=float)
+        q90 = np.asarray(models.q90[horizon].predict(x), dtype=float)
+        raw_lower, raw_upper = np.minimum(q10, q90), np.maximum(q10, q90)
+        hourly = pd.DataFrame({"point": point, "raw_lower": raw_lower, "raw_upper": raw_upper}, index=targets)
+        horizon_report = calibration["sources"]["historical_forecast"]["horizons"][f"{horizon}h"]["aggregates"]
+        aggregates: dict[str, Any] = {}
+        part_hours = {
+            "night_00_05": DAY_PART_HOURS["Night (00–05)"],
+            "morning_06_11": DAY_PART_HOURS["Morning (06–11)"],
+            "afternoon_12_17": DAY_PART_HOURS["Afternoon (12–17)"],
+            "evening_18_23": DAY_PART_HOURS["Evening (18–23)"],
+        }
+        for name, hours in {"daily_mean": tuple(range(24)), **part_hours}.items():
+            subset = hourly.loc[hourly.index.hour.isin(hours)]
+            backtest = horizon_report[name]["2024_test"]
+            delta = float(backtest["conformal_delta_ug_m3"])
+            prediction = float(subset["point"].mean())
+            lower = max(0.0, float(subset["raw_lower"].mean()) - delta)
+            upper = max(lower, float(subset["raw_upper"].mean()) + delta)
+            category, color, _ = pm25_to_epa_category(prediction)
+            aggregates[name] = {
+                "point": prediction,
+                "lower": lower,
+                "upper": upper,
+                "delta": delta,
+                "category": category,
+                "color": color,
+            }
+        result[f"{horizon}h"] = {
+            "horizon": horizon,
+            "target_date": target_date,
+            "aggregates": aggregates,
+            "confidence_status": models.horizon_gate.get(f"{horizon}h", {}).get("status", "not_assessed"),
+            "confidence_reason": models.horizon_gate.get(f"{horizon}h", {}).get("reason"),
+        }
+    return {"now": now, "outlooks": result}
+
+
+def seasonal_daily_outlook(target_date: pd.Timestamp) -> dict[str, Any]:
+    """Aggregate train-period month/hour means for a calendar date."""
+    import json
+
+    with (MODELS_DIR / "live_metrics.json").open(encoding="utf-8") as f:
+        metrics = json.load(f)
+    means = metrics["fallback_seasonal_mean_by_month_hour"]
+    result = {}
+    part_hours = {
+        "night_00_05": DAY_PART_HOURS["Night (00–05)"],
+        "morning_06_11": DAY_PART_HOURS["Morning (06–11)"],
+        "afternoon_12_17": DAY_PART_HOURS["Afternoon (12–17)"],
+        "evening_18_23": DAY_PART_HOURS["Evening (18–23)"],
+    }
+    for name, hours in {"daily_mean": tuple(range(24)), **part_hours}.items():
+        values = [float(means[f"{target_date.month}-{hour}"]) for hour in hours]
+        point = float(np.mean(values))
+        category, color, _ = pm25_to_epa_category(point)
+        result[name] = {"point": point, "category": category, "color": color}
+    return result

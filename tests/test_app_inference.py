@@ -163,7 +163,6 @@ def test_weather_older_than_two_hours_uses_seasonal_baseline(monkeypatch):
     monkeypatch.setattr(pages, "_now_label", lambda: now)
     monkeypatch.setattr(pages, "live_models_gate_passed", lambda: True)
     monkeypatch.setattr(pages, "_cached_weather", lambda: weather)
-    monkeypatch.setattr(pages, "_cached_cams_pm25", lambda timestamp: pd.DataFrame())
     context = pages.get_forecast_context()
     assert context["baseline_fallback"] is True
     assert context["freshness"] == "baseline"
@@ -178,7 +177,6 @@ def test_weather_exactly_two_hours_old_is_eligible(monkeypatch):
     monkeypatch.setattr(pages, "_now_label", lambda: now)
     monkeypatch.setattr(pages, "live_models_gate_passed", lambda: True)
     monkeypatch.setattr(pages, "_cached_weather", lambda: weather)
-    monkeypatch.setattr(pages, "_cached_cams_pm25", lambda timestamp: pd.DataFrame())
     context = pages.get_forecast_context()
     assert context["baseline_fallback"] is False
     assert context["weather_age_hours"] == 2
@@ -203,10 +201,23 @@ def test_cams_api_failure_does_not_fallback_weather_only_model(monkeypatch):
     monkeypatch.setattr(pages, "live_models_gate_passed", lambda: True)
     monkeypatch.setattr(pages, "_cached_weather", lambda: weather)
     monkeypatch.setattr(pages, "_cached_cams_pm25", lambda timestamp: (_ for _ in ()).throw(requests.Timeout("timeout")))
-    context = pages.get_forecast_context()
+    context = pages.get_forecast_context(include_current_cams=True)
     assert context["baseline_fallback"] is False
     assert context["current_pm25"] is None
     assert "Optional current CAMS" in context["source_warnings"][0]
+
+
+def test_forecast_context_does_not_fetch_optional_cams_by_default(monkeypatch):
+    from app import pages
+    now = pd.Timestamp("2024-01-15 12:00")
+    monkeypatch.setattr(pages, "_now_label", lambda: now)
+    monkeypatch.setattr(pages, "live_models_gate_passed", lambda: True)
+    monkeypatch.setattr(pages, "_cached_weather", lambda: _weather_at(pd.DatetimeIndex([now], name="timestamp")))
+    monkeypatch.setattr(pages, "_cached_cams_pm25", lambda timestamp: pytest.fail("Forecast must not fetch optional CAMS PM"))
+    context = pages.get_forecast_context()
+    assert context["baseline_fallback"] is False
+    assert context["current_pm25"] is None
+    assert context["source_warnings"] == []
 
 
 def test_seasonal_baseline_uses_future_month_hour_average():

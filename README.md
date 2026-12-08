@@ -1,8 +1,8 @@
-# Dhaka PM2.5 Forecaster (24h & 48h)
+# Dhaka PM2.5 Outlook (24h & 48h)
 
-An end-to-end machine learning project that forecasts hourly **PM2.5 (µg/m³)** in Dhaka **24 and 48 hours ahead** using strictly causal features, US EPA 2024 AQI breakpoints, and conformalized quantile uncertainty bands — built to provide an expected range for tomorrow and the following day.
+An end-to-end machine learning project that forecasts hourly **PM2.5 (µg/m³)** in Dhaka **24 and 48 hours ahead**, then summarizes each target calendar day and its four six-hour day parts using US EPA 2024 AQI breakpoints and conformal uncertainty ranges.
 
-> **Project status (2026-12-08):** Live outlooks use Open-Meteo weather forecast variables and calendar only; they do not use today’s measured PM₂.₅ readings. An optional current CAMS PM₂.₅ value is display-only and labeled as a modeled estimate. Validation is limited to the 2024 hindcast, with no measured check for 2025–2026 and no comparison with CAMS’s own operational forecast. The corrected target-hour CAMS comparison is an optimistic proxy that uses the future target-hour value. The 24h model passes the paired weekly-block CI gate; 48h is **low confidence** (“no demonstrated improvement over the seasonal average”). If the newest model weather is more than two hours old or the weather API fails, the app displays a labeled train-fitted seasonal baseline. See [`reports/live_source_decision.md`](reports/live_source_decision.md) for metrics and limits.
+> **Project status (2026-12-09):** Live outlooks use Open-Meteo forecast weather and calendar features, not today’s measured PM₂.₅. The app averages 24 hourly predictions into a daily mean and four day parts for tomorrow and the day after tomorrow. On the 2024 hindcast, the 24h daily mean beats the train-period month/hour seasonal baseline under the paired weekly-block CI rule; 48h is **low confidence** because its CI includes zero. Validation is limited to 2024, with no measured check for 2025–2026 and no comparison with CAMS’s own operational forecast. October daily-range coverage was lower in 2024 (a single-year observation). If weather is more than two hours stale or unavailable, the app shows a labeled seasonal baseline. See [`reports/daily_outlook_backtest.md`](reports/daily_outlook_backtest.md) and [`reports/live_source_decision.md`](reports/live_source_decision.md) for details.
 
 ---
 
@@ -103,11 +103,26 @@ The app displays **Likely range (about 80%)**. Each horizon uses conformalized q
 | 48h | 80% | 77.6% / 78.4% / 82.0% / 86.0% | 79.3% / 77.6% / 89.5% / **68.9%** |
 | 48h | 90% | 86.6% / 88.3% / 93.4% / 94.8% | 88.9% / 89.5% / 96.4% / 82.6% |
 
-The app uses the 80% target. Coverage was lower in October 2024, a single-year observation: 66.8% at 24h and 68.9% at 48h, so October forecasts display a coverage note. The 90% alternative is broader but also does not reach 90% in October 2024.
+For the original single-hour live-model ranges, the app uses the 80% target. Coverage was lower in October 2024, a single-year observation: 66.8% at 24h and 68.9% at 48h, so October single-hour ranges display a coverage note. The 90% alternative is broader but also does not reach 90% in October 2024. These hourly-range figures are distinct from the daily aggregate interval coverage reported below.
 
 **2024 monthly coverage for the deployed 80% calibration** (24h / 48h): January 78.4% / 79.5%; February 78.4% / 81.3%; March 84.0% / 86.6%; April 79.0% / 71.2%; May 78.0% / 77.5%; June 89.3% / 88.6%; July 92.1% / 93.0%; August 90.1% / 88.4%; September 84.8% / 86.1%; October 66.8% / 68.9%; November 79.8% / 78.7%; December 79.9% / 76.2%.
 
 Coverage in the October post-monsoon group fell from 95.1% / 94.8% on 2023 validation at the 90% target to 79.4% / 82.6% on 2024 test. The target distribution and errors also shifted: October Darussalam mean PM₂.₅ rose from 78.0 µg/m³ (n=708) to 100.8 (n=398); 24h point MAE rose 26.3→46.6 µg/m³ and prediction bias changed from −13.3 to −36.3 µg/m³. At 48h, October point MAE rose 28.4→46.9 and bias changed −13.4 to −33.8 (n=708→334). This indicates stronger underprediction in October 2024; it does not establish the cause. October is the only month counted as post-monsoon, and the 2024 subgroup is smaller.
+
+### Daily outlook backtest (2023 validation / 2024 test)
+
+The forecast page now aggregates 24 target-hour model predictions into one calendar-day mean and four local day parts: night 00–05, morning 06–11, afternoon 12–17, evening 18–23 (Asia/Dhaka). Each hourly prediction uses the weather/calendar features at its issue time (`target − 24h` or `target − 48h`). The seasonal-mean comparison averages the train-fitted month/hour mean for the same target hours. All outputs are scored on identical complete target dates within each horizon and split. The Historical Forecast API input rows match the ERA5 inputs on these evaluation dates (maximum difference 0 across the deployed features).
+
+| Daily output | Split | Days | Model / seasonal MAE (µg/m³) | Exact category % model / baseline | Within 1 category % model / baseline | F1 ≥55.5 model / baseline | Paired weekly-block 95% CI for ΔMAE (µg/m³) | 80% interval delta / coverage |
+|---|---|---:|---:|---:|---:|---:|---|---|
+| 24h daily mean | 2023 validation | 246 | 25.15 / 30.24 | 63.0 / 56.5 | 95.9 / 90.7 | 0.872 / 0.858 | [−8.44, −1.96] | 0.41 / 80.1% |
+| 24h daily mean | 2024 test | 235 | 20.52 / 23.76 | 62.6 / 53.6 | 98.3 / 97.0 | 0.895 / 0.871 | [−6.40, −0.36] | 0.41 / 86.0% |
+| 48h daily mean | 2023 validation | 247 | 26.76 / 30.17 | 57.9 / 56.7 | 94.3 / 90.7 | 0.869 / 0.859 | [−6.11, −0.89] | 0.00 / 80.6% |
+| 48h daily mean | 2024 test | 234 | 21.80 / 23.84 | 58.1 / 53.4 | 97.9 / 97.0 | 0.864 / 0.870 | [−4.33, 0.03] | 0.00 / 84.6% |
+
+The daily 24h forecast passes the adoption gate because its full 2024 paired CI is below zero. At 48h the interval includes zero, so the day-after-tomorrow result remains **low confidence** even though its point MAE is lower. Historical Forecast weather produced identical scores to ERA5 for these inputs. Per-day-part MAE, accuracy, F1 where applicable, paired CIs, interval deltas, and 2024 seasonal coverage are in [`reports/daily_outlook_backtest.md`](reports/daily_outlook_backtest.md) and the machine-readable [`reports/daily_outlook_backtest.json`](reports/daily_outlook_backtest.json).
+
+For the daily-mean 80% ranges, 2024 seasonal coverage was 92.6% / 95.5% in winter, 75.4% / 73.7% pre-monsoon, 89.2% / 86.0% monsoon, and 76.5% / 70.6% post-monsoon at 24h / 48h. October daily-range coverage was below target in 2024; this is a single-year observation, not a stable seasonal estimate. The forecast page flags October dates with the observed daily-range coverage.
 
 The `is_weekend` feature is a Friday-to-Sunday flag (`dayofweek >= 4`). Bangladesh’s weekend is Friday–Saturday, so Sunday is also flagged by the current feature. Per the no-retrain constraint, this turn records the mismatch without changing the trained feature encoding.
 
@@ -154,11 +169,11 @@ For full plain-language error analysis, see [reports/findings.md](reports/findin
 
 ## 7. Streamlit Dashboard
 
-The app has four pages: **Forecast**, **History Explorer**, **Model Performance**, and **About / Data**. The forecast page uses a centered, responsive layout with paired 24h/48h cards; the sidebar **Dark mode** toggle switches the dashboard colors. Live forecasts use separate weather/calendar-only models with a **Likely range (about 80%)**. They do not use today’s measured PM₂.₅. An optional CAMS PM₂.₅ estimate is display-only and may differ from a local reading. The old measured-input models remain available for historical/demo analysis. The Streamlit dashboard implementation was contributed by [@4-22](https://github.com/4-22).
+The app has four pages: **Forecast**, **History Explorer**, **Model Performance**, and **About / Data**. The forecast page uses stable, date-labeled daily cards for tomorrow and the day after tomorrow, including four day-part means; the sidebar **Dark mode** toggle switches the dashboard colors. Live forecasts use separate weather/calendar-only models with a **Likely range (about 80%)** for the daily mean. They do not use today’s measured PM₂.₅. An optional CAMS PM₂.₅ estimate is kept on About / Data only; it is display-only and may differ from a local reading. The old measured-input models remain available for historical/demo analysis. The Streamlit dashboard implementation was contributed by [@4-22](https://github.com/4-22).
 
 ![Forecast page preview](docs/screenshots/forecast-demo.png)
 
-*Preview screenshot showing the labeled synthetic fallback while the live CSV and direct AirNow feed are unavailable. The value shown is not a live reading.*
+*Preview screenshot showing a labeled simulated fallback. The value shown is not a live reading.*
 
 ### Run locally
 
@@ -179,7 +194,7 @@ The **Model Performance** page also has an optional OpenAQ comparison for extern
 
 A 2023–2024 check using Open-Meteo’s Historical Forecast API (the archived forecast product corresponding to the live Forecast API) produced identical model input features and scores to the ERA5 inputs on the evaluated rows. See [`reports/live_source_decision.md`](reports/live_source_decision.md) for row counts and metrics.
 
-The Forecast page uses Open-Meteo weather forecast variables and calendar features. PM₂.₅ is not a model input; an optional CAMS value may be shown separately as “Modeled estimate, may differ from what you see.” Weather inputs are cached for 30 minutes. If the newest usable weather value is more than two hours old, or the weather API fails, the app shows a clearly labeled train-fitted seasonal baseline. The outlook gives a **Likely range (about 80%)**, no safe/unsafe verdict, and notes that it does not use today’s measured readings. The typical 2024 range is about 100 µg/m³ wide and spans about 3 EPA categories. October is the post-monsoon month here; coverage was lower in October 2024, a single-year observation, and the app flags this. The 48h model is marked low confidence because its paired 2024 CI includes zero.
+The Forecast page uses Open-Meteo weather forecast variables and calendar features. PM₂.₅ is not a model input; an optional CAMS value appears on About / Data only. Weather inputs are cached for 30 minutes. If the newest usable weather value is more than two hours old, or the weather API fails, the app shows a clearly labeled train-fitted seasonal baseline. The outlook gives a **Likely range (about 80%)** for the daily mean, includes four day parts, gives no safe/unsafe verdict, and notes that it does not use today’s measured readings. The typical single-hour live-model range is about 100 µg/m³ wide and spans about 3 EPA categories. October is the post-monsoon month here; daily aggregate coverage was lower in October 2024, a single-year observation, and the app flags this. The 48h daily outlook is marked low confidence because its paired 2024 CI includes zero.
 
 The checked-in repo does not include CAMS-BD raw or processed files. After downloading the CAMS-BD archive from Mendeley and running the cleaning and weather preparation steps above, the owner can rebuild the small local history/demo CSVs:
 
