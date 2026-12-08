@@ -218,7 +218,10 @@ def _render_forecast(context: dict) -> None:
                 if horizon == "48h" and forecast.get("confidence_status") == "low_confidence":
                     st.warning("Low confidence: no demonstrated improvement over the seasonal average on the 2024 hindcast.")
                 st.metric("Expected PM₂.₅", f"{forecast['point']:.1f} µg/m³")
-                st.write(f"10–90% interval: **{forecast['q10']:.1f}–{forecast['q90']:.1f} µg/m³**")
+                st.write(f"Likely range (about 80%): **{forecast['q10']:.1f}–{forecast['q90']:.1f} µg/m³**")
+                if forecast["target_timestamp"].month == 10:
+                    october_pct = {"24h": 66.8, "48h": 68.9}[horizon]
+                    st.warning(f"October is the post-monsoon month in this app. On the 2024 hindcast, this range covered {october_pct:.1f}% of October targets for this horizon, below the about-80% overall target.")
             st.caption(f"Target time: {forecast['target_timestamp'].strftime('%a, %d %b %Y · %H:%M')} Asia/Dhaka")
 
     st.info("This is an outlook from modeled weather and calendar patterns. It does not use today's measured PM₂.₅ readings and does not give a safe/unsafe verdict. Conditions at a monitor or your location may differ.")
@@ -372,7 +375,7 @@ def _render_about(context: dict) -> None:
     st.subheader("Measured and modeled inputs")
     st.markdown("- **Measured training target and demo sample:** CAMS-BD Darussalam station, Mirpur, Dhaka. Attribution: Ansari and Rafi, [Mendeley Data DOI 10.17632/hwmzyh5w4w/1](https://data.mendeley.com/datasets/hwmzyh5w4w/1), CC BY 4.0. The bundled sample is historical, not live.\n- **Live outlook inputs:** Open-Meteo weather forecast variables and calendar features. PM₂.₅ inputs are not used by the deployed live model. An optional current CAMS PM₂.₅ value may be shown as a modeled estimate, may differ from what you see, and is display-only. Attribution: Open-Meteo and CAMS [API documentation](https://open-meteo.com/en/docs/air-quality-api). The separate Dhaka-district CAMS source used only for PM feature experiments is Rahman et al., [Mendeley Data](https://data.mendeley.com/datasets/htz4fhttr4/1), CC BY 4.0.\n- **Weather during training:** ERA5 values; live weather variables use the corresponding Open-Meteo forecast fields, aligned to local hour-ending rows.\n- **Historical measured input:** AirNowTech Embassy Dhaka `DK1010001` is retired; transmission stopped in March 2025.")
     st.subheader("Forecast and interval method")
-    st.markdown("The deployed models use weather and calendar features only, with 10–90% intervals calibrated on 2023 validation data. Freshness is checked against the weather data used by the model: if the newest usable value is more than two hours old, or the weather API fails, the app shows a labeled train-fitted seasonal baseline. The 24h model passes the paired 2024 weekly-block CI gate; 48h remains low confidence. Validation is limited to the 2024 hindcast, with no measured check for 2025–2026 and no comparison with CAMS's own operational forecast. Details are in `models/live_metrics.json` and `reports/live_source_decision.md`.")
+    st.markdown("The deployed models use weather and calendar features only. The displayed **Likely range (about 80%)** uses conformal calibration fitted on 2023 validation data. Freshness is checked against the weather data used by the model: if the newest usable value is more than two hours old, or the weather API fails, the app shows a labeled train-fitted seasonal baseline. The 24h model passes the paired 2024 weekly-block CI gate; 48h remains low confidence. Validation is limited to the 2024 hindcast, with no measured check for 2025–2026 and no comparison with CAMS's own operational forecast. In this app, post-monsoon means October only. On the 2024 hindcast, October coverage was 66.8% at 24h and 68.9% at 48h, below the overall 80% target. Details are in `models/live_metrics.json` and `reports/live_source_decision.md`.")
     try:
         live_metrics = _read_json(LIVE_METRICS_PATH)
         live_rows = []
@@ -385,22 +388,22 @@ def _render_about(context: dict) -> None:
                 for season, values in coverage.items():
                     rate = float(values["coverage_pct"])
                     live_rows.append({"Horizon": horizon, "Split": split, "Season": season,
-                                      "10–90% coverage": f"{rate:.1f}%", "Conformal delta (µg/m³)": f"{delta:.2f}"})
+                                      "Likely range (about 80%) coverage": f"{rate:.1f}%", "Conformal delta (µg/m³)": f"{delta:.2f}"})
                     if season in {"Winter", "Post-Monsoon"} and rate < 75.0:
                         below_threshold.append((horizon, split, season, rate))
         st.subheader("Deployed live-model interval coverage")
-        st.caption("Weather/calendar-only models; conformal intervals calibrated on 2023 validation data. The 2024 values are the held-out test. Delta is fixed per horizon.")
+        st.caption("Weather/calendar-only models; likely ranges target about 80% overall coverage, calibrated on 2023 validation data. The 2024 values are the held-out test. Delta is fixed per horizon. Post-monsoon means October only.")
         st.dataframe(pd.DataFrame(live_rows), hide_index=True, width="stretch")
         if below_threshold:
             summary = "; ".join(f"{h} {season} ({split}): {rate:.1f}%" for h, split, season, rate in below_threshold)
-            st.warning("Winter or post-monsoon interval coverage is more than five points below 80%: " + summary)
+            st.warning("Likely-range coverage is more than five points below the 80% target for: " + summary + ". In 2024, October coverage is under 70% at both horizons.")
         else:
             st.caption("No winter or post-monsoon live-model coverage is below 75% on validation or test.")
     except (OSError, ValueError, KeyError, TypeError):
         st.warning("Deployed live-model interval coverage metrics could not be loaded.")
     try:
         historical_metrics = _read_json(METRICS_PATH)
-        st.subheader("Historical station-input Set A coverage (not the live model)")
+        st.subheader("Historical station-input Set A coverage (not the live model; 10–90 quantile range)")
         for h in ("24h", "48h"):
             cov = historical_metrics["horizons"][h]["quantile_test_coverage"]
             by_season = ", ".join(f"{season}: {value:.1f}%" for season, value in cov["by_season"].items())

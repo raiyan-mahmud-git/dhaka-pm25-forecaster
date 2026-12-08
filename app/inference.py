@@ -25,6 +25,7 @@ class ModelBundle:
     deltas: dict[int, float]
     feature_columns: list[str] | None = None
     horizon_gate: dict[str, dict[str, Any]] = field(default_factory=dict)
+    interval_label: str | None = None
 
 
 @lru_cache(maxsize=1)
@@ -71,6 +72,7 @@ def load_live_models() -> ModelBundle:
         deltas={h: float(bundles[h]["conformal_delta"]) for h in HORIZONS},
         feature_columns=list(bundles[24]["feature_columns"]),
         horizon_gate=horizon_gate,
+        interval_label=bundles[24].get("interval_label", "Likely range (about 80%)"),
     )
 
 
@@ -192,6 +194,7 @@ def forecast_at(
             "raw_q10": q10_raw,
             "raw_q90": q90_raw,
             "delta": delta,
+            "interval_label": models.interval_label,
             "confidence_status": models.horizon_gate.get(f"{horizon}h", {}).get("status", "not_assessed"),
             "confidence_reason": models.horizon_gate.get(f"{horizon}h", {}).get("reason"),
         }
