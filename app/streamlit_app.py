@@ -42,7 +42,7 @@ def main() -> None:
             label_visibility="collapsed",
         )
         st.divider()
-        st.caption("Live PM₂.₅ is a CAMS model estimate via Open-Meteo, not a local monitor reading. Demo values are historical.")
+        st.caption("Live outlooks use weather and calendar inputs. Optional CAMS PM₂.₅ is a modeled estimate, not a local monitor reading. Demo values are historical.")
         st.session_state["offline_demo"] = st.toggle(
             "Preview with synthetic demo data",
             value=False,

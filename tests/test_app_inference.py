@@ -152,63 +152,61 @@ def test_failed_live_gate_uses_historical_demo_without_requesting_api(monkeypatc
     assert any("24-hour" in warning for warning in context["source_warnings"])
 
 
-def test_stale_cams_uses_seasonal_baseline_after_two_hour_limit(monkeypatch):
+def _weather_at(index):
+    return pd.DataFrame({column: [1.0] * len(index) for column in ("era5_temp", "era5_rh", "era5_ws", "era5_wd", "era5_precip", "era5_pressure")}, index=index)
+
+
+def test_weather_older_than_two_hours_uses_seasonal_baseline(monkeypatch):
     from app import pages
     now = pd.Timestamp("2024-07-15 12:00")
-    pm = pd.DataFrame({"pm25": [22.0], "status": ["ok"]}, index=pd.DatetimeIndex([now-pd.Timedelta(hours=3)], name="timestamp"))
+    weather = _weather_at(pd.DatetimeIndex([now-pd.Timedelta(hours=3)], name="timestamp"))
     monkeypatch.setattr(pages, "_now_label", lambda: now)
     monkeypatch.setattr(pages, "live_models_gate_passed", lambda: True)
-    monkeypatch.setattr(pages, "_cached_cams_pm25", lambda timestamp: pm)
-    monkeypatch.setattr(pages, "_cached_weather", lambda: pytest.fail("weather should not be requested in baseline mode"))
+    monkeypatch.setattr(pages, "_cached_weather", lambda: weather)
+    monkeypatch.setattr(pages, "_cached_cams_pm25", lambda timestamp: pd.DataFrame())
     context = pages.get_forecast_context()
     assert context["baseline_fallback"] is True
-    assert context["is_demo"] is False
     assert context["freshness"] == "baseline"
-    assert context["baseline_forecasts"]["24h"]["baseline_label"] == "Seasonal mean (month/hour)"
+    assert "weather is 3.0 hours old" in context["source_warnings"][0]
     assert context["baseline_forecasts"]["24h"]["target_timestamp"] == now+pd.Timedelta(hours=24)
 
 
-def test_two_hour_old_cams_is_still_inside_model_freshness_limit(monkeypatch):
+def test_weather_exactly_two_hours_old_is_eligible(monkeypatch):
     from app import pages
     now = pd.Timestamp("2024-07-15 12:00")
-    pm = pd.DataFrame({"pm25": [22.0], "status": ["ok"]}, index=pd.DatetimeIndex([now-pd.Timedelta(hours=2)], name="timestamp"))
-    weather = pd.DataFrame({column: [1.0] for column in ("era5_temp", "era5_rh", "era5_ws", "era5_wd", "era5_precip", "era5_pressure")}, index=pd.DatetimeIndex([now], name="timestamp"))
+    weather = _weather_at(pd.DatetimeIndex([now-pd.Timedelta(hours=2)], name="timestamp"))
     monkeypatch.setattr(pages, "_now_label", lambda: now)
     monkeypatch.setattr(pages, "live_models_gate_passed", lambda: True)
-    monkeypatch.setattr(pages, "_cached_cams_pm25", lambda timestamp: pm)
     monkeypatch.setattr(pages, "_cached_weather", lambda: weather)
+    monkeypatch.setattr(pages, "_cached_cams_pm25", lambda timestamp: pd.DataFrame())
     context = pages.get_forecast_context()
     assert context["baseline_fallback"] is False
-    assert context["age_hours"] == 2
+    assert context["weather_age_hours"] == 2
 
 
-def test_weather_api_failure_also_uses_seasonal_baseline(monkeypatch):
+def test_weather_api_failure_uses_seasonal_baseline(monkeypatch):
     from app import pages
     now = pd.Timestamp("2024-07-15 12:00")
-    pm = pd.DataFrame({"pm25": [22.0], "status": ["ok"]}, index=pd.DatetimeIndex([now], name="timestamp"))
     monkeypatch.setattr(pages, "_now_label", lambda: now)
     monkeypatch.setattr(pages, "live_models_gate_passed", lambda: True)
-    monkeypatch.setattr(pages, "_cached_cams_pm25", lambda timestamp: pm)
-    def fail(): raise requests.HTTPError("rate limited")
-    monkeypatch.setattr(pages, "_cached_weather", fail)
+    monkeypatch.setattr(pages, "_cached_weather", lambda: (_ for _ in ()).throw(requests.HTTPError("rate limited")))
     context = pages.get_forecast_context()
     assert context["baseline_fallback"] is True
-    assert "weather API unavailable" in context["source_warnings"][0]
+    assert "weather input unavailable" in context["source_warnings"][0]
 
 
-def test_cams_api_failure_uses_seasonal_baseline_not_demo(monkeypatch):
+def test_cams_api_failure_does_not_fallback_weather_only_model(monkeypatch):
     from app import pages
     now = pd.Timestamp("2024-01-15 12:00")
+    weather = _weather_at(pd.DatetimeIndex([now], name="timestamp"))
     monkeypatch.setattr(pages, "_now_label", lambda: now)
     monkeypatch.setattr(pages, "live_models_gate_passed", lambda: True)
-    def fail(timestamp): raise requests.Timeout("timeout")
-    monkeypatch.setattr(pages, "_cached_cams_pm25", fail)
+    monkeypatch.setattr(pages, "_cached_weather", lambda: weather)
+    monkeypatch.setattr(pages, "_cached_cams_pm25", lambda timestamp: (_ for _ in ()).throw(requests.Timeout("timeout")))
     context = pages.get_forecast_context()
-    assert context["baseline_fallback"] is True
-    assert context["is_demo"] is False
+    assert context["baseline_fallback"] is False
     assert context["current_pm25"] is None
-    assert "API unavailable" not in context["source_warnings"][0]
-    assert "Timeout" in context["source_warnings"][0]
+    assert "Optional current CAMS" in context["source_warnings"][0]
 
 
 def test_seasonal_baseline_uses_future_month_hour_average():
@@ -300,7 +298,7 @@ def test_forecast_handles_completely_missing_weather():
     pm, _ = _recent_inputs(now)
     result = forecast_at(pm, empty_weather(), now, models=_bundle())
     assert set(result["forecasts"]) == {"24h", "48h"}
-    assert "Weather is unavailable at the latest PM2.5 hour." in result["warnings"]
+    assert "Weather is unavailable at the forecast issue time." in result["warnings"]
     assert all(pd.isna(result["features"].iloc[0][name]) for name in FEATURE_COLS_A if name.startswith("era5_"))
 
 

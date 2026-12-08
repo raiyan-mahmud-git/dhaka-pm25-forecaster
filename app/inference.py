@@ -56,14 +56,14 @@ def load_live_models() -> ModelBundle:
     decision = metrics.get("live_source_decision", {})
     horizon_gate = decision.get("horizons", {})
     if not horizon_gate.get("24h", {}).get("passes", decision.get("passed", False)):
-        raise RuntimeError("CAMS live models are held out because the 24h 2024 CI gate failed")
+        raise RuntimeError("Live forecasts are held out because the 24h 2024 CI gate failed")
     bundles = {h: joblib.load(MODELS_DIR / f"live_{h}h.joblib") for h in HORIZONS}
     for horizon, bundle in bundles.items():
         features = bundle.get("feature_columns")
         if not features or any(column not in FEATURE_COLS_A for column in features):
             raise ValueError(f"The live {horizon}h model has invalid feature columns")
-        if int(bundle.get("alignment_lag_hours", -1)) != 2:
-            raise ValueError(f"The live {horizon}h model has an unexpected PM2.5 alignment")
+        if int(bundle.get("alignment_lag_hours", -1)) != 0:
+            raise ValueError(f"The live {horizon}h model has an unexpected weather/calendar feature alignment")
     return ModelBundle(
         point={h: bundles[h]["model"] for h in HORIZONS},
         q10={h: bundles[h]["q10_model"] for h in HORIZONS},
@@ -162,7 +162,7 @@ def forecast_at(
         raise ValueError("now is outside the prepared hourly input grid")
     feature_columns = models.feature_columns or FEATURE_COLS_A
     x = features.loc[[now], feature_columns]
-    missing = [name for name in FEATURE_COLS_A if pd.isna(x.iloc[0][name])]
+    missing = [name for name in feature_columns if pd.isna(x.iloc[0][name])]
     forecasts: dict[str, Any] = {}
     for horizon in HORIZONS:
         point_raw = float(models.point[horizon].predict(x)[0])
@@ -197,9 +197,9 @@ def forecast_at(
         }
     warnings_out = []
     if missing:
-        warnings_out.append(f"{len(missing)} of 33 model inputs are missing; LightGBM handles missing values, but forecast quality may be lower.")
+        warnings_out.append(f"{len(missing)} of {len(feature_columns)} weather/calendar model inputs are missing; LightGBM handles missing values, but forecast quality may be lower.")
     if pd.isna(weather_grid.loc[now, "era5_temp"]):
-        warnings_out.append("Weather is unavailable at the latest PM2.5 hour.")
+        warnings_out.append("Weather is unavailable at the forecast issue time.")
     if pd.isna(weather_grid.loc[now - pd.Timedelta(hours=24), "era5_temp"]):
-        warnings_out.append("Weather is unavailable 24 hours before the latest PM2.5 hour.")
+        warnings_out.append("Weather is unavailable 24 hours before the forecast issue time.")
     return {"now": now, "features": x, "forecasts": forecasts, "warnings": warnings_out}

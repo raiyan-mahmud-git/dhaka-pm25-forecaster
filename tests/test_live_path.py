@@ -22,15 +22,19 @@ def test_live_app_path_matches_training_features_on_winter_and_monsoon_snapshots
         now = pd.Timestamp(case["issue_time"])
         pm = parse_openmeteo_cams_payload(case["air_quality_response"], now)
         weather = parse_openmeteo_payload(case["weather_response"])
-        assert pm.index.max() <= now  # future-valid source values never enter inference
-        source_time = now - pd.Timedelta(hours=2)
-        raw = case["air_quality_response"]["hourly"]
-        expected_pm = dict(zip(pd.to_datetime(raw["time"]), raw["pm2_5"], strict=True))[source_time]
-        assert pm.loc[now, "pm25"] == expected_pm  # the source's +2h alignment is preserved
-        actual = forecast_at(pm, weather, now, models=models)["features"].loc[now, FEATURE_COLS_A]
+        assert pm.index.max() <= now  # optional display values are clipped at issue time
+        assert models.feature_columns and not any(name.startswith("pm25_") for name in models.feature_columns)
+        result = forecast_at(pm, weather, now, models=models)
+        actual = result["features"].loc[now, models.feature_columns]
         expected = case["expected_training_features"]
-        for feature in FEATURE_COLS_A:
+        for feature in models.feature_columns:
             if expected[feature] is None:
                 assert pd.isna(actual[feature]), (case["issue_time"], feature)
             else:
                 assert np.isclose(float(actual[feature]), float(expected[feature]), atol=1e-8), (case["issue_time"], feature)
+        # CAMS PM is display-only: changing it cannot change selected model features or forecasts.
+        altered = pm.copy()
+        altered["pm25"] = altered["pm25"] + 500
+        changed = forecast_at(altered, weather, now, models=models)
+        pd.testing.assert_frame_equal(result["features"], changed["features"])
+        assert {h: v["point"] for h, v in result["forecasts"].items()} == {h: v["point"] for h, v in changed["forecasts"].items()}
