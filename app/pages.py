@@ -179,14 +179,14 @@ def _render_openaq_comparison() -> None:
 
     st.subheader("Optional OpenAQ monitor comparison")
     st.caption(
-        "Checks hourly PM₂.₅ monitors within 25 km of Darussalam against the live model for 2025 onward. "
+        "Checks up to two nearby hourly PM₂.₅ monitors within 25 km of Darussalam against the live model for 2025 onward. "
         "Nearby readings are from other locations and are not used to build forecasts."
     )
     if not get_openaq_api_key():
         st.info("Not configured. Add OPENAQ_API_KEY in Streamlit app settings → Secrets, then reload this page to enable the comparison.")
         return
     if st.button("Run OpenAQ comparison", key="run_openaq_comparison"):
-        with st.spinner("Finding nearby PM₂.₅ monitors and comparing available hourly data…"):
+        with st.spinner("Checking the closest monitor sites and comparing their hourly history…"):
             try:
                 st.session_state["openaq_comparison_result"] = run_openaq_comparison(get_openaq_api_key())
                 st.session_state.pop("openaq_comparison_error", None)
@@ -202,7 +202,7 @@ def _render_openaq_comparison() -> None:
     if result.get("status") != "ok":
         st.info("No usable hourly PM₂.₅ data was returned from nearby OpenAQ monitors.")
         return
-    st.caption(f"Search radius: {result['radius_km']:.0f} km · comparison period: {result['comparison_period']} · OpenAQ's radius search is capped at 25 km.")
+    st.caption(f"Search radius: {result['radius_km']:.0f} km · checked up to {result.get('locations_inspected', 0)} nearby locations · comparison period: {result['comparison_period']} · OpenAQ's radius search is capped at 25 km.")
     rows = []
     for location in result["locations"]:
         rows.append({

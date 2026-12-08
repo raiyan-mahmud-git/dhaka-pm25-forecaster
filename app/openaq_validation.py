@@ -25,6 +25,8 @@ HISTORICAL_FORECAST_API = "https://historical-forecast-api.open-meteo.com/v1/for
 OPENAQ_RADIUS_M = 25_000  # OpenAQ's documented maximum radius.
 OPENAQ_LIMIT = 1000
 COMPARISON_START = "2025-01-01"
+MAX_LOCATIONS_TO_INSPECT = 12
+MAX_MONITOR_SITES_TO_COMPARE = 2
 
 
 def get_openaq_api_key() -> str | None:
@@ -53,6 +55,19 @@ def _json_get(session: requests.Session, path: str, api_key: str, params: dict |
     if not isinstance(payload, dict):
         raise ValueError("OpenAQ returned an unexpected response")
     return payload
+
+
+def _new_session() -> requests.Session:
+    """Create a small retrying session for OpenAQ and Open-Meteo GET requests."""
+    session = requests.Session()
+    retry = Retry(total=3, connect=3, read=3, status=3, backoff_factor=1,
+                  status_forcelist=(429, 500, 502, 503, 504),
+                  allowed_methods=frozenset({"GET"}), respect_retry_after_header=True)
+    adapter = HTTPAdapter(max_retries=retry)
+    session.mount("https://", adapter)
+    session.mount("http://", adapter)
+    session.headers.update({"User-Agent": "DhakaPM25Forecaster/1.0 (optional validation)"})
+    return session
 
 
 def _pm25_sensor(sensor: dict) -> bool:
@@ -254,49 +269,56 @@ def _compare_sensor(series: pd.Series, weather: pd.DataFrame, horizon: int, mode
 
 
 def run_openaq_comparison(api_key: str) -> dict[str, Any]:
-    """Discover PM2.5 sensors within 25 km and compare hourly 2025–26 data.
+    """Compare hourly 2025–26 data from up to two nearby PM2.5 monitor sites.
 
     Raises request errors for the UI to report. The API key is only sent in the
     X-API-Key header and is never added to output or error text.
     """
     today = pd.Timestamp.now(tz="UTC").date()
-    with requests.Session() as session:
-        retry = Retry(total=3, connect=3, read=3, status=3, backoff_factor=1,
-                      status_forcelist=(429, 500, 502, 503, 504),
-                      allowed_methods=frozenset({"GET"}), respect_retry_after_header=True)
-        adapter = HTTPAdapter(max_retries=retry)
-        session.mount("https://", adapter)
-        session.mount("http://", adapter)
-        session.headers.update({"User-Agent": "DhakaPM25Forecaster/1.0 (optional validation)"})
+    with _new_session() as session:
         locations = _find_locations(session, api_key)
-        candidates = []
+        nearby_locations = []
         for location in locations:
             coordinates = location.get("coordinates") or {}
             lat, lon = coordinates.get("latitude"), coordinates.get("longitude")
             if lat is None or lon is None:
                 continue
             distance = _distance_km(float(lat), float(lon))
+            nearby_locations.append((distance, location))
+        nearby_locations.sort(key=lambda item: item[0])
+        nearby_locations = nearby_locations[:MAX_LOCATIONS_TO_INSPECT]
+
+        candidates = []
+        seen_locations = set()
+        for distance, location in nearby_locations:
+            location_id = location.get("id")
+            if location_id in seen_locations:
+                continue
             for sensor in _location_sensors(session, api_key, location):
                 if _pm25_sensor(sensor):
                     candidates.append((distance, location, sensor))
-        candidates.sort(key=lambda item: item[0])
-        # Keep the optional on-demand comparison bounded if a city has many monitors.
-        candidates = candidates[:20]
+                    seen_locations.add(location_id)
+                    break
+            if len(candidates) >= MAX_MONITOR_SITES_TO_COMPARE:
+                break
+
         output: list[dict[str, Any]] = []
-        for distance, location, sensor in candidates:
+        def fetch_candidate(candidate):
+            distance, location, sensor = candidate
             sensor_id = sensor.get("id")
             if sensor_id is None:
-                continue
+                return None
             try:
-                rows = _fetch_sensor_hours(session, api_key, int(sensor_id), f"{today.isoformat()}T23:59:59Z")
+                with _new_session() as sensor_session:
+                    rows = _fetch_sensor_hours(sensor_session, api_key, int(sensor_id), f"{today.isoformat()}T23:59:59Z")
             except requests.RequestException:
-                continue
+                return None
             series = _hourly_series(rows, _sensor_unit(sensor))
             if series.empty:
-                continue
+                return None
             latest = series.index.max()
             start = _sensor_start(sensor) or f"First observed since {COMPARISON_START}"
-            output.append({
+            return {
                 "location": str(location.get("name") or f"OpenAQ location {location.get('id')}"),
                 "location_id": location.get("id"), "sensor_id": int(sensor_id),
                 "distance_km": round(distance, 1), "provider": _provider(location),
@@ -304,10 +326,16 @@ def run_openaq_comparison(api_key: str) -> dict[str, Any]:
                 "units": "µg/m³" if _unit_factor(_sensor_unit(sensor)) else _sensor_unit(sensor),
                 "history_start": start, "latest_measurement": latest.isoformat(),
                 "hourly_rows_2025_2026": int(len(series)), "series": series,
-            })
+            }
+
+        # A two-worker pool keeps the API request rate modest while avoiding serial page downloads.
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            output = [item for item in executor.map(fetch_candidate, candidates) if item is not None]
         if not output:
             return {"locations": [], "status": "no_hourly_pm25", "radius_km": OPENAQ_RADIUS_M / 1000,
-                    "source_note": "No usable hourly PM2.5 history was returned for the nearest PM2.5 sensors."}
+                    "source_note": "No usable hourly PM2.5 history was returned for the nearest inspected PM2.5 sensors."}
         start = min(item["series"].index.min() for item in output).date()
         end = max(item["series"].index.max() for item in output).date()
         # 48h targets need weather at issue time and 24h before it: up to 72h before target.
@@ -318,5 +346,6 @@ def run_openaq_comparison(api_key: str) -> dict[str, Any]:
             del item["series"]
     return {"locations": output, "status": "ok", "radius_km": OPENAQ_RADIUS_M / 1000,
             "comparison_period": f"2025-01-01 through {today.isoformat()}",
-            "candidate_limit": 20,
+            "candidate_limit": MAX_MONITOR_SITES_TO_COMPARE,
+            "locations_inspected": len(nearby_locations),
             "source_note": "OpenAQ monitors are different locations from Darussalam; this is external comparison, not station validation or a model input."}
