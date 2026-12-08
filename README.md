@@ -154,7 +154,7 @@ For full plain-language error analysis, see [reports/findings.md](reports/findin
 
 ## 7. Streamlit Dashboard
 
-The app has four pages: **Forecast**, **History Explorer**, **Model Performance**, and **About / Data**. Live forecasts use separate weather/calendar-only models with a **Likely range (about 80%)**. They do not use today’s measured PM₂.₅. An optional CAMS PM₂.₅ estimate is display-only and may differ from a local reading. The old measured-input models remain available for historical/demo analysis. The Streamlit dashboard implementation was contributed by [@4-22](https://github.com/4-22).
+The app has four pages: **Forecast**, **History Explorer**, **Model Performance**, and **About / Data**. The forecast page uses a centered, responsive layout with paired 24h/48h cards; the sidebar **Dark mode** toggle switches the dashboard colors. Live forecasts use separate weather/calendar-only models with a **Likely range (about 80%)**. They do not use today’s measured PM₂.₅. An optional CAMS PM₂.₅ estimate is display-only and may differ from a local reading. The old measured-input models remain available for historical/demo analysis. The Streamlit dashboard implementation was contributed by [@4-22](https://github.com/4-22).
 
 ![Forecast page preview](docs/screenshots/forecast-demo.png)
 

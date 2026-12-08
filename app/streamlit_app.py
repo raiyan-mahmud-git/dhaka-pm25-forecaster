@@ -12,30 +12,9 @@ def main() -> None:
         layout="wide",
         initial_sidebar_state="expanded",
     )
-    st.markdown(
-        """
-        <style>
-          .stApp { background: #f5f7f8; color: #172b35; }
-          [data-testid="stSidebar"] { background: #102f3b; }
-          [data-testid="stSidebar"] * { color: #f3f8fa; }
-          div[data-testid="stAlert"] { color: #263238 !important; }
-          div[data-testid="stAlert"] * { color: #263238 !important; }
-          .current-card, .forecast-card { background: white; border-radius: 16px; padding: 1.2rem 1.4rem; margin: .6rem 0 1.2rem; box-shadow: 0 4px 18px #102f3b12; }
-          .st-key-forecast_24h, .st-key-forecast_48h { background: white; border: 1px solid #e2e8eb; border-radius: 16px; padding: 1rem 1.25rem; margin: .6rem 0 1.2rem; box-shadow: 0 4px 18px #102f3b12; }
-          .eyebrow { color: #54707b; font-size: .78rem; font-weight: 700; letter-spacing: .08em; }
-          .current-value { color: #152d38; font-size: 2.4rem; font-weight: 750; line-height: 1.15; }
-          .current-value span, .forecast-number small { font-size: 1rem; font-weight: 500; }
-          .category-label { color: #354e59; margin-top: .25rem; font-weight: 650; }
-          .forecast-number { color: #123744; font-size: 2.7rem; font-weight: 750; line-height: 1.2; margin: .2rem 0; }
-          h1, h2, h3 { color: #123744; }
-          div[data-testid="stMetric"] { background: white; border-radius: 12px; padding: .8rem; }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
-
     with st.sidebar:
         st.markdown("## Dhaka Air\n#### Hourly PM₂.₅ outlook")
+        dark_mode = st.toggle("Dark mode", key="dark_mode", help="Switch the dashboard between light and dark colors.")
         page = st.radio(
             "Navigate",
             ["Forecast", "History Explorer", "Model Performance", "About / Data"],
@@ -48,6 +27,72 @@ def main() -> None:
             value=False,
             help="For UI preview only; never represents a live measurement.",
         )
+
+    palette = {
+        "bg": "#101820" if dark_mode else "#F5F7F8",
+        "surface": "#1B2731" if dark_mode else "#FFFFFF",
+        "surface_alt": "#24333F" if dark_mode else "#EEF3F5",
+        "text": "#E8F0F3" if dark_mode else "#172B35",
+        "muted": "#A8BBC3" if dark_mode else "#617780",
+        "border": "#344651" if dark_mode else "#DCE5E8",
+        "accent": "#67D5E6" if dark_mode else "#0E7490",
+        "sidebar": "#0B2029" if dark_mode else "#102F3B",
+        "shadow": "#00000055" if dark_mode else "#102F3B12",
+    }
+    css = """
+    <style>
+      :root {
+        --app-bg: __BG__; --app-surface: __SURFACE__; --app-surface-alt: __SURFACE_ALT__;
+        --app-text: __TEXT__; --app-muted: __MUTED__; --app-border: __BORDER__;
+        --app-accent: __ACCENT__; --app-sidebar: __SIDEBAR__; --app-shadow: __SHADOW__;
+      }
+      .stApp, [data-testid="stAppViewContainer"] { background: var(--app-bg); color: var(--app-text); }
+      [data-testid="stHeader"] { background: transparent; }
+      .block-container {
+        width: 100%; max-width: 1360px; padding: 2rem clamp(1.25rem, 3.2vw, 3rem) 3rem;
+      }
+      [data-testid="stSidebar"] { background: var(--app-sidebar); }
+      [data-testid="stSidebar"] * { color: #F3F8FA; }
+      h1, h2, h3, p, label, [data-testid="stCaptionContainer"] { color: var(--app-text); }
+      [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] * { color: var(--app-muted); }
+      a { color: var(--app-accent); }
+      .st-key-current_estimate {
+        max-width: 780px; margin: 1rem auto 1.5rem; padding: 1rem 1.25rem;
+        background: var(--app-surface); border: 1px solid var(--app-border);
+        border-radius: 16px; box-shadow: 0 5px 20px var(--app-shadow);
+      }
+      .st-key-forecast_24h, .st-key-forecast_48h {
+        height: 100%; min-height: 310px; padding: 1.15rem 1.25rem;
+        background: var(--app-surface); border: 1px solid var(--app-border);
+        border-top: 4px solid var(--app-accent); border-radius: 16px;
+        box-shadow: 0 5px 20px var(--app-shadow);
+      }
+      div[data-testid="stMetric"] {
+        background: var(--app-surface); color: var(--app-text);
+        border: 1px solid var(--app-border); border-radius: 12px; padding: .8rem;
+      }
+      [data-testid="stMetricLabel"], [data-testid="stMetricValue"], [data-testid="stMetricDelta"] { color: var(--app-text); }
+      div[data-testid="stAlert"] { background: var(--app-surface-alt); border: 1px solid var(--app-border); color: var(--app-text) !important; }
+      div[data-testid="stAlert"] * { color: var(--app-text) !important; }
+      [data-testid="stDataFrame"], [data-testid="stTable"] { background: var(--app-surface); }
+      [data-baseweb="input"] > div, [data-baseweb="select"] > div,
+      [data-baseweb="textarea"] > div, input, textarea {
+        background: var(--app-surface); color: var(--app-text); border-color: var(--app-border);
+      }
+      @media (max-width: 760px) {
+        .block-container { padding: 1.25rem 1rem 2rem; }
+        .st-key-current_estimate { max-width: none; }
+        .st-key-forecast_24h, .st-key-forecast_48h { min-height: 0; }
+      }
+    </style>
+    """
+    for token, key in (
+        ("__BG__", "bg"), ("__SURFACE__", "surface"), ("__SURFACE_ALT__", "surface_alt"),
+        ("__TEXT__", "text"), ("__MUTED__", "muted"), ("__BORDER__", "border"),
+        ("__ACCENT__", "accent"), ("__SIDEBAR__", "sidebar"), ("__SHADOW__", "shadow"),
+    ):
+        css = css.replace(token, palette[key])
+    st.markdown(css, unsafe_allow_html=True)
 
     with st.spinner("Checking the latest inputs…"):
         context = get_forecast_context()

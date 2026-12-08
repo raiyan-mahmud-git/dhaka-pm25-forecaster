@@ -249,8 +249,9 @@ def _render_forecast(context: dict) -> None:
 
     if context.get("current_pm25") is not None:
         reading_ts = context.get("latest_timestamp") or ts
-        st.metric("Current CAMS PM₂.₅ modeled estimate, may differ from what you see", f"{context['current_pm25']:.1f} µg/m³")
-        st.caption(f"Modeled estimate, may differ from what you see · valid {reading_ts.strftime('%d %b %Y, %H:%M')} Asia/Dhaka. Not used by the forecast model.")
+        with st.container(key="current_estimate"):
+            st.metric("Current CAMS PM₂.₅ modeled estimate, may differ from what you see", f"{context['current_pm25']:.1f} µg/m³")
+            st.caption(f"Modeled estimate, may differ from what you see · valid {reading_ts.strftime('%d %b %Y, %H:%M')} Asia/Dhaka. Not used by the forecast model.")
     for warning in context.get("source_warnings", []):
         st.info(warning)
 
@@ -271,7 +272,7 @@ def _render_forecast(context: dict) -> None:
     columns = st.columns(2)
     for col, horizon in zip(columns, ("24h", "48h"), strict=True):
         forecast = forecasts[horizon]
-        with col.container():
+        with col.container(key=f"forecast_{horizon}"):
             if context.get("baseline_fallback"):
                 st.subheader("Expected range for tomorrow" if horizon == "24h" else "Expected range for 48 hours ahead")
                 st.metric("Seasonal average", f"{forecast['point']:.1f} µg/m³")
