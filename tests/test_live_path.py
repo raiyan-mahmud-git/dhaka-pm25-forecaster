@@ -25,6 +25,7 @@ def test_live_app_path_matches_training_features_on_winter_and_monsoon_snapshots
         assert pm.index.max() <= now  # optional display values are clipped at issue time
         assert models.feature_columns and not any(name.startswith("pm25_") for name in models.feature_columns)
         result = forecast_at(pm, weather, now, models=models)
+        assert all(v["interval_label"] == "Likely range (about 80%)" for v in result["forecasts"].values())
         actual = result["features"].loc[now, models.feature_columns]
         expected = case["expected_training_features"]
         for feature in models.feature_columns:

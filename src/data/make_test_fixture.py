@@ -46,7 +46,13 @@ def make_test_fixture(output_path: Path = DEFAULT_OUTPUT) -> Path:
         if pm.loc[ts-pd.Timedelta(hours=167):ts,"pm25"].isna().any():
             hour_gap=ts; break
     if hour_gap is None: raise ValueError("No natural hourly gap found")
+    # Preserve three edge cases and add seven winter plus ten monsoon timestamps.
+    # Each source window is serialized in the fixture, so tests need no local data/.
     selected=[(missing_lags,"missing_lags"),(incomplete_window,"incomplete_168h_window"),(hour_gap,"hour_gap")]
+    for day in range(5, 12):
+        selected.append((pd.Timestamp(f"2024-01-{day:02d} 12:00"), "winter"))
+    for day in range(10, 20):
+        selected.append((pd.Timestamp(f"2024-07-{day:02d} 12:00"), "monsoon"))
     models=load_models(); cases=[]
     for ts,kind in selected:
         grid=pd.date_range(end=ts,periods=168,freq="h",name="timestamp")
@@ -67,7 +73,12 @@ def make_test_fixture(output_path: Path = DEFAULT_OUTPUT) -> Path:
              "fixture_attribution":"CAMS-BD Darussalam measurements: Ansari and Rafi, Mendeley Data DOI 10.17632/hwmzyh5w4w.1, CC BY 4.0; derived weather: Open-Meteo ERA5 under applicable terms.",
              "license":"CC BY 4.0 for CAMS-BD data; Open-Meteo terms apply to derived weather data.","cases":cases}
     output_path=Path(output_path); output_path.parent.mkdir(parents=True,exist_ok=True)
-    output_path.write_text(json.dumps(payload,indent=2),encoding="utf-8")
+    payload["cases"].sort(key=lambda case: case["timestamp"])
+    if len(payload["cases"]) != 20:
+        raise AssertionError("Expected exactly 20 parity cases")
+    output_path.write_text(json.dumps(payload,separators=(",",":")),encoding="utf-8")
+    if output_path.stat().st_size >= 1_000_000:
+        raise ValueError("Parity fixture must remain below 1 MB")
     return output_path
 
 if __name__=="__main__": print(make_test_fixture())
