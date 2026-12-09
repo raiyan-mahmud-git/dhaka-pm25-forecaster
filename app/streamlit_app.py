@@ -59,6 +59,23 @@ def main() -> None:
       [data-testid="stMain"] label { color: var(--app-text); }
       [data-testid="stMain"] [data-testid="stCaptionContainer"],
       [data-testid="stMain"] [data-testid="stCaptionContainer"] * { color: var(--app-muted); }
+      [data-testid="stMain"] button[data-testid^="stBaseButton-"],
+      [data-testid="stMain"] button[kind="secondary"],
+      [data-testid="stMain"] button[kind="primary"] {
+        background: var(--app-surface) !important; color: var(--app-text) !important;
+        border: 1px solid var(--app-border) !important; opacity: 1 !important;
+      }
+      [data-testid="stMain"] button[data-testid^="stBaseButton-"] *,
+      [data-testid="stMain"] button[kind="secondary"] *,
+      [data-testid="stMain"] button[kind="primary"] * { color: var(--app-text) !important; }
+      [data-testid="stMain"] button[data-testid^="stBaseButton-"]:hover,
+      [data-testid="stMain"] button[kind="secondary"]:hover,
+      [data-testid="stMain"] button[kind="primary"]:hover {
+        background: var(--app-surface-alt) !important; border-color: var(--app-accent) !important;
+      }
+      [data-testid="stMain"] button[data-testid^="stBaseButton-"]:disabled,
+      [data-testid="stMain"] button[kind="secondary"]:disabled,
+      [data-testid="stMain"] button[kind="primary"]:disabled { opacity: 1 !important; }
       a { color: var(--app-accent); }
       .st-key-current_estimate { margin: .75rem 0 1.25rem; }
       .st-key-forecast_24h, .st-key-forecast_48h {
