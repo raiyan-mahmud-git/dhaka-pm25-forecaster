@@ -43,3 +43,29 @@ def test_openaq_page_handles_refreshed_old_and_missing_reports(monkeypatch, tmp_
 
     report_path.unlink()
     pages._render_openaq_comparison()
+
+
+def test_openaq_page_handles_legacy_rerun_required_spread_marker(monkeypatch, tmp_path):
+    # Compatibility only: a pre-refresh report used this marker; the current snapshot has computed values.
+    import json
+    from contextlib import nullcontext
+
+    class FakeStreamlit:
+        def __getattr__(self, name):
+            if name == "expander":
+                return lambda *args, **kwargs: nullcontext()
+            return lambda *args, **kwargs: None
+
+    monkeypatch.setattr(pages, "st", FakeStreamlit())
+    monkeypatch.setattr(pages, "ROOT_DIR", tmp_path)
+    report_dir = tmp_path / "reports"
+    report_dir.mkdir()
+    (report_dir / "openaq_comparison.json").write_text(json.dumps({
+        "status": "ok", "locations": [], "direct_darussalam_2023_2024_available": False,
+        "spatial_offset_analysis": {"24h": {
+            "monitor_pairs": [], "common_all_monitor_hours": 0,
+            "minimum_shared_hours_for_pair": 100,
+            "pairwise_monitor_mean_spread": {"status": "rerun_required"},
+        }},
+    }), encoding="utf-8")
+    pages._render_openaq_comparison()

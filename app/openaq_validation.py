@@ -678,6 +678,30 @@ def _pooled_and_spatial(locations: list[dict]) -> tuple[dict, dict]:
                 series_by_name[str(location.get("location") or "Unknown monitor")] = series
         if frames:
             combined = pd.concat(frames).sort_index()
+            season_labels = np.array([get_season_name(int(month)) for month in combined.index.month])
+            by_season = {}
+            coverage_by_season = {}
+            for season in ("Winter", "Pre-Monsoon", "Monsoon", "Post-Monsoon"):
+                season_mask = season_labels == season
+                season_frame = combined.loc[season_mask]
+                season_monitors = int(season_frame["monitor"].nunique())
+                coverage_by_season[season] = {
+                    "n_monitor_hours": int(len(season_frame)),
+                    "n_monitors": season_monitors,
+                    "eligible_for_pooled_ci": len(season_frame) >= 300 and season_monitors >= 2,
+                }
+                if len(season_frame) < 300 or season_frame["monitor"].nunique() < 2:
+                    continue
+                by_season[season] = {
+                    "n_monitor_hours": int(len(season_frame)),
+                    "n_monitors": int(season_frame["monitor"].nunique()),
+                    "model": _metric_set(season_frame.actual.to_numpy(), season_frame.model.to_numpy(),
+                                         pd.DatetimeIndex(season_frame.index)),
+                    "seasonal_mean_baseline": _metric_set(
+                        season_frame.actual.to_numpy(), season_frame.baseline.to_numpy(),
+                        pd.DatetimeIndex(season_frame.index)),
+                    "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": _clustered_day_ci(season_frame),
+                }
             pooled[horizon] = {
                 "n_monitor_hours": int(len(combined)),
                 "n_monitors": int(combined["monitor"].nunique()),
@@ -685,6 +709,8 @@ def _pooled_and_spatial(locations: list[dict]) -> tuple[dict, dict]:
                 "model": _metric_set(combined.actual.to_numpy(), combined.model.to_numpy(), pd.DatetimeIndex(combined.index)),
                 "seasonal_mean_baseline": _metric_set(combined.actual.to_numpy(), combined.baseline.to_numpy(), pd.DatetimeIndex(combined.index)),
                 "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": _clustered_day_ci(combined),
+                "by_season": by_season,
+                "coverage_by_season": coverage_by_season,
             }
         comparisons = []
         shared_window_means = []
@@ -720,8 +746,13 @@ def _pooled_and_spatial(locations: list[dict]) -> tuple[dict, dict]:
             name: float(series_by_name[name].reindex(shared_all).mean()) for name in sorted(compared_names)
         } if len(shared_all) >= 100 else {}
         paired_mean_values = list(common_monitor_means.values()) or [row["mean_pm25_ug_m3"] for row in shared_window_means]
+        shared_hour_counts = [int(row["shared_hours"]) for row in comparisons]
         shared_mean_spread = ({
             "basis": "hours shared by every compared monitor" if shared_all else "pair-specific shared-hour windows",
+            "number_of_monitors": len({row["monitor"] for row in shared_window_means}),
+            "qualifying_pair_count": len(comparisons),
+            "minimum_shared_hours": min(shared_hour_counts) if shared_hour_counts else None,
+            "maximum_shared_hours": max(shared_hour_counts) if shared_hour_counts else None,
             "minimum_monitor_mean_ug_m3": float(min(paired_mean_values)),
             "maximum_monitor_mean_ug_m3": float(max(paired_mean_values)),
             "range_ug_m3": float(max(paired_mean_values) - min(paired_mean_values)),

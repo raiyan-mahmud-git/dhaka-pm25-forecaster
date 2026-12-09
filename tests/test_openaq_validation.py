@@ -273,6 +273,21 @@ def test_pooled_bootstrap_keeps_same_day_monitors_in_one_cluster():
     assert low == high == -3.0
 
 
+def test_pooled_snapshot_builder_adds_seasonal_ci_only_with_two_monitors_and_300_hours():
+    index = pd.date_range("2026-01-01", periods=150, freq="h", name="timestamp")
+    locations = []
+    for name, offset in (("A", 0.0), ("B", 2.0)):
+        actual = np.arange(150, dtype=float) + offset
+        paired = pd.DataFrame({"actual": actual, "model": actual,
+                               "baseline": actual + 2.0}, index=index)
+        locations.append({"location": name, "comparison": {"24h": {"_paired_rows": paired}}})
+    pooled, _ = openaq._pooled_and_spatial(locations)
+    winter = pooled["24h"]["by_season"]["Winter"]
+    assert winter["n_monitor_hours"] == 300
+    assert winter["n_monitors"] == 2
+    assert winter["paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae"] == [-2.0, -2.0]
+
+
 def test_spatial_bias_spread_uses_only_hours_shared_by_all_monitors():
     index = pd.date_range("2026-01-01", periods=120, freq="h", name="timestamp")
     locations = []
@@ -298,6 +313,9 @@ def test_spatial_bias_spread_uses_only_hours_shared_by_all_monitors():
     assert horizon["monitor_pairs"][0]["correlation"] == 1.0
     assert horizon["pairwise_monitor_mean_spread"]["range_ug_m3"] == 20.0
     assert horizon["pairwise_monitor_mean_spread"]["minimum_monitor_mean_ug_m3"] == 119.5
+    assert horizon["pairwise_monitor_mean_spread"]["number_of_monitors"] == 2
+    assert horizon["pairwise_monitor_mean_spread"]["qualifying_pair_count"] == 1
+    assert horizon["pairwise_monitor_mean_spread"]["minimum_shared_hours"] == 120
 
 
 def test_seasonal_baseline_deseasonalized_correlation_is_undefined():
@@ -451,6 +469,8 @@ def test_refreshed_openaq_snapshot_has_complete_audit_structure_and_no_key_strin
         assert isinstance(audit["truncated"], bool)
         assert isinstance(audit["incomplete"], bool)
         assert audit["reported_total_found"] is not None or audit.get("found_total_reason") or audit.get("failure_reason")
+        assert audit["incomplete"] is False
+        assert audit["truncated"] is False
         assert "hours_per_month" in location
         if audit["incomplete"]:
             assert audit.get("failure_reason") or audit.get("incomplete_years")
@@ -460,11 +480,40 @@ def test_refreshed_openaq_snapshot_has_complete_audit_structure_and_no_key_strin
     assert all(pair["shared_hours"] >= 100
                for analysis in report["spatial_offset_analysis"].values()
                for pair in analysis["monitor_pairs"])
-    assert all(analysis["pairwise_monitor_mean_spread"]["status"] == "rerun_required"
-               for analysis in report["spatial_offset_analysis"].values())
+    for analysis in report["spatial_offset_analysis"].values():
+        spread = analysis["pairwise_monitor_mean_spread"]
+        assert "status" not in spread
+        assert spread["number_of_monitors"] == 9
+        assert spread["qualifying_pair_count"] == 30
+        assert spread["minimum_shared_hours"] >= 100
+        assert spread["maximum_shared_hours"] >= spread["minimum_shared_hours"]
+        assert spread["range_ug_m3"] > 0
+        assert spread["maximum_monitor_mean_ug_m3"] > spread["minimum_monitor_mean_ug_m3"]
+        assert len(spread["pairwise_monitor_means"]) == 60
+        assert all(row["shared_hours"] >= 100 and np.isfinite(row["mean_pm25_ug_m3"])
+                   for row in spread["pairwise_monitor_means"])
+        assert all(np.isfinite(spread[key]) for key in (
+            "minimum_monitor_mean_ug_m3", "maximum_monitor_mean_ug_m3", "range_ug_m3"))
+        assert spread["monitor_means_on_common_hours_ug_m3"] == {}
     assert all("paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae" in result
                for result in report["pooled_results"].values())
+    for pooled in report["pooled_results"].values():
+        assert set(pooled["coverage_by_season"]) == {"Winter", "Pre-Monsoon", "Monsoon", "Post-Monsoon"}
+        assert all(season["eligible_for_pooled_ci"] for season in pooled["coverage_by_season"].values())
     assert all("monitor_pairs" in result for result in report["spatial_offset_analysis"].values())
+    assert sum(len(location["pagination"]["pages"]) for location in report["locations"]) == 60
+
+    def has_raw_reading_rows(value):
+        if isinstance(value, dict):
+            keys = set(value)
+            if {"period", "value"} <= keys or {"timestamp", "pm25"} <= keys:
+                return True
+            return any(has_raw_reading_rows(item) for item in value.values())
+        if isinstance(value, list):
+            return any(has_raw_reading_rows(item) for item in value)
+        return False
+
+    assert not has_raw_reading_rows(report)
 
     def all_strings(value):
         if isinstance(value, dict):
