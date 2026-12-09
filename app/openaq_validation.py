@@ -9,8 +9,10 @@ import os
 import hashlib
 import json
 import random
+import re
 import threading
 import time
+import traceback
 from datetime import date
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -40,6 +42,41 @@ OPENAQ_RETRY_JITTER_SECONDS = 0.5
 COMPARISON_START = "2023-01-01"
 MAX_LOCATIONS_TO_INSPECT = 12
 MIN_HOURLY_VALUES_TO_COMPARE = 500
+
+
+def exception_status(exc: BaseException, *, stage: str, api_key: str | None = None) -> dict[str, Any]:
+    """Return safe diagnostics: exception text redacted and traceback frames only."""
+    message = str(exc)[:500]
+    if api_key:
+        message = message.replace(api_key, "[redacted]")
+    message = re.sub(r"(?i)(x-api-key|authorization)\s*[:=]\s*[^,;\s]+", r"\1=[redacted]", message)
+    message = re.sub(r"\b[A-Fa-f0-9]{32,}\b", "[redacted]", message)
+    frames = traceback.extract_tb(exc.__traceback__)[-5:]
+    return {
+        "stage": stage,
+        "error_type": type(exc).__name__,
+        "message": message,
+        "traceback_frames": [
+            {"file": Path(frame.filename).name, "line": int(frame.lineno), "function": frame.name}
+            for frame in frames
+        ],
+    }
+
+
+def _public_locations(locations: list[dict]) -> list[dict]:
+    """Drop in-memory series/dataframes from partial or complete report output."""
+    public = []
+    for item in locations:
+        row = {key: value for key, value in item.items() if not key.startswith("_") and key not in {"series"}}
+        comparisons = row.get("comparison")
+        if not isinstance(comparisons, dict):
+            comparisons = {}
+            row["comparison"] = comparisons
+        for comparison in comparisons.values():
+            if isinstance(comparison, dict):
+                comparison.pop("_paired_rows", None)
+        public.append(row)
+    return public
 
 
 def get_openaq_api_key() -> str | None:
@@ -219,18 +256,28 @@ def _new_session() -> requests.Session:
 
 
 def _pm25_sensor(sensor: dict) -> bool:
+    if not isinstance(sensor, dict):
+        return False
     parameter = sensor.get("parameter") or {}
+    if not isinstance(parameter, dict):
+        parameter = {}
     label = " ".join(str(parameter.get(k, "")) for k in ("name", "displayName", "description"))
     label = "".join(char for char in label.lower() if char.isalnum())
     return "pm25" in label or "particulatematter25" in label
 
 
 def _sensor_unit(sensor: dict) -> str:
+    if not isinstance(sensor, dict):
+        return "unknown"
     parameter = sensor.get("parameter") or {}
+    if not isinstance(parameter, dict):
+        parameter = {}
     return str(parameter.get("units") or sensor.get("units") or "unknown")
 
 
 def _sensor_start(sensor: dict) -> str | None:
+    if not isinstance(sensor, dict):
+        return None
     value = sensor.get("datetimeFirst") or sensor.get("datetime_first")
     if isinstance(value, dict):
         value = value.get("local") or value.get("utc")
@@ -238,6 +285,8 @@ def _sensor_start(sensor: dict) -> str | None:
 
 
 def _sensor_datetime(sensor: dict, field: str) -> str | None:
+    if not isinstance(sensor, dict):
+        return None
     value = sensor.get(field) or sensor.get(field[0].lower() + field[1:])
     if isinstance(value, dict):
         return value.get("local") or value.get("utc")
@@ -248,6 +297,8 @@ def _sensor_detail(session: requests.Session, api_key: str, sensor_id: int,
                    *, location: str = "OpenAQ sensor") -> dict:
     payload = _json_get(session, f"sensors/{sensor_id}", api_key,
                         location=location, window="sensor metadata")
+    if not isinstance(payload, dict):
+        return {}
     results = payload.get("results") or []
     if isinstance(results, list) and results and isinstance(results[0], dict):
         return results[0]
@@ -257,6 +308,8 @@ def _sensor_detail(session: requests.Session, api_key: str, sensor_id: int,
 
 
 def _provider(location: dict) -> str:
+    if not isinstance(location, dict):
+        return "Unknown"
     provider = location.get("provider") or location.get("owner") or "Unknown"
     if isinstance(provider, dict):
         return str(provider.get("name") or provider.get("id") or "Unknown")
@@ -264,6 +317,8 @@ def _provider(location: dict) -> str:
 
 
 def _license_names(location: dict) -> str:
+    if not isinstance(location, dict):
+        return "Not supplied by OpenAQ; check provider terms"
     licenses = location.get("licenses") or []
     if isinstance(licenses, dict):
         licenses = [licenses]
@@ -281,6 +336,8 @@ def _license_names(location: dict) -> str:
 
 
 def _attribution_names(location: dict) -> str:
+    if not isinstance(location, dict):
+        return "OpenAQ (source attribution not supplied)"
     entries = location.get("attributions") or []
     if isinstance(entries, dict):
         entries = [entries]
@@ -306,13 +363,18 @@ def _distance_km(lat: float, lon: float) -> float:
 
 
 def _location_sensors(session: requests.Session, api_key: str, location: dict) -> list[dict]:
+    if not isinstance(location, dict):
+        return []
     sensors = location.get("sensors")
     if isinstance(sensors, list) and sensors:
         return sensors
     payload = _json_get(session, f"locations/{location['id']}/sensors", api_key, {"limit": 100},
                         location=str(location.get("name") or location.get("id")),
                         window="sensor discovery")
-    return payload.get("results", [])
+    if not isinstance(payload, dict):
+        return []
+    results = payload.get("results", [])
+    return results if isinstance(results, list) else []
 
 
 def _find_locations(session: requests.Session, api_key: str) -> list[dict]:
@@ -331,7 +393,9 @@ def _find_locations(session: requests.Session, api_key: str) -> list[dict]:
         except (requests.RequestException, ValueError):
             # Continue with any locations already found; one failed discovery page is local failure.
             break
-        rows = payload.get("results", [])
+        rows = payload.get("results", []) if isinstance(payload, dict) else []
+        if not isinstance(rows, list):
+            rows = []
         found.extend(row for row in rows if isinstance(row, dict))
         if not rows or len(rows) < 100:
             break
@@ -354,7 +418,11 @@ def _hourly_series(records: list[dict], unit: str) -> pd.Series:
         return pd.Series(dtype=float, index=pd.DatetimeIndex([], name="timestamp"))
     values: dict[pd.Timestamp, float] = {}
     for record in records:
+        if not isinstance(record, dict):
+            continue
         period = record.get("period") or {}
+        if not isinstance(period, dict):
+            period = {}
         stamp = period.get("datetimeTo") or period.get("datetime_to") or record.get("datetime") or {}
         if isinstance(stamp, dict):
             stamp = stamp.get("local") or stamp.get("utc")
@@ -366,7 +434,8 @@ def _hourly_series(records: list[dict], unit: str) -> pd.Series:
         value = pd.to_numeric(record.get("value"), errors="coerce")
         if pd.notna(value) and np.isfinite(float(value)) and float(value) >= 0:
             values[ts.floor("h")] = float(value) * factor
-    return pd.Series(values, dtype=float, name="pm25").sort_index().rename_axis("timestamp")
+    index = pd.DatetimeIndex(values.keys(), name="timestamp")
+    return pd.Series(list(values.values()), index=index, dtype=float, name="pm25").sort_index()
 
 
 def _fetch_sensor_hours(session: requests.Session, api_key: str, sensor_id: int, date_to: str,
@@ -416,10 +485,15 @@ def _fetch_sensor_hours(session: requests.Session, api_key: str, sensor_id: int,
                 page_audits.append({"year": year, "window": window_label, "window_kind": kind,
                                     "page": page, "requested_limit": requested_limit,
                                     "response_limit": None, "returned": 0, "total_found": None,
-                                    "error_type": error_type})
+                                    "error_type": error_type,
+                                    "error": exception_status(exc, stage="location_fetch", api_key=api_key)})
                 break
-            batch = [item for item in payload.get("results", []) if isinstance(item, dict)]
+            if not isinstance(payload, dict):
+                payload = {}
+            batch = [item for item in payload.get("results", []) if isinstance(item, dict)] if isinstance(payload.get("results", []), list) else []
             meta = payload.get("meta") or {}
+            if not isinstance(meta, dict):
+                meta = {}
             raw_total = meta.get("found")
             try:
                 found = int(raw_total) if raw_total is not None else None
@@ -495,7 +569,11 @@ def _fetch_sensor_hours(session: requests.Session, api_key: str, sensor_id: int,
     # Don't silently discard rows if an upstream overlap occurs at year edges.
     unique = {}
     for row in rows:
+        if not isinstance(row, dict):
+            continue
         period = row.get("period") or {}
+        if not isinstance(period, dict):
+            period = {}
         stamp = period.get("datetimeTo") or period.get("datetime_to") or row.get("datetime") or {}
         if isinstance(stamp, dict):
             stamp = stamp.get("utc") or stamp.get("local")
@@ -586,15 +664,18 @@ def _pooled_and_spatial(locations: list[dict]) -> tuple[dict, dict]:
     for horizon in ("24h", "48h"):
         frames, series_by_name = [], {}
         for location in locations:
-            comparison = location.get("comparison", {}).get(horizon)
-            paired = comparison.get("_paired_rows") if comparison else None
+            if not isinstance(location, dict):
+                continue
+            comparisons = location.get("comparison")
+            comparison = comparisons.get(horizon) if isinstance(comparisons, dict) else None
+            paired = comparison.get("_paired_rows") if isinstance(comparison, dict) else None
             series = location.get("_series")
-            if paired is not None and len(paired):
+            if isinstance(paired, pd.DataFrame) and len(paired):
                 part = paired.copy()
-                part["monitor"] = location["location"]
+                part["monitor"] = str(location.get("location") or "Unknown monitor")
                 frames.append(part)
-            if series is not None and not series.empty:
-                series_by_name[location["location"]] = series
+            if isinstance(series, pd.Series) and not series.empty:
+                series_by_name[str(location.get("location") or "Unknown monitor")] = series
         if frames:
             combined = pd.concat(frames).sort_index()
             pooled[horizon] = {
@@ -725,6 +806,70 @@ def _compare_sensor(series: pd.Series, weather: pd.DataFrame, horizon: int, mode
     return result
 
 
+def _assemble_report(output: list[dict], session: requests.Session, today: date,
+                     seasonal_means: dict[str, float], darussalam: pd.Series | None,
+                     locations_inspected: int, location_errors: list[dict]) -> dict[str, Any]:
+    if not output:
+        return {"locations": [], "status": "failed" if location_errors else "no_locations",
+                "status_block": {"location_errors": location_errors},
+                "radius_km": OPENAQ_RADIUS_M / 1000,
+                "source_note": "No nearby locations were returned by OpenAQ."}
+    active = [item for item in output if isinstance(item.get("series"), pd.Series) and not item["series"].empty]
+    if not active:
+        status = "partial" if location_errors or any((item.get("pagination") or {}).get("incomplete") for item in output) else "ok"
+        return {"locations": _public_locations(output), "status": status,
+                "status_block": {"location_errors": location_errors},
+                "radius_km": OPENAQ_RADIUS_M / 1000,
+                "source_note": "The inspected locations returned no usable hourly PM2.5 history."}
+    start = min(item["series"].index.min() for item in active).date()
+    end = max(item["series"].index.max() for item in active).date()
+    weather = _fetch_historical_forecast_weather(session, start - pd.Timedelta(days=3), end)
+    models = load_live_models()
+    for item in output:
+        series = item.get("series")
+        if not isinstance(series, pd.Series):
+            series = pd.Series(dtype=float)
+            item["series"] = series
+        item["eligible_for_model_comparison"] = len(series) >= MIN_HOURLY_VALUES_TO_COMPARE
+        item["comparison"] = {}
+        item["_series"] = series
+        if not series.empty and item["eligible_for_model_comparison"]:
+            item["comparison"] = {
+                f"{h}h": _compare_sensor(series, weather, h, models, seasonal_means, darussalam=darussalam)
+                for h in (24, 48)
+            }
+    pooled, spatial = _pooled_and_spatial(output)
+    public = _public_locations(output)
+    first_data_dates = [item["first_returned_hour"] for item in output if item.get("first_returned_hour")]
+    last_data_dates = [item["latest_measurement"] for item in output if item.get("latest_measurement")]
+    partial = bool(location_errors) or any((item.get("pagination") or {}).get("incomplete") for item in output)
+    return {
+        "locations": public, "status": "partial" if partial else "ok",
+        "status_block": {"location_errors": location_errors},
+        "radius_km": OPENAQ_RADIUS_M / 1000,
+        "comparison_period": f"{COMPARISON_START} through {today.isoformat()}",
+        "candidate_limit": MAX_LOCATIONS_TO_INSPECT,
+        "minimum_comparison_hours": MIN_HOURLY_VALUES_TO_COMPARE,
+        "locations_inspected": locations_inspected,
+        "weather_source": HISTORICAL_FORECAST_API,
+        "coverage_audit": {
+            "window_start": COMPARISON_START, "window_end": today.isoformat(),
+            "pagination_limit": OPENAQ_LIMIT,
+            "query_strategy": "Split into calendar-year requests, page until OpenAQ meta.found is exhausted; if found is absent, continue until an empty/short page.",
+            "first_returned_measurement": min(first_data_dates) if first_data_dates else None,
+            "last_returned_measurement": max(last_data_dates) if last_data_dates else None,
+            "any_monitor_truncated": any((loc.get("pagination") or {}).get("truncated", False) for loc in output),
+            "any_monitor_incomplete": any((loc.get("pagination") or {}).get("incomplete", False) for loc in output),
+        },
+        "pooled_results": pooled, "spatial_offset_analysis": spatial,
+        "direct_darussalam_2023_2024_available": any(
+            bool((loc.get("comparison") or {}).get(h, {}).get("darussalam_overlap_2023_2024"))
+            for loc in output for h in ("24h", "48h")
+        ),
+        "source_note": "OpenAQ monitors are different locations from Darussalam; comparisons use retrospective Historical Forecast weather, not as-issued forecast runs. These are external comparisons, not Darussalam validation or model inputs. Dates and per-year pages are audited from OpenAQ sensor metadata and response meta.found.",
+    }
+
+
 def run_openaq_comparison(api_key: str) -> dict[str, Any]:
     """Precompute histories for the 12 nearest locations containing PM2.5 sensors.
 
@@ -750,6 +895,8 @@ def run_openaq_comparison(api_key: str) -> dict[str, Any]:
         nearby_locations = []
         for location in locations:
             coordinates = location.get("coordinates") or {}
+            if not isinstance(coordinates, dict):
+                coordinates = {}
             lat, lon = coordinates.get("latitude"), coordinates.get("longitude")
             if lat is None or lon is None:
                 continue
@@ -763,7 +910,8 @@ def run_openaq_comparison(api_key: str) -> dict[str, Any]:
             try:
                 sensors = _location_sensors(session, api_key, location)
             except (requests.RequestException, ValueError) as exc:
-                candidates.append((distance, location, {"_request_error": type(exc).__name__}))
+                candidates.append((distance, location, {"_request_error": type(exc).__name__,
+                                                        "_error": exception_status(exc, stage="location_fetch", api_key=api_key)}))
                 continue
             pm_sensors = [sensor for sensor in sensors if _pm25_sensor(sensor)]
             if pm_sensors:
@@ -772,6 +920,7 @@ def run_openaq_comparison(api_key: str) -> dict[str, Any]:
                 candidates.append((distance, location, None))
 
         output: list[dict[str, Any]] = []
+        location_errors: list[dict[str, Any]] = []
         def fetch_candidate(candidate_with_index):
             candidate_index, candidate = candidate_with_index
             distance, location, sensor = candidate
@@ -785,6 +934,8 @@ def run_openaq_comparison(api_key: str) -> dict[str, Any]:
             sensor_detail = {}
             if fetch_error:
                 pagination.update({"incomplete": True, "failure_reason": f"sensor discovery request failed: {fetch_error}"})
+                if isinstance(sensor, dict) and sensor.get("_error"):
+                    pagination["failure"] = sensor["_error"]
             if sensor and sensor.get("id") is not None:
                 try:
                     with _new_session() as sensor_session:
@@ -805,6 +956,7 @@ def run_openaq_comparison(api_key: str) -> dict[str, Any]:
                     fetch_error = type(exc).__name__
                     pagination["incomplete"] = True
                     pagination["failure_reason"] = fetch_error
+                    pagination["failure"] = exception_status(exc, stage="location_fetch", api_key=api_key)
             elif not sensor:
                 pagination["failure_reason"] = "No PM2.5 sensor identified"
                 pagination["found_total_reason"] = "No PM2.5 sensor was identified, so no hourly endpoint was queried"
@@ -885,61 +1037,52 @@ def run_openaq_comparison(api_key: str) -> dict[str, Any]:
                 "series": series,
             }
 
-        # A two-worker pool keeps the API request rate modest while avoiding serial page downloads.
-        from concurrent.futures import ThreadPoolExecutor
+        # Keep at most two workers; _OPENAQ_PACER serializes their request starts.
+        from concurrent.futures import ThreadPoolExecutor, as_completed
 
         with ThreadPoolExecutor(max_workers=2) as executor:
-            indexed_candidates = enumerate(candidates, start=1)
-            output = [item for item in executor.map(fetch_candidate, indexed_candidates) if item is not None]
-        if not output:
-            return {"locations": [], "status": "no_locations", "radius_km": OPENAQ_RADIUS_M / 1000,
-                    "source_note": "No nearby locations were returned by OpenAQ."}
-        active = [item for item in output if not item["series"].empty]
-        if not active:
-            return {"locations": [{k: v for k, v in item.items() if k != "series"} for item in output],
-                    "status": "no_hourly_pm25", "radius_km": OPENAQ_RADIUS_M / 1000,
-                    "source_note": "The 12 nearest locations were inspected; no usable PM2.5 hourly history was returned."}
-        start = min(item["series"].index.min() for item in active).date()
-        end = max(item["series"].index.max() for item in active).date()
-        # 48h targets need weather at issue time and 24h before it: up to 72h before target.
-        weather = _fetch_historical_forecast_weather(session, start - pd.Timedelta(days=3), end)
-        models = load_live_models()
-        for item in output:
-            series = item["series"]
-            item["eligible_for_model_comparison"] = len(series) >= MIN_HOURLY_VALUES_TO_COMPARE
-            item["comparison"] = {}
-            item["_series"] = series
-            if not series.empty and item["eligible_for_model_comparison"]:
-                item["comparison"] = {f"{h}h": _compare_sensor(series, weather, h, models, seasonal_means, darussalam=darussalam) for h in (24, 48)}
-    pooled, spatial = _pooled_and_spatial(output)
-    for item in output:
-        item.pop("series", None)
-        item.pop("_series", None)
-        for comparison in item.get("comparison", {}).values():
-            if comparison:
-                comparison.pop("_paired_rows", None)
-    first_data_dates = [item["first_returned_hour"] for item in output if item.get("first_returned_hour")]
-    last_data_dates = [item["latest_measurement"] for item in output if item.get("latest_measurement")]
-    return {"locations": output, "status": "ok", "radius_km": OPENAQ_RADIUS_M / 1000,
-            "comparison_period": f"{COMPARISON_START} through {today.isoformat()}",
-            "candidate_limit": MAX_LOCATIONS_TO_INSPECT,
-            "minimum_comparison_hours": MIN_HOURLY_VALUES_TO_COMPARE,
-            "locations_inspected": len(nearby_locations),
-            "weather_source": HISTORICAL_FORECAST_API,
-            "coverage_audit": {
-                "window_start": COMPARISON_START,
-                "window_end": today.isoformat(),
-                "pagination_limit": OPENAQ_LIMIT,
-                "query_strategy": "Split into calendar-year requests, page until OpenAQ meta.found is exhausted; if found is absent, continue until an empty/short page.",
-                "first_returned_measurement": min(first_data_dates) if first_data_dates else None,
-                "last_returned_measurement": max(last_data_dates) if last_data_dates else None,
-                "any_monitor_truncated": any(loc.get("pagination", {}).get("truncated", False) for loc in output),
-                "any_monitor_incomplete": any(loc.get("pagination", {}).get("incomplete", False) for loc in output),
-            },
-            "pooled_results": pooled,
-            "spatial_offset_analysis": spatial,
-            "direct_darussalam_2023_2024_available": any(
-                bool(loc.get("comparison", {}).get(h, {}).get("darussalam_overlap_2023_2024"))
-                for loc in output for h in ("24h", "48h")
-            ),
-            "source_note": "OpenAQ monitors are different locations from Darussalam; comparisons use retrospective Historical Forecast weather, not as-issued forecast runs. These are external comparisons, not Darussalam validation or model inputs. Dates and per-year pages are audited from OpenAQ sensor metadata and response meta.found."}
+            submitted = {
+                executor.submit(fetch_candidate, (index, candidate)): (index, candidate)
+                for index, candidate in enumerate(candidates, start=1)
+            }
+            for future in as_completed(submitted):
+                index, (distance, location, sensor) = submitted[future]
+                try:
+                    item = future.result()
+                    if item is not None:
+                        output.append(item)
+                except Exception as exc:
+                    diag = exception_status(exc, stage="location_fetch", api_key=api_key)
+                    location_errors.append({"location": str(location.get("name") or location.get("id") or f"candidate {index}"), **diag})
+                    output.append({
+                        "location": str(location.get("name") or f"OpenAQ location {location.get('id')}"),
+                        "location_id": location.get("id"), "sensor_id": sensor.get("id") if isinstance(sensor, dict) else None,
+                        "distance_km": round(distance, 1), "provider": _provider(location),
+                        "license": _license_names(location), "source_attribution": _attribution_names(location),
+                        "sensor_type": "Not stated by OpenAQ", "reference_or_low_cost": "Not stated by OpenAQ",
+                        "units": _sensor_unit(sensor), "sensor_history_start": "Not supplied by OpenAQ",
+                        "sensor_history_length_days": None, "sensor_history_latest": None,
+                        "sensor_history_first": None, "sensor_history_first_reason": "Location fetch failed",
+                        "sensor_history_latest_reason": "Location fetch failed", "first_returned_hour": None,
+                        "latest_measurement": None, "hourly_values_in_query": 0, "hours_per_month": {},
+                        "pagination": {"incomplete": True, "truncated": False, "pages": [], "pages_requested": 0,
+                                       "reported_total_found_by_year": {}, "failure": diag},
+                        "pagination_incomplete": True, "query_window": f"{COMPARISON_START} through {today.isoformat()}",
+                        "fetch_error": type(exc).__name__, "series": pd.Series(dtype=float),
+                    })
+        try:
+            return _assemble_report(output, session, today, seasonal_means, darussalam,
+                                    len(nearby_locations), location_errors)
+        except Exception as exc:
+            # Keep all completed location work even if weather/model/pooled assembly fails.
+            diagnostic = exception_status(exc, stage="report_assembly", api_key=api_key)
+            locations_with_data = sum(int(item.get("hourly_values_in_query", 0) or 0) > 0 for item in output)
+            return {
+                "status": "partial" if locations_with_data else "failed",
+                "locations": _public_locations(output),
+                "locations_inspected": len(nearby_locations),
+                "status_block": {"report_assembly_error": diagnostic, "location_errors": location_errors},
+                "assembly_error": diagnostic["error_type"],
+                "radius_km": OPENAQ_RADIUS_M / 1000,
+                "source_note": "Some location data was retained, but report assembly did not finish." if locations_with_data else "Report assembly failed before any location data was available.",
+            }

@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from app.openaq_validation import get_openaq_api_key, run_openaq_comparison
+from app.openaq_validation import exception_status, get_openaq_api_key, run_openaq_comparison
 from src.config import REPORTS_DIR
 
 
@@ -54,14 +54,14 @@ def main() -> int:
             result["generated_at_utc"] = __import__("pandas").Timestamp.now(tz="UTC").isoformat()
             result["status"] = result.get("status", "ok")
             result["source"] = "OpenAQ API v3"
-            code = 0
+            code = 0 if result["status"] in {"ok", "no_hourly_pm25", "no_locations"} else 1
         except Exception as exc:
-            # Request exceptions may contain request metadata; keep only class.
+            # No request text, headers, or local variables are written to the report.
             result = {
-                "status": "fetch_error",
+                "status": "failed",
                 "generated_at_utc": __import__("pandas").Timestamp.now(tz="UTC").isoformat(),
                 "source": "OpenAQ API v3",
-                "error_type": type(exc).__name__,
+                "status_block": {"report_assembly_error": exception_status(exc, stage="report_assembly", api_key=key)},
                 "locations": [],
             }
             code = 1

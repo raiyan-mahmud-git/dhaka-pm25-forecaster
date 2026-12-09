@@ -60,6 +60,108 @@ def test_sensor_hour_values_convert_units_and_monthly_date_window():
     assert series.index[0].month == 1 and series.index[-1].month == 2
 
 
+def test_hourly_parser_ignores_zero_readings_and_malformed_or_missing_periods():
+    # The AttributeError-prone access was period.get(...) when period was None/string.
+    records = [None, {"period": None, "value": 10}, {"period": "bad", "value": 12},
+               {"period": {"datetimeTo": "2026-01-01T01:00:00Z"}, "value": 8}]
+    parsed = openaq._hourly_series(records, "µg/m³")
+    assert len(parsed) == 1
+    assert parsed.iloc[0] == 8
+    assert openaq._hourly_series([], "µg/m³").empty
+
+
+def test_sensor_without_datetime_bounds_is_safe_and_reports_missing_metadata_reasons():
+    assert openaq._sensor_datetime(None, "datetimeFirst") is None
+    assert openaq._sensor_datetime({"id": 1}, "datetimeLast") is None
+
+
+def test_one_season_only_monitor_can_be_compared_and_pooled():
+    index = pd.date_range("2026-01-01", periods=120, freq="h", name="timestamp")
+    series = pd.Series(np.linspace(20, 40, len(index)), index=index)
+    weather = pd.DataFrame({"era5_temp": 20.0, "era5_rh": 70.0, "era5_ws": 2.0,
+                            "era5_wd": 180.0, "era5_precip": 0.0, "era5_pressure": 1000.0}, index=index)
+    seasonal = {f"{month}-{hour}": 30.0 for month in range(1, 13) for hour in range(24)}
+    comparison = openaq._compare_sensor(series, weather, 24, _Models(), seasonal)
+    assert comparison is not None
+    assert comparison["n"] > 0
+    assert set(comparison["by_season"]) == {"Winter"}
+    location = {"location": "Winter only", "_series": series,
+                "comparison": {"24h": {"_paired_rows": comparison["_paired_rows"]}}}
+    pooled, _ = openaq._pooled_and_spatial([location])
+    assert pooled["24h"]["n_monitors"] == 1
+
+
+def test_fetch_sensor_hours_accepts_empty_year_windows(monkeypatch):
+    calls = []
+
+    def fake_get(_session, _path, _key, params, **_kwargs):
+        calls.append(params["datetime_from"][:4])
+        return {"results": [], "meta": {"found": 0}}
+
+    monkeypatch.setattr(openaq, "_json_get", fake_get)
+    rows, audit = openaq._fetch_sensor_hours(None, "mock-only", 72, "2024-12-31T23:59:59Z")
+    assert rows == []
+    assert calls == ["2023", "2024"]
+    assert audit["unique_timestamp_rows"] == 0
+    assert audit["incomplete"] is False
+
+
+def test_mocked_run_keeps_successes_when_report_assembly_raises(monkeypatch):
+    class Session:
+        def __enter__(self): return self
+        def __exit__(self, *_args): return False
+
+    locations = [
+        {"id": 1, "name": "zero readings", "coordinates": {"latitude": 23.7, "longitude": 90.4}},
+        {"id": 2, "name": "one season, missing sensor dates", "coordinates": {"latitude": 23.7, "longitude": 90.4}},
+        {"id": 3, "name": "empty windows", "coordinates": {"latitude": 23.7, "longitude": 90.4}},
+        {"id": 4, "name": "also no readings", "coordinates": {"latitude": 23.7, "longitude": 90.4}},
+    ]
+    winter_index = pd.date_range("2026-01-01", periods=600, freq="h", name="timestamp")
+    weather_index = pd.date_range("2025-12-29", "2026-01-31", freq="h", name="timestamp")
+    weather_frame = pd.DataFrame({"era5_temp": 20.0, "era5_rh": 70.0, "era5_ws": 2.0,
+                                  "era5_wd": 180.0, "era5_precip": 0.0, "era5_pressure": 1000.0},
+                                 index=weather_index)
+
+    monkeypatch.setattr(openaq, "_new_session", Session)
+    monkeypatch.setattr(openaq, "_find_locations", lambda *_: locations)
+    monkeypatch.setattr(openaq, "_location_sensors", lambda _s, _k, loc: [{
+        "id": loc["id"] * 10, "parameter": {"name": "pm25", "units": "µg/m³"}
+    }])
+    monkeypatch.setattr(openaq, "_sensor_detail", lambda *_args, **_kwargs: {})
+
+    def fake_fetch(_session, _key, sensor_id, *_args, **_kwargs):
+        if sensor_id == 20:
+            rows = [{"period": {"datetimeTo": ts.isoformat()}, "value": 30.0} for ts in winter_index]
+        elif sensor_id == 30:
+            raise AttributeError("mock malformed location payload")
+        else:
+            rows = []
+        return rows, {"incomplete": False, "truncated": False, "pages": [], "pages_requested": 0,
+                      "reported_total_found_by_year": {"2026": {"total_found": len(rows), "incomplete": False}}}
+
+    monkeypatch.setattr(openaq, "_fetch_sensor_hours", fake_fetch)
+    monkeypatch.setattr(openaq, "_fetch_historical_forecast_weather", lambda *_: weather_frame)
+    monkeypatch.setattr(openaq, "load_live_models", lambda: _Models())
+    monkeypatch.setattr(openaq.pd, "read_parquet", lambda *_args, **_kwargs: pd.DataFrame({"pm25": []}))
+    monkeypatch.setattr(openaq, "_pooled_and_spatial", lambda *_: (_ for _ in ()).throw(AttributeError("mock assembly fault")))
+    report = openaq.run_openaq_comparison("dummy-test-value")
+
+    assert report["status"] == "partial"
+    assert len(report["locations"]) == 4
+    assert any(location["hourly_values_in_query"] == 600 for location in report["locations"]), __import__("json").dumps(report, default=str)
+    successful = next(location for location in report["locations"] if location["sensor_id"] == 20)
+    assert successful["sensor_history_first_reason"] == "OpenAQ sensor detail did not include datetimeFirst"
+    assert successful["sensor_history_latest_reason"] == "OpenAQ sensor detail did not include datetimeLast"
+    assert report["status_block"]["report_assembly_error"]["error_type"] == "AttributeError", report["status_block"]
+    assert any(row["error_type"] == "AttributeError" and row["stage"] == "location_fetch"
+               for row in report["status_block"]["location_errors"])
+    frames = report["status_block"]["report_assembly_error"]["traceback_frames"]
+    assert frames and {"file", "line", "function"} <= set(frames[-1])
+    assert "locals" not in str(report["status_block"])
+    assert "dummy-test-value" not in str(report)
+
+
 def test_sensor_metadata_reads_nested_open_aq_datetimes():
     sensor = {
         "datetimeFirst": {"utc": "2023-02-03T01:00:00Z", "local": "2023-02-03T07:00:00+06:00"},
