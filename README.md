@@ -31,7 +31,7 @@ The project code is licensed under the [MIT License](LICENSE). Raw source data i
 
 ## 2. Setup & Reproducing Each Phase
 
-- **Python version:** `3.15.0` (pinned in `.python-version`).
+- **Python version:** `3.14.0` (pinned in `.python-version` and selected for the Streamlit Community Cloud app).
 - **Development and test dependencies:** `pip install -r requirements-dev.txt` (includes `requirements.txt` and `pytest`). Run the suite with `python -m pytest`.
 
 ```bash
@@ -222,7 +222,7 @@ The AirNow Embassy feed has stopped. The owner disabled `.github/workflows/updat
 
 1. Push the `streamlit-app` branch to the owner's fork and choose **Create app** in Streamlit Community Cloud.
 2. Select repository `raiyan-mahmud-git/dhaka-pm25-forecaster`, branch `streamlit-app`, and entry point `app/streamlit_app.py`.
-3. In Advanced settings, choose Python `3.15` to match `.python-version`. Streamlit Community Cloud's current docs list released Python versions that still receive security updates as supported; Cloud defaults to Python 3.12.
+3. In Advanced settings, choose Python `3.14` for this app; it matches `.python-version` and the version selected for deployment.
 4. Leave `LIVE_PM25_CSV_URL` unset. The live model uses Open-Meteo weather forecast variables and needs no API key for non-commercial use. Optional current CAMS PM display also needs no token. Confirm the deployment complies with Open-Meteo's terms and displays attribution.
 5. Do not re-enable the retired AirNow workflow; it does not update the app's live input.
 
