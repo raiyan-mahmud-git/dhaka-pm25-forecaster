@@ -2,6 +2,8 @@
 
 Updated 2026-12-08. Deployed live features are weather and calendar only. Optional CAMS PM2.5 is display-only. The app provides an expected range, not a health verdict.
 
+> **Follow-up correction (2026-12-09):** The training weather cache described below as ERA5 was fetched from Open-Meteo Archive API without `models=era5`; its data are default Best Match. The prior zero-difference comparison to Historical Forecast was therefore a comparison of duplicate Best Match caches, not an independent operational-weather validation. The current source provenance, Previous Runs scoring, forecast/past mix, and daily-level baselines are in [`operational_daily_weather_validation.md`](operational_daily_weather_validation.md). That report controls the current daily-outlook gate and calibration.
+
 ## Decision rule and deployment
 
 A horizon passes only if the paired weekly-block 95% CI for live-minus-baseline MAE is entirely below zero. Rows are identical within each horizon: 6,401 at 24h and 6,095 at 48h.

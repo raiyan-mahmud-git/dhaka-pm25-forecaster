@@ -1,5 +1,7 @@
 # Daily PM₂.₅ Outlook Backtest
 
+> **Source correction (2026-12-09):** The training weather cache is not explicit ERA5. Its Archive API request omitted `models=era5`, so it used default Best Match. The old exact feature parity with Historical Forecast therefore compared two Best Match series; its model scores remain valid for that archive cache but do not establish ERA5-versus-forecast equivalence or as-issued forecast performance. The follow-up Previous Runs source audit, visit-time mixed-source backtest, and operational gate are in [`operational_daily_weather_validation.md`](operational_daily_weather_validation.md). Use that report for the current outlook decision.
+
 The deployed hourly weather/calendar-only LightGBM models were applied once per target hour at issue time `target − horizon`. Daily means and four six-hour day parts are averages of those hourly model predictions, paired with the measured hourly Darussalam targets and train-period month/hour seasonal means on identical complete days.
 
 Day parts use Asia/Dhaka hour-ending timestamps: night 00–05, morning 06–11, afternoon 12–17, evening 18–23. EPA categories use the shared 2024 breakpoint helper. F1 is reported for daily mean ≥55.5 µg/m³. Weekly-block confidence intervals are paired CIs for live-model MAE minus seasonal-baseline MAE. Each aggregate's 80% conformal delta was calibrated on 2023 validation aggregates using averaged hourly quantile bounds; the same delta is used on 2024 test days.
