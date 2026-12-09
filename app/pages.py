@@ -263,7 +263,7 @@ def _render_forecast(context: dict) -> None:
     tomorrow = ts.normalize() + pd.Timedelta(days=1)
     day_after = ts.normalize() + pd.Timedelta(days=2)
     try:
-        daily_report = _read_json(ROOT_DIR / "reports" / "daily_outlook_backtest.json")
+        daily_report = _read_json(ROOT_DIR / "reports" / "operational_daily_weather_validation.json")
         daily_adopted = bool(daily_report["adoption_decision"]["use_daily_outlook"])
     except (OSError, ValueError, KeyError, TypeError):
         daily_report, daily_adopted = {}, False
@@ -508,9 +508,9 @@ def _render_about(context: dict) -> None:
         st.metric("Current CAMS PM₂.₅ modeled estimate (may differ from local readings)", f"{context['current_pm25']:.1f} µg/m³")
         st.caption(f"Display only; not used by the forecast model · valid {reading_ts:%d %b %Y, %H:%M} Asia/Dhaka.")
     st.subheader("Measured and modeled inputs")
-    st.markdown("- **Measured training target and demo sample:** CAMS-BD Darussalam station, Mirpur, Dhaka. Attribution: Ansari and Rafi, [Mendeley Data DOI 10.17632/hwmzyh5w4w/1](https://data.mendeley.com/datasets/hwmzyh5w4w/1), CC BY 4.0. The bundled sample is historical, not live.\n- **Live outlook inputs:** Open-Meteo weather forecast variables and calendar features. PM₂.₅ inputs are not used by the deployed live model. An optional current CAMS PM₂.₅ value may be shown as a modeled estimate, may differ from what you see, and is display-only. Attribution: Open-Meteo and CAMS [API documentation](https://open-meteo.com/en/docs/air-quality-api). The separate Dhaka-district CAMS source used only for PM feature experiments is Rahman et al., [Mendeley Data](https://data.mendeley.com/datasets/htz4fhttr4/1), CC BY 4.0.\n- **Weather during training:** ERA5 values; live weather variables use the corresponding Open-Meteo forecast fields, aligned to local hour-ending rows.\n- **Historical measured input:** AirNowTech Embassy Dhaka `DK1010001` is retired; transmission stopped in March 2025.")
+    st.markdown("- **Measured training target and demo sample:** CAMS-BD Darussalam station, Mirpur, Dhaka. Attribution: Ansari and Rafi, [Mendeley Data DOI 10.17632/hwmzyh5w4w/1](https://data.mendeley.com/datasets/hwmzyh5w4w/1), CC BY 4.0. The bundled sample is historical, not live.\n- **Live outlook inputs:** Open-Meteo weather forecast variables and calendar features. PM₂.₅ inputs are not used by the deployed live model. An optional current CAMS PM₂.₅ value may be shown as a modeled estimate, may differ from what you see, and is display-only. Attribution: Open-Meteo and CAMS [API documentation](https://open-meteo.com/en/docs/air-quality-api). The separate Dhaka-district CAMS source used only for PM feature experiments is Rahman et al., [Mendeley Data](https://data.mendeley.com/datasets/htz4fhttr4/1), CC BY 4.0.\n- **Weather during training:** Open-Meteo Archive API default Best Match. The cache was incorrectly named and documented as ERA5 because the request omitted `models=era5`; it is not an explicit ERA5-only series. The app uses Open-Meteo forecast weather, with past-side and forecast values aligned to local hour-ending rows.\n- **Historical measured input:** AirNowTech Embassy Dhaka `DK1010001` is retired; transmission stopped in March 2025.")
     st.subheader("Forecast and interval method")
-    st.markdown("The app builds each calendar-day outlook by averaging the 24 hourly predictions for that day; the 24-hour live model predicts tomorrow's hours, while the 48-hour model predicts the day after tomorrow. It also shows night (00–05), morning (06–11), afternoon (12–17), and evening (18–23) means in Asia/Dhaka time. The daily-mean 24h hindcast beats the train-period month/hour seasonal-mean baseline under a paired 2024 weekly-block CI; at 48h, the CI includes zero, so the card is marked low confidence. Daily 80% ranges are calibrated on 2023 validation aggregates. Historical Forecast API weather produced the same 19 input features as ERA5 for the 2023–2024 evaluation. This is still a hindcast: there is no measured check for 2025–2026 and no comparison with CAMS's own operational forecast. Post-monsoon means October only; daily-range coverage in October 2024 was 76.5% at 24h and 70.6% at 48h, a single-year observation.")
+    st.markdown("The app builds each calendar-day outlook by averaging the 24 hourly predictions for that day; the 24-hour live model predicts tomorrow's hours, while the 48-hour model predicts the day after tomorrow. It also shows night (00–05), morning (06–11), afternoon (12–17), and evening (18–23) means in Asia/Dhaka time. Daily MAE is not comparable with hourly MAE because averaging 24 hours makes the target smoother. The 24h daily-mean hindcast beats the train-period month/hour seasonal-mean baseline under the 2024 paired weekly-block CI using a tested mix of past-side weather and archived Previous Runs forecasts; at 48h, the CI includes zero, so the card is marked low confidence. Daily 80% ranges are calibrated on 2023 validation aggregates. The earlier zero feature difference with Historical Forecast was caused by both caches using default Best Match, not explicit ERA5; details are in `reports/operational_daily_weather_validation.md`. The winter 24h interval covered about 93% of 2024 cases, wider than its 80% target. October coverage was lower in 2024, a single-year observation. This remains a hindcast: there is no measured check for 2025–2026 and no comparison with CAMS's own forecast.")
     st.caption("The typical 2024 likely range is about 100 µg/m³ wide and spans about 3 EPA categories.")
     try:
         live_metrics = _read_json(LIVE_METRICS_PATH)
@@ -528,7 +528,7 @@ def _render_about(context: dict) -> None:
                     if season in {"Winter", "Post-Monsoon"} and rate < 75.0:
                         below_threshold.append((horizon, split, season, rate))
         st.subheader("Underlying hourly-model interval coverage")
-        st.caption("Per-hour quantile bounds before they are averaged into the daily cards; likely ranges target about 80% overall coverage and are calibrated on 2023 validation data. The 2024 values are the held-out test. Daily aggregate coverage is shown in the Daily outlook hindcast table above. Post-monsoon means October only.")
+        st.caption("Per-hour quantile bounds before they are averaged into the daily cards; likely ranges target about 80% overall coverage and are calibrated on 2023 validation data. These hourly scores use the Archive API's historical Best Match inputs, not the forecast/past source mix scored in the daily table below. Post-monsoon means October only.")
         st.dataframe(pd.DataFrame(live_rows), hide_index=True, width="stretch")
         if below_threshold:
             summary = "; ".join(f"{h} {season} ({split}): {rate:.1f}%" for h, split, season, rate in below_threshold)
@@ -538,28 +538,28 @@ def _render_about(context: dict) -> None:
     except (OSError, ValueError, KeyError, TypeError):
         st.warning("Deployed live-model interval coverage metrics could not be loaded.")
     try:
-        daily_metrics = _read_json(ROOT_DIR / "reports" / "daily_outlook_backtest.json")
+        daily_metrics = _read_json(ROOT_DIR / "reports" / "operational_daily_weather_validation.json")
         daily_rows = []
         for horizon in ("24h", "48h"):
-            aggregate = daily_metrics["sources"]["historical_forecast"]["horizons"][horizon]["aggregates"]["daily_mean"]
-            for split, label in (("2023_validation", "2023 validation"), ("2024_test", "2024 test")):
-                value = aggregate[split]
-                live = value["live_model"]
-                baseline = value["seasonal_mean_baseline"]
-                ci = value["paired_weekly_block_bootstrap_95pct_ci_live_minus_seasonal_mae"]
-                daily_rows.append({
-                    "Horizon": horizon,
-                    "Split": label,
-                    "Days": value["n_days"],
-                    "Daily MAE model / seasonal (µg/m³)": f"{live['mae_ug_m3']:.2f} / {baseline['mae_ug_m3']:.2f}",
-                    "Exact category % model / seasonal": f"{live['exact_category_accuracy_pct']:.1f} / {baseline['exact_category_accuracy_pct']:.1f}",
-                    "Within 1 category % model / seasonal": f"{live['within_1_category_pct']:.1f} / {baseline['within_1_category_pct']:.1f}",
-                    "F1 ≥55.5 model / seasonal": f"{live['f1_at_daily_mean_ge_55_5']:.3f} / {baseline['f1_at_daily_mean_ge_55_5']:.3f}",
-                    "Paired 95% CI ΔMAE": f"[{ci[0]:.2f}, {ci[1]:.2f}]",
-                    "80% range coverage": f"{value['interval']['coverage_pct']:.1f}%",
-                })
+            for visit in ("visit_01:00", "visit_15:00"):
+                aggregate = daily_metrics["forecast_vs_past_mix"][visit]["horizons"][horizon]["daily_mean"]
+                for split, label in (("2023_validation", "2023 validation"), ("2024_test", "2024 test")):
+                    value = aggregate[split]
+                    live = value["live_model"]
+                    baseline = value["seasonal_mean_baseline"]
+                    ci = value["paired_weekly_block_bootstrap_95pct_ci_live_minus_seasonal_mae"]
+                    daily_rows.append({
+                        "Visit time": visit[6:], "Horizon": horizon, "Split": label,
+                        "Days": value["n_days"],
+                        "Daily MAE model / seasonal (µg/m³)": f"{live['mae_ug_m3']:.2f} / {baseline['mae_ug_m3']:.2f}",
+                        "Exact category % model / seasonal": f"{live['exact_category_accuracy_pct']:.1f} / {baseline['exact_category_accuracy_pct']:.1f}",
+                        "Within 1 category % model / seasonal": f"{live['within_1_category_pct']:.1f} / {baseline['within_1_category_pct']:.1f}",
+                        "F1 ≥55.5 model / seasonal": f"{live['f1_at_daily_mean_ge_55_5']:.3f} / {baseline['f1_at_daily_mean_ge_55_5']:.3f}",
+                        "Paired 95% CI ΔMAE": f"[{ci[0]:.2f}, {ci[1]:.2f}]",
+                        "80% range coverage": f"{value['interval']['coverage_pct']:.1f}%",
+                    })
         st.subheader("Daily outlook hindcast")
-        st.caption("Each daily value averages 24 hourly forecasts; day parts use night 00–05, morning 06–11, afternoon 12–17, evening 18–23 Asia/Dhaka. The daily 24h gate passes; 48h remains low confidence because its 2024 CI includes zero. Full day-part and seasonal interval results are in reports/daily_outlook_backtest.md.")
+        st.caption("Daily MAE is not comparable with hourly MAE because averaging 24 hours makes the target smoother. These results use archived Previous Runs forecasts for future issue hours mixed with past-side weather, calibrated on 2023 and scored on 2024; 01:00 and 15:00 represent different amounts of forecast weather. The 24h daily gate passes both checks; 48h remains low confidence. Full day-part and seasonal interval results are in reports/operational_daily_weather_validation.md.")
         st.dataframe(pd.DataFrame(daily_rows), hide_index=True, width="stretch")
     except (OSError, ValueError, KeyError, TypeError):
         st.warning("Daily-outlook backtest metrics could not be loaded.")

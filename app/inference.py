@@ -238,7 +238,7 @@ def daily_outlook_at(
     if calibration is None:
         import json
 
-        with (MODELS_DIR.parent / "reports" / "daily_outlook_backtest.json").open(encoding="utf-8") as f:
+        with (MODELS_DIR.parent / "reports" / "operational_daily_weather_validation.json").open(encoding="utf-8") as f:
             calibration = json.load(f)
 
     weather = df_weather.copy().sort_index()
@@ -275,7 +275,20 @@ def daily_outlook_at(
         q90 = np.asarray(models.q90[horizon].predict(x), dtype=float)
         raw_lower, raw_upper = np.minimum(q10, q90), np.maximum(q10, q90)
         hourly = pd.DataFrame({"point": point, "raw_lower": raw_lower, "raw_upper": raw_upper}, index=targets)
-        horizon_report = calibration["sources"]["historical_forecast"]["horizons"][f"{horizon}h"]["aggregates"]
+        # The live UI combines past-side weather with forecast values for
+        # issue hours later than the current local hour. This follow-up audit
+        # calibrated representative 01:00 and 15:00 mixes. Use the nearer
+        # tested mix for other clock hours, so interval calibration follows
+        # the current operational source rather than the old all-archive run.
+        if "forecast_vs_past_mix" in calibration:
+            visit = "visit_01:00" if now.hour < 8 else "visit_15:00"
+            horizon_report = calibration["forecast_vs_past_mix"][visit]["horizons"][f"{horizon}h"]
+            calibration_split = "2023_validation"
+            delta_key = "conformal_delta_ug_m3_calibrated_on_2023"
+        else:
+            horizon_report = calibration["sources"]["historical_forecast"]["horizons"][f"{horizon}h"]["aggregates"]
+            calibration_split = "2024_test"
+            delta_key = "conformal_delta_ug_m3"
         aggregates: dict[str, Any] = {}
         part_hours = {
             "night_00_05": DAY_PART_HOURS["Night (00–05)"],
@@ -285,8 +298,10 @@ def daily_outlook_at(
         }
         for name, hours in {"daily_mean": tuple(range(24)), **part_hours}.items():
             subset = hourly.loc[hourly.index.hour.isin(hours)]
-            backtest = horizon_report[name]["2024_test"]
-            delta = float(backtest["conformal_delta_ug_m3"])
+            if delta_key == "conformal_delta_ug_m3_calibrated_on_2023":
+                delta = float(horizon_report[name][delta_key])
+            else:
+                delta = float(horizon_report[name][calibration_split][delta_key])
             prediction = float(subset["point"].mean())
             lower = max(0.0, float(subset["raw_lower"].mean()) - delta)
             upper = max(lower, float(subset["raw_upper"].mean()) + delta)
