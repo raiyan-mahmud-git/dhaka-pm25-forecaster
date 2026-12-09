@@ -59,6 +59,107 @@ def test_sensor_hour_values_convert_units_and_monthly_date_window():
     assert series.index[0].month == 1 and series.index[-1].month == 2
 
 
+def test_sensor_metadata_reads_nested_open_aq_datetimes():
+    sensor = {
+        "datetimeFirst": {"utc": "2023-02-03T01:00:00Z", "local": "2023-02-03T07:00:00+06:00"},
+        "datetimeLast": {"utc": "2024-04-05T02:00:00Z", "local": "2024-04-05T08:00:00+06:00"},
+    }
+    assert openaq._sensor_datetime(sensor, "datetimeFirst") == "2023-02-03T07:00:00+06:00"
+    assert openaq._sensor_datetime(sensor, "datetimeLast") == "2024-04-05T08:00:00+06:00"
+
+
+def test_fetch_sensor_hours_pages_until_meta_found_exhausted(monkeypatch):
+    calls = []
+
+    def fake_get(session, path, key, params):
+        calls.append(params.copy())
+        page = params["page"]
+        count = 1000 if page == 1 else 2
+        return {"meta": {"limit": 1000, "found": 1002, "page": page},
+                "results": [{"period": {"datetimeTo": f"2023-01-01T{(i % 24):02d}:00:00Z"}, "value": i}
+                            for i in range(count)]}
+
+    monkeypatch.setattr(openaq, "_json_get", fake_get)
+    rows, audit = openaq._fetch_sensor_hours(None, "private", 7, "2023-12-31T23:59:59Z")
+    assert len(calls) == 2
+    assert [call["page"] for call in calls] == [1, 2]
+    assert all(call["limit"] == 1000 for call in calls)
+    assert audit["reported_total_found"] == 1002
+    assert audit["pages_requested"] == 2
+    assert audit["truncated"] is False
+    assert audit["page_cap_reached"] is False
+    assert len(rows) < 1002  # duplicate timestamps are intentionally collapsed, raw count is audited separately
+    assert audit["reported_total_found_by_year"]["2023"]["rows_received"] == 1002
+
+
+def test_fetch_sensor_hours_marks_incomplete_page_sequence_as_truncated(monkeypatch):
+    calls = []
+
+    def fake_get(session, path, key, params):
+        calls.append(params["page"])
+        return {"meta": {"limit": 1000, "found": 1001},
+                "results": [{"period": {"datetimeTo": f"2023-01-01T{i % 24:02d}:00:00Z"}, "value": i}
+                            for i in range(1000)] if params["page"] == 1 else []}
+
+    monkeypatch.setattr(openaq, "_json_get", fake_get)
+    _, audit = openaq._fetch_sensor_hours(None, "private", 8, "2023-12-31T23:59:59Z")
+    assert calls == [1, 2]
+    assert audit["reported_total_found"] == 1001
+    assert audit["truncated"] is True
+
+
+def test_pooled_bootstrap_keeps_same_day_monitors_in_one_cluster():
+    index = pd.DatetimeIndex([
+        "2026-01-01 00:00", "2026-01-01 00:00",
+        "2026-01-02 00:00", "2026-01-02 00:00",
+    ], name="timestamp")
+    frame = pd.DataFrame({"actual": [10, 20, 10, 20], "model": [12, 22, 12, 22],
+                          "baseline": [15, 25, 15, 25]}, index=index)
+    low, high = openaq._clustered_day_ci(frame, draws=300)
+    assert low == high == -3.0
+
+
+def test_spatial_bias_spread_uses_only_hours_shared_by_all_monitors():
+    index = pd.date_range("2026-01-01", periods=3, freq="h", name="timestamp")
+    locations = []
+    for name, values, series in (
+        ("A", [60, 65, 70], [20, 25, 30]),
+        ("B", [80, 85, 90], [40, 45, 50]),
+    ):
+        paired_index = index[:2]
+        paired = pd.DataFrame({"actual": values[:2], "model": [100.0, 100.0],
+                               "baseline": [95.0, 95.0]}, index=paired_index)
+        locations.append({"location": name, "_series": pd.Series(series, index=index),
+                          "comparison": {"24h": {"_paired_rows": paired}}})
+    _, spatial = openaq._pooled_and_spatial(locations)
+    horizon = spatial["24h"]
+    assert horizon["common_all_monitor_hours"] == 2
+    assert horizon["model_bias_spread_across_monitors_ug_m3"] == 20.0
+    assert horizon["monitor_pairs"][0]["mean_difference_a_minus_b_ug_m3"] == -20.0
+    assert horizon["monitor_pairs"][0]["correlation"] == 1.0
+
+
+def test_seasonal_baseline_deseasonalized_correlation_is_undefined():
+    index = pd.date_range("2024-01-01", periods=72, freq="h")
+    actual = np.arange(72, dtype=float)
+    seasonal = np.asarray([float(ts.month * 10 + ts.hour) for ts in index])
+    result = openaq._metric_set(actual, seasonal, index)
+    assert result["deseasonalized_correlation"] is None
+
+
+def test_checked_in_openaq_snapshot_marks_coverage_audit_as_pending():
+    import json
+    from pathlib import Path
+
+    report = json.loads((Path(__file__).parents[1] / "reports" / "openaq_comparison.json").read_text(encoding="utf-8"))
+    assert report["snapshot_audit_status"] == "refresh_required"
+    assert report["seasonal_count_row_identification"]["monitor"].startswith("Dhanmondi, Road No. 7")
+    assert report["seasonal_count_row_identification"]["counts"] == [1253, 2041, 1782, 519]
+    for location in report["locations"]:
+        if location["hourly_values_in_query"]:
+            assert location["pagination_audit_status"].startswith("not captured")
+
+
 def test_precompute_without_key_writes_status_only_and_never_key(monkeypatch, tmp_path):
     monkeypatch.setattr(build_openaq_comparison, "get_openaq_api_key", lambda: None)
     monkeypatch.setattr(build_openaq_comparison, "REPORTS_DIR", tmp_path)

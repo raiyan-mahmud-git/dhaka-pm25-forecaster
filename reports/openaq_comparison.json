@@ -33,7 +33,7 @@
             "mae_ug_m3": 60.40355719562126,
             "bias_ug_m3": -12.503262708669839,
             "correlation": 0.5488282925102224,
-            "deseasonalized_correlation": 1.4802665069200488e-18
+            "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
             -13.49923528000171,
@@ -75,7 +75,7 @@
             "mae_ug_m3": 60.40355719562126,
             "bias_ug_m3": -12.503262708669839,
             "correlation": 0.5488282925102224,
-            "deseasonalized_correlation": 1.4802665069200488e-18
+            "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
             -5.322479533776854,
@@ -105,7 +105,9 @@
             }
           }
         }
-      }
+      },
+      "pagination_audit_status": "not captured in this legacy snapshot; fresh builder will record every page and meta.found",
+      "sensor_datetime_metadata_status": "not captured in this legacy snapshot; do not interpret as absent OpenAQ history"
     },
     {
       "location": "Adabor-Baitul Aman Housing [DPHI-C2AHR Unit, JU (s18)]",
@@ -127,7 +129,9 @@
       "query_window": "2023-01-01 through 2026-12-09",
       "fetch_error": null,
       "eligible_for_model_comparison": false,
-      "comparison": {}
+      "comparison": {},
+      "pagination_audit_status": "not captured in this legacy snapshot; fresh builder will record every page and meta.found",
+      "sensor_datetime_metadata_status": "not captured in this legacy snapshot; do not interpret as absent OpenAQ history"
     },
     {
       "location": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
@@ -162,7 +166,7 @@
             "mae_ug_m3": 65.02621975151027,
             "bias_ug_m3": -11.718352256485272,
             "correlation": 0.22017970305660983,
-            "deseasonalized_correlation": 4.5498573309607874e-18
+            "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
             -9.914782226730042,
@@ -204,7 +208,7 @@
             "mae_ug_m3": 65.02621975151027,
             "bias_ug_m3": -11.718352256485272,
             "correlation": 0.22017970305660983,
-            "deseasonalized_correlation": 4.5498573309607874e-18
+            "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
             -7.013641697616574,
@@ -234,7 +238,9 @@
             }
           }
         }
-      }
+      },
+      "pagination_audit_status": "not captured in this legacy snapshot; fresh builder will record every page and meta.found",
+      "sensor_datetime_metadata_status": "not captured in this legacy snapshot; do not interpret as absent OpenAQ history"
     },
     {
       "location": "Mirpur-Paikpara [DPHI-C2AHR Unit, JU (s1)]",
@@ -256,7 +262,9 @@
       "query_window": "2023-01-01 through 2026-12-09",
       "fetch_error": null,
       "eligible_for_model_comparison": false,
-      "comparison": {}
+      "comparison": {},
+      "pagination_audit_status": "not captured in this legacy snapshot; fresh builder will record every page and meta.found",
+      "sensor_datetime_metadata_status": "not captured in this legacy snapshot; do not interpret as absent OpenAQ history"
     },
     {
       "location": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
@@ -291,7 +299,7 @@
             "mae_ug_m3": 49.55355055846464,
             "bias_ug_m3": 8.84390640738955,
             "correlation": 0.45937136150717434,
-            "deseasonalized_correlation": 1.3694185862736247e-17
+            "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
             -11.624487797176185,
@@ -333,7 +341,7 @@
             "mae_ug_m3": 49.55355055846464,
             "bias_ug_m3": 8.84390640738955,
             "correlation": 0.45937136150717434,
-            "deseasonalized_correlation": 1.3694185862736247e-17
+            "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
             -8.48865145598659,
@@ -363,7 +371,9 @@
             }
           }
         }
-      }
+      },
+      "pagination_audit_status": "not captured in this legacy snapshot; fresh builder will record every page and meta.found",
+      "sensor_datetime_metadata_status": "not captured in this legacy snapshot; do not interpret as absent OpenAQ history"
     },
     {
       "location": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
@@ -398,7 +408,7 @@
             "mae_ug_m3": 47.44469528370967,
             "bias_ug_m3": 16.50880036173217,
             "correlation": 0.506908888774217,
-            "deseasonalized_correlation": 1.011593805973583e-17
+            "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
             -11.261662386743835,
@@ -440,7 +450,7 @@
             "mae_ug_m3": 47.44469528370967,
             "bias_ug_m3": 16.50880036173217,
             "correlation": 0.506908888774217,
-            "deseasonalized_correlation": 1.011593805973583e-17
+            "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
             -7.017636360993072,
@@ -470,7 +480,9 @@
             }
           }
         }
-      }
+      },
+      "pagination_audit_status": "not captured in this legacy snapshot; fresh builder will record every page and meta.found",
+      "sensor_datetime_metadata_status": "not captured in this legacy snapshot; do not interpret as absent OpenAQ history"
     },
     {
       "location": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
@@ -505,7 +517,7 @@
             "mae_ug_m3": 38.80722103656804,
             "bias_ug_m3": 4.581659840937445,
             "correlation": 0.5778714549496355,
-            "deseasonalized_correlation": 3.0240225454902516e-17
+            "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
             -12.8886764378718,
@@ -561,7 +573,7 @@
             "mae_ug_m3": 38.80722103656804,
             "bias_ug_m3": 4.581659840937445,
             "correlation": 0.5778714549496355,
-            "deseasonalized_correlation": 3.0240225454902516e-17
+            "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
             -8.58870811068537,
@@ -605,7 +617,9 @@
             }
           }
         }
-      }
+      },
+      "pagination_audit_status": "not captured in this legacy snapshot; fresh builder will record every page and meta.found",
+      "sensor_datetime_metadata_status": "not captured in this legacy snapshot; do not interpret as absent OpenAQ history"
     },
     {
       "location": "Mirpur-Monipur [DPHI-C2AHR Unit, JU (s2)]",
@@ -627,7 +641,9 @@
       "query_window": "2023-01-01 through 2026-12-09",
       "fetch_error": null,
       "eligible_for_model_comparison": false,
-      "comparison": {}
+      "comparison": {},
+      "pagination_audit_status": "not captured in this legacy snapshot; fresh builder will record every page and meta.found",
+      "sensor_datetime_metadata_status": "not captured in this legacy snapshot; do not interpret as absent OpenAQ history"
     },
     {
       "location": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
@@ -734,7 +750,9 @@
             }
           }
         }
-      }
+      },
+      "pagination_audit_status": "not captured in this legacy snapshot; fresh builder will record every page and meta.found",
+      "sensor_datetime_metadata_status": "not captured in this legacy snapshot; do not interpret as absent OpenAQ history"
     },
     {
       "location": "Mirpur-Kafrul [DPHI-C2AHR Unit, JU (s4)]",
@@ -769,7 +787,7 @@
             "mae_ug_m3": 46.19036591780915,
             "bias_ug_m3": 14.5890610333308,
             "correlation": 0.4933650988672245,
-            "deseasonalized_correlation": 7.51682701858803e-18
+            "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
             -12.674916241594694,
@@ -811,7 +829,7 @@
             "mae_ug_m3": 46.19036591780915,
             "bias_ug_m3": 14.5890610333308,
             "correlation": 0.4933650988672245,
-            "deseasonalized_correlation": 7.51682701858803e-18
+            "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
             -8.610126965335892,
@@ -841,7 +859,9 @@
             }
           }
         }
-      }
+      },
+      "pagination_audit_status": "not captured in this legacy snapshot; fresh builder will record every page and meta.found",
+      "sensor_datetime_metadata_status": "not captured in this legacy snapshot; do not interpret as absent OpenAQ history"
     },
     {
       "location": "Hazaribagh, Jigatola | Dhaka | Smart Air Bangladesh",
@@ -876,7 +896,7 @@
             "mae_ug_m3": 24.45962148314036,
             "bias_ug_m3": 0.36046295763260094,
             "correlation": 0.6955348269021098,
-            "deseasonalized_correlation": 1.5627729790741237e-17
+            "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
             -3.2851938005955397,
@@ -939,7 +959,7 @@
             "mae_ug_m3": 24.45962148314036,
             "bias_ug_m3": 0.36046295763260094,
             "correlation": 0.6955348269021098,
-            "deseasonalized_correlation": 1.5627729790741237e-17
+            "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
             -2.008469841105107,
@@ -990,7 +1010,9 @@
             }
           }
         }
-      }
+      },
+      "pagination_audit_status": "not captured in this legacy snapshot; fresh builder will record every page and meta.found",
+      "sensor_datetime_metadata_status": "not captured in this legacy snapshot; do not interpret as absent OpenAQ history"
     },
     {
       "location": "Dhanmondi, Road No. 7 | Dhaka l Smart Air Bangladesh",
@@ -1025,7 +1047,7 @@
             "mae_ug_m3": 24.579997656197524,
             "bias_ug_m3": 5.170219897937828,
             "correlation": 0.7021445130886426,
-            "deseasonalized_correlation": -4.256395948436104e-18
+            "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
             -3.6639759847547912,
@@ -1088,7 +1110,7 @@
             "mae_ug_m3": 24.579997656197524,
             "bias_ug_m3": 5.170219897937828,
             "correlation": 0.7021445130886426,
-            "deseasonalized_correlation": -4.256395948436104e-18
+            "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
             -2.4987246854595484,
@@ -1139,7 +1161,9 @@
             }
           }
         }
-      }
+      },
+      "pagination_audit_status": "not captured in this legacy snapshot; fresh builder will record every page and meta.found",
+      "sensor_datetime_metadata_status": "not captured in this legacy snapshot; do not interpret as absent OpenAQ history"
     }
   ],
   "status": "ok",
@@ -1151,5 +1175,30 @@
   "weather_source": "https://historical-forecast-api.open-meteo.com/v1/forecast",
   "source_note": "OpenAQ monitors are different locations from Darussalam; comparisons use retrospective Historical Forecast weather, not as-issued forecast runs. These are external comparisons, not Darussalam validation or model inputs.",
   "generated_at_utc": "2026-12-09T05:27:20.629921+00:00",
-  "source": "OpenAQ API v3"
+  "source": "OpenAQ API v3",
+  "snapshot_audit_status": "refresh_required",
+  "snapshot_audit_note": "This checked-in snapshot predates the OpenAQ coverage audit. Its per-monitor results contain valid returned hourly values and their first/last timestamps, but not sensor datetimeFirst/datetimeLast or API pagination meta.found. It cannot prove whether additional historical sensor records exist. The fixed builder now fetches sensor metadata and paginates year-by-year to OpenAQ meta.found; regenerate locally with OPENAQ_API_KEY. Pooled day-clustered and shared-hour spatial statistics require the fresh hourly series and are not in this snapshot.",
+  "direct_darussalam_2023_2024_available": false,
+  "seasonal_count_row_identification": {
+    "monitor": "Dhanmondi, Road No. 7 | Dhaka l Smart Air Bangladesh",
+    "horizons": [
+      "24h",
+      "48h"
+    ],
+    "counts_in_season_order": [
+      "Winter",
+      "Pre-Monsoon",
+      "Monsoon",
+      "Post-Monsoon"
+    ],
+    "counts": [
+      1253,
+      2041,
+      1782,
+      519
+    ],
+    "first_returned_measurement": "2026-02-14T23:00:00",
+    "last_returned_measurement": "2026-12-09T11:00:00",
+    "note": "Both horizons use the same target-hour coverage; counts sum to 5,595."
+  }
 }

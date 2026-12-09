@@ -89,6 +89,23 @@ def _sensor_start(sensor: dict) -> str | None:
     return str(value) if value else None
 
 
+def _sensor_datetime(sensor: dict, field: str) -> str | None:
+    value = sensor.get(field) or sensor.get(field[0].lower() + field[1:])
+    if isinstance(value, dict):
+        return value.get("local") or value.get("utc")
+    return str(value) if value else None
+
+
+def _sensor_detail(session: requests.Session, api_key: str, sensor_id: int) -> dict:
+    payload = _json_get(session, f"sensors/{sensor_id}", api_key)
+    results = payload.get("results") or []
+    if isinstance(results, list) and results and isinstance(results[0], dict):
+        return results[0]
+    if isinstance(payload.get("result"), dict):
+        return payload["result"]
+    return {}
+
+
 def _provider(location: dict) -> str:
     provider = location.get("provider") or location.get("owner") or "Unknown"
     if isinstance(provider, dict):
@@ -195,23 +212,73 @@ def _hourly_series(records: list[dict], unit: str) -> pd.Series:
     return pd.Series(values, dtype=float, name="pm25").sort_index().rename_axis("timestamp")
 
 
-def _fetch_sensor_hours(session: requests.Session, api_key: str, sensor_id: int, date_to: str) -> list[dict]:
+def _fetch_sensor_hours(session: requests.Session, api_key: str, sensor_id: int, date_to: str) -> tuple[list[dict], dict]:
     rows: list[dict] = []
-    page = 1
-    while page <= 60:
-        payload = _json_get(
-            session,
-            f"sensors/{sensor_id}/hours",
-            api_key,
-            {"datetime_from": f"{COMPARISON_START}T00:00:00Z", "datetime_to": date_to,
-             "limit": OPENAQ_LIMIT, "page": page},
-        )
-        batch = payload.get("results", [])
-        rows.extend(row for row in batch if isinstance(row, dict))
-        if not batch or len(batch) < OPENAQ_LIMIT:
-            break
-        page += 1
-    return rows
+    requested_pages = 0
+    page_audits = []
+    found_by_year = {}
+    start_year = int(COMPARISON_START[:4])
+    end_year = int(date_to[:4])
+    for year in range(start_year, end_year + 1):
+        year_from = f"{year}-01-01T00:00:00Z"
+        year_to = f"{year}-12-31T23:59:59Z" if year < end_year else date_to
+        page = 1
+        year_rows = 0
+        year_found = None
+        while True:
+            payload = _json_get(
+                session,
+                f"sensors/{sensor_id}/hours",
+                api_key,
+                {"datetime_from": year_from, "datetime_to": year_to,
+                 "limit": OPENAQ_LIMIT, "page": page},
+            )
+            requested_pages += 1
+            batch = [row for row in payload.get("results", []) if isinstance(row, dict)]
+            meta = payload.get("meta") or {}
+            raw_found = meta.get("found")
+            try:
+                reported_found = int(raw_found) if raw_found is not None else None
+            except (TypeError, ValueError):
+                reported_found = None
+            if reported_found is not None:
+                year_found = reported_found
+            year_rows += len(batch)
+            rows.extend(batch)
+            page_audits.append({"year": year, "page": page, "requested_limit": OPENAQ_LIMIT,
+                                "response_limit": meta.get("limit"), "returned": len(batch),
+                                "total_found": reported_found})
+            if not batch:
+                break
+            if reported_found is not None:
+                if page * OPENAQ_LIMIT >= reported_found:
+                    break
+            elif len(batch) < OPENAQ_LIMIT:
+                break
+            page += 1
+        found_by_year[str(year)] = {"total_found": year_found, "rows_received": year_rows,
+                                    "truncated": year_found is not None and year_rows < year_found}
+    # Don't silently discard rows if an upstream overlap occurs at year edges.
+    unique = {}
+    for row in rows:
+        period = row.get("period") or {}
+        stamp = period.get("datetimeTo") or period.get("datetime_to") or row.get("datetime") or {}
+        if isinstance(stamp, dict):
+            stamp = stamp.get("utc") or stamp.get("local")
+        unique[str(stamp)] = row
+    rows = list(unique.values())
+    truncated = any(value["truncated"] for value in found_by_year.values())
+    return rows, {
+        "requested_limit_per_page": OPENAQ_LIMIT,
+        "pages_requested": requested_pages,
+        "pages": page_audits,
+        "reported_total_found_by_year": found_by_year,
+        "reported_total_found": sum(v["total_found"] or 0 for v in found_by_year.values()) if all(v["total_found"] is not None for v in found_by_year.values()) else None,
+        "rows_received_before_deduplication": sum(v["rows_received"] for v in found_by_year.values()),
+        "unique_timestamp_rows": len(rows),
+        "truncated": truncated,
+        "page_cap_reached": False,
+    }
 
 
 def _fetch_historical_forecast_weather(session: requests.Session, start: date, end: date) -> pd.DataFrame:
@@ -236,11 +303,14 @@ def _metric_set(actual: np.ndarray, predicted: np.ndarray, timestamps: pd.Dateti
     keys = pd.MultiIndex.from_arrays([timestamps.month, timestamps.hour], names=["month", "hour"])
     actual_residual = actual - pd.Series(actual).groupby(keys).transform("mean").to_numpy()
     predicted_residual = predicted - pd.Series(predicted).groupby(keys).transform("mean").to_numpy()
+    deseasonalized_corr = _correlation(actual_residual, predicted_residual)
+    if np.allclose(predicted_residual, 0.0, atol=1e-10):
+        deseasonalized_corr = None
     return {
         "mae_ug_m3": float(np.mean(np.abs(predicted - actual))),
         "bias_ug_m3": float(np.mean(predicted - actual)),
         "correlation": _correlation(actual, predicted),
-        "deseasonalized_correlation": _correlation(actual_residual, predicted_residual),
+        "deseasonalized_correlation": deseasonalized_corr,
     }
 
 
@@ -254,6 +324,99 @@ def _daily_block_ci(actual: np.ndarray, model: np.ndarray, baseline: np.ndarray,
         selected = np.concatenate([groups[j] for j in rng.integers(0, len(groups), len(groups))])
         deltas[i] = np.mean(np.abs(model[selected] - actual[selected])) - np.mean(np.abs(baseline[selected] - actual[selected]))
     return [float(np.quantile(deltas, 0.025)), float(np.quantile(deltas, 0.975))]
+
+
+def _clustered_day_ci(frame: pd.DataFrame, *, seed: int = 42, draws: int = 2000) -> list[float]:
+    """Bootstrap calendar-day clusters, keeping all monitors on each sampled day together."""
+    days = pd.DatetimeIndex(frame.index).normalize().unique()
+    groups = [np.flatnonzero(pd.DatetimeIndex(frame.index).normalize() == day) for day in days]
+    rng = np.random.default_rng(seed)
+    delta = np.empty(draws, dtype=float)
+    actual = frame["actual"].to_numpy(dtype=float)
+    model = frame["model"].to_numpy(dtype=float)
+    baseline = frame["baseline"].to_numpy(dtype=float)
+    for i in range(draws):
+        picked = np.concatenate([groups[j] for j in rng.integers(0, len(groups), len(groups))])
+        delta[i] = np.mean(np.abs(model[picked] - actual[picked])) - np.mean(np.abs(baseline[picked] - actual[picked]))
+    return [float(np.quantile(delta, 0.025)), float(np.quantile(delta, 0.975))]
+
+
+def _pooled_and_spatial(locations: list[dict]) -> tuple[dict, dict]:
+    pooled, pairwise = {}, {}
+    for horizon in ("24h", "48h"):
+        frames, series_by_name, paired_by_name = [], {}, {}
+        for location in locations:
+            comparison = location.get("comparison", {}).get(horizon)
+            paired = comparison.get("_paired_rows") if comparison else None
+            series = location.get("_series")
+            if paired is not None and len(paired):
+                part = paired.copy()
+                part["monitor"] = location["location"]
+                frames.append(part)
+                paired_by_name[location["location"]] = part
+            if series is not None and not series.empty:
+                series_by_name[location["location"]] = series
+        if frames:
+            combined = pd.concat(frames).sort_index()
+            pooled[horizon] = {
+                "n_monitor_hours": int(len(combined)),
+                "n_monitors": int(combined["monitor"].nunique()),
+                "months_covered": sorted(int(m) for m in combined.index.month.unique()),
+                "model": _metric_set(combined.actual.to_numpy(), combined.model.to_numpy(), pd.DatetimeIndex(combined.index)),
+                "seasonal_mean_baseline": _metric_set(combined.actual.to_numpy(), combined.baseline.to_numpy(), pd.DatetimeIndex(combined.index)),
+                "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": _clustered_day_ci(combined),
+            }
+        comparisons = []
+        names = list(series_by_name)
+        for i, left_name in enumerate(names):
+            for right_name in names[i + 1:]:
+                pair = pd.concat([series_by_name[left_name].rename("left"), series_by_name[right_name].rename("right")], axis=1).dropna()
+                if pair.empty:
+                    continue
+                a, b = pair.left.to_numpy(dtype=float), pair.right.to_numpy(dtype=float)
+                correlations = _correlation(a, b)
+                left_rows = paired_by_name.get(left_name)
+                right_rows = paired_by_name.get(right_name)
+                common = (left_rows[["model", "actual"]].merge(
+                    right_rows[["actual"]], left_index=True, right_index=True, how="inner", suffixes=("_a", "_b"))
+                    if left_rows is not None and right_rows is not None else pd.DataFrame())
+                left_bias = float((common["model"] - common["actual_a"]).mean()) if len(common) else None
+                right_bias = float((common["model"] - common["actual_b"]).mean()) if len(common) else None
+                comparisons.append({
+                    "monitor_a": left_name, "monitor_b": right_name,
+                    "shared_hours": int(len(pair)),
+                    "first_shared_hour": pair.index.min().isoformat(), "last_shared_hour": pair.index.max().isoformat(),
+                    "mean_difference_a_minus_b_ug_m3": float(np.mean(a - b)),
+                    "mae_difference_ug_m3": float(np.mean(np.abs(a - b))),
+                    "correlation": correlations,
+                    "model_bias_a_minus_model_bias_b_ug_m3": (float(left_bias - right_bias) if left_bias is not None and right_bias is not None else None),
+                })
+        common_indices = [set(frame.index) for frame in paired_by_name.values()]
+        shared_all = sorted(set.intersection(*common_indices)) if common_indices else []
+        common_biases = {}
+        common_pooled_bias = None
+        if len(paired_by_name) >= 2 and shared_all:
+            common_prediction = None
+            for name, part in paired_by_name.items():
+                shared_part = part.reindex(shared_all)
+                if common_prediction is None:
+                    common_prediction = shared_part["model"].to_numpy(dtype=float)
+                common_biases[name] = float(np.mean(common_prediction - shared_part["actual"].to_numpy(dtype=float)))
+            common_pooled_bias = float(np.mean(np.concatenate([
+                common_prediction - paired_by_name[name].reindex(shared_all)["actual"].to_numpy(dtype=float)
+                for name in paired_by_name
+            ])))
+        spread = (max(common_biases.values()) - min(common_biases.values())) if len(common_biases) >= 2 else None
+        pairwise[horizon] = {
+            "monitor_pairs": comparisons,
+            "common_all_monitor_hours": len(shared_all),
+            "common_window_model_biases_ug_m3": common_biases,
+            "model_bias_spread_across_monitors_ug_m3": spread,
+            "common_window_pooled_model_bias_ug_m3": common_pooled_bias,
+            "bias_spread_as_percent_of_common_window_pooled_model_bias_magnitude": (100.0 * spread / abs(common_pooled_bias) if spread is not None and common_pooled_bias not in (None, 0) else None),
+            "interpretation": "The bias spread is calculated on hours shared by every compared monitor, using the same model prediction at each hour. It quantifies how different monitor concentrations shift model-minus-monitor bias; it does not separate sensor bias from real spatial gradients.",
+        }
+    return pooled, pairwise
 
 
 def _compare_sensor(series: pd.Series, weather: pd.DataFrame, horizon: int, models,
@@ -294,7 +457,9 @@ def _compare_sensor(series: pd.Series, weather: pd.DataFrame, horizon: int, mode
         "seasonal_mean_baseline": _metric_set(actual, seasonal, timestamps),
         "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": _daily_block_ci(actual, pred, seasonal, timestamps),
         "hours_per_month": {str(month): int((timestamps.month == month).sum()) for month in range(1, 13)},
+        "months_covered": sorted(int(month) for month in np.unique(timestamps.month)),
     }
+    result["_paired_rows"] = pd.DataFrame({"actual": actual, "model": pred, "baseline": seasonal}, index=timestamps)
     seasons = np.array([get_season_name(ts.month) for ts in timestamps])
     result["by_season"] = {
         season: {"n": int((seasons == season).sum()), **_metric_set(actual[seasons == season], pred[seasons == season], timestamps[seasons == season])}
@@ -368,10 +533,20 @@ def run_openaq_comparison(api_key: str) -> dict[str, Any]:
             distance, location, sensor = candidate
             series = pd.Series(dtype=float, index=pd.DatetimeIndex([], name="timestamp"))
             fetch_error = None
+            pagination = {"requested_limit_per_page": OPENAQ_LIMIT, "pages_requested": 0,
+                         "pages": [], "reported_total_found_by_year": {},
+                         "reported_total_found": None, "rows_received_before_deduplication": 0,
+                         "unique_timestamp_rows": 0, "truncated": False, "page_cap_reached": False}
+            sensor_detail = {}
             if sensor and sensor.get("id") is not None:
                 try:
                     with _new_session() as sensor_session:
-                        rows = _fetch_sensor_hours(sensor_session, api_key, int(sensor["id"]), f"{today.isoformat()}T23:59:59Z")
+                        sensor_detail = _sensor_detail(sensor_session, api_key, int(sensor["id"]))
+                        # Prefer the complete sensor record for date coverage, type and instrument metadata.
+                        enriched_sensor = dict(sensor_detail)
+                        enriched_sensor.update({k: v for k, v in sensor.items() if v not in (None, "", [], {})})
+                        sensor = enriched_sensor
+                        rows, pagination = _fetch_sensor_hours(sensor_session, api_key, int(sensor["id"]), f"{today.isoformat()}T23:59:59Z")
                     series = _hourly_series(rows, _sensor_unit(sensor))
                 except requests.RequestException as exc:
                     fetch_error = type(exc).__name__
@@ -385,16 +560,17 @@ def run_openaq_comparison(api_key: str) -> dict[str, Any]:
                 sensor_class = "Low-cost / indicative"
             elif any(token in normalized_type for token in ("reference", "regulatory", "fem", "frm")):
                 sensor_class = "Reference / regulatory"
+            elif _provider(location).lower() == "airgradient":
+                sensor_class = "Indicative / low-cost provider; exact model not stated by OpenAQ"
             else:
                 sensor_class = "Not stated by OpenAQ"
-            latest_sensor_value = None if not sensor else sensor.get("datetimeLast") or sensor.get("datetime_last")
-            if isinstance(latest_sensor_value, dict):
-                latest_sensor_value = latest_sensor_value.get("local") or latest_sensor_value.get("utc")
-            history_start = (_sensor_start(sensor) or "Not supplied by OpenAQ") if sensor else "No PM2.5 sensor identified"
+            latest_sensor_value = None if not sensor else _sensor_datetime(sensor, "datetimeLast")
+            history_start_value = _sensor_datetime(sensor, "datetimeFirst") if sensor else None
+            history_start = history_start_value or "Not supplied by OpenAQ" if sensor else "No PM2.5 sensor identified"
             history_length_days = None
-            if latest_sensor_value and history_start != "Not supplied by OpenAQ":
+            if latest_sensor_value and history_start_value:
                 try:
-                    history_length_days = max(0, (pd.Timestamp(latest_sensor_value) - pd.Timestamp(history_start)).days)
+                    history_length_days = max(0, (pd.Timestamp(latest_sensor_value) - pd.Timestamp(history_start_value)).days)
                 except (TypeError, ValueError):
                     history_length_days = None
             return {
@@ -408,9 +584,11 @@ def run_openaq_comparison(api_key: str) -> dict[str, Any]:
                 "sensor_history_start": history_start,
                 "sensor_history_length_days": history_length_days,
                 "sensor_history_latest": latest_sensor_value,
+                "sensor_history_first": history_start_value,
                 "first_returned_hour": series.index.min().isoformat() if not series.empty else None,
                 "latest_measurement": latest.isoformat() if latest is not None else None,
                 "hourly_values_in_query": int(len(series)),
+                "pagination": pagination,
                 "query_window": f"{COMPARISON_START} through {today.isoformat()}",
                 "fetch_error": fetch_error,
                 "series": series,
@@ -438,13 +616,37 @@ def run_openaq_comparison(api_key: str) -> dict[str, Any]:
             series = item["series"]
             item["eligible_for_model_comparison"] = len(series) >= MIN_HOURLY_VALUES_TO_COMPARE
             item["comparison"] = {}
+            item["_series"] = series
             if not series.empty and item["eligible_for_model_comparison"]:
                 item["comparison"] = {f"{h}h": _compare_sensor(series, weather, h, models, seasonal_means, darussalam=darussalam) for h in (24, 48)}
-            del item["series"]
+    pooled, spatial = _pooled_and_spatial(output)
+    for item in output:
+        item.pop("series", None)
+        item.pop("_series", None)
+        for comparison in item.get("comparison", {}).values():
+            if comparison:
+                comparison.pop("_paired_rows", None)
+    first_data_dates = [item["first_returned_hour"] for item in output if item.get("first_returned_hour")]
+    last_data_dates = [item["latest_measurement"] for item in output if item.get("latest_measurement")]
     return {"locations": output, "status": "ok", "radius_km": OPENAQ_RADIUS_M / 1000,
             "comparison_period": f"{COMPARISON_START} through {today.isoformat()}",
             "candidate_limit": MAX_LOCATIONS_TO_INSPECT,
             "minimum_comparison_hours": MIN_HOURLY_VALUES_TO_COMPARE,
             "locations_inspected": len(nearby_locations),
             "weather_source": HISTORICAL_FORECAST_API,
-            "source_note": "OpenAQ monitors are different locations from Darussalam; comparisons use retrospective Historical Forecast weather, not as-issued forecast runs. These are external comparisons, not Darussalam validation or model inputs."}
+            "coverage_audit": {
+                "window_start": COMPARISON_START,
+                "window_end": today.isoformat(),
+                "pagination_limit": OPENAQ_LIMIT,
+                "query_strategy": "Split into calendar-year requests, page until OpenAQ meta.found is exhausted; if found is absent, continue until an empty/short page.",
+                "first_returned_measurement": min(first_data_dates) if first_data_dates else None,
+                "last_returned_measurement": max(last_data_dates) if last_data_dates else None,
+                "any_monitor_truncated": any(loc.get("pagination", {}).get("truncated", False) for loc in output),
+            },
+            "pooled_results": pooled,
+            "spatial_offset_analysis": spatial,
+            "direct_darussalam_2023_2024_available": any(
+                bool(loc.get("comparison", {}).get(h, {}).get("darussalam_overlap_2023_2024"))
+                for loc in output for h in ("24h", "48h")
+            ),
+            "source_note": "OpenAQ monitors are different locations from Darussalam; comparisons use retrospective Historical Forecast weather, not as-issued forecast runs. These are external comparisons, not Darussalam validation or model inputs. Dates and per-year pages are audited from OpenAQ sensor metadata and response meta.found."}

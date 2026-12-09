@@ -199,43 +199,104 @@ def _render_openaq_comparison() -> None:
         st.info(f"OpenAQ comparison unavailable ({result.get('status', 'no results')}).")
         return
     st.caption(f"Window: {result.get('comparison_period', 'sensor history metadata only')} · {result.get('locations_inspected', 0)} nearest locations inspected · OpenAQ API v3. Provider and attribution fields are shown as supplied by OpenAQ; follow OpenAQ and provider terms.")
-    location_rows = []
+    if result.get("snapshot_audit_status") == "refresh_required":
+        st.warning("This checked-in result predates the coverage audit. It has returned-value dates and monthly counts, but not sensor datetimeFirst/datetimeLast, pagination totals, pooled confidence intervals, or shared-hour monitor offsets. Refresh the report locally to populate those fields.")
+    summary_rows = []
     for location in result.get("locations", []):
-        location_rows.append({
-            "Candidate location": location["location"], "Distance (km)": location.get("distance_km"),
-            "History begins": location.get("sensor_history_start"), "History length (days)": location.get("sensor_history_length_days"),
-            "Latest measurement": location.get("latest_measurement") or location.get("sensor_history_latest"),
-            "Returned hourly values": location.get("hourly_values_in_query", 0),
-            "Provider": location.get("provider"), "Source attribution": location.get("source_attribution"), "Sensor type": location.get("sensor_type"),
-            "License": location.get("license"), "Units": location.get("units"),
-        })
-        if not location.get("eligible_for_model_comparison"):
-            continue
         for horizon, comparison in location.get("comparison", {}).items():
             if not comparison:
                 continue
-            model, baseline = comparison["model"], comparison["seasonal_mean_baseline"]
+            model = comparison["model"]
+            baseline = comparison["seasonal_mean_baseline"]
             ci = comparison["paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae"]
-            st.markdown(f"**{location['location']} · {horizon} · different site from Darussalam**")
-            st.caption(f"Provider: {location['provider']} · sensor type: {location['sensor_type']} ({location['reference_or_low_cost']}) · license: {location['license']} · source attribution: {location['source_attribution']} · units: {location['units']} · N={comparison['n']:,} hourly values.")
-            st.dataframe(pd.DataFrame([
-                {"Series": "Weather/calendar live model", "MAE": model["mae_ug_m3"], "Prediction bias (prediction − monitor)": model["bias_ug_m3"], "Correlation": model["correlation"], "Deseasonalized correlation": model["deseasonalized_correlation"]},
-                {"Series": "Darussalam seasonal mean (month/hour)", "MAE": baseline["mae_ug_m3"], "Prediction bias (prediction − monitor)": baseline["bias_ug_m3"], "Correlation": baseline["correlation"], "Deseasonalized correlation": baseline["deseasonalized_correlation"]},
-            ]).round(2), hide_index=True, width="stretch")
-            st.caption(f"Paired daily-block 95% CI for model − seasonal-baseline MAE: [{ci[0]:.2f}, {ci[1]:.2f}] µg/m³. Hours per month: " + ", ".join(f"{month}: {count}" for month, count in comparison["hours_per_month"].items()))
-            st.caption("Deseasonalized correlation subtracts each series' own month/hour mean. The seasonal-mean prediction is constant within a month/hour group, so its de-seasonalized correlation is undefined by construction.")
-            st.dataframe(pd.DataFrame([{"Season": season, **values} for season, values in comparison.get("by_season", {}).items()]).round(2), hide_index=True, width="stretch")
-            overlap = comparison.get("darussalam_overlap_2023_2024")
-            if overlap:
-                st.markdown("**Monitor versus Darussalam overlap (2023–2024)**")
-                st.write(f"N={overlap['n']:,} · monitor − Darussalam bias {overlap['monitor_minus_darussalam_bias_ug_m3']:+.1f} µg/m³ · MAE {overlap['mae_ug_m3']:.1f} µg/m³ · correlation {overlap['correlation']:.2f}.")
-                st.dataframe(pd.DataFrame([{"Season": season, **values} for season, values in overlap["by_season"].items()]).round(2), hide_index=True, width="stretch")
-                bias = model["bias_ug_m3"]
-                site_offset = overlap["monitor_minus_darussalam_bias_ug_m3"]
-                explained = min(100.0, max(0.0, site_offset / -bias * 100)) if bias < 0 else 0.0
-                st.caption(f"The signed monitor-to-Darussalam offset is {overlap['monitor_minus_darussalam_bias_ug_m3']:+.1f} µg/m³, about {explained:.0f}% of the model's {bias:+.1f} µg/m³ model-minus-monitor bias by magnitude; site/sensor differences are only a partial descriptive explanation.")
-    st.dataframe(pd.DataFrame(location_rows), hide_index=True, width="stretch")
-    st.caption("OpenAQ hourly averages from other locations are not Darussalam truth or model inputs. Sensor type may be unstated; comparisons may cover only one season. Forecast estimates use retrospective Open-Meteo Historical Forecast weather. [OpenAQ terms and attribution](https://docs.openaq.org/about/terms).")
+            summary_rows.append({
+                "Monitor": location["location"], "Horizon": horizon,
+                "Hours": comparison["n"], "Months": len(comparison.get("months_covered", [])),
+                "Model MAE": model["mae_ug_m3"], "Seasonal MAE": baseline["mae_ug_m3"],
+                "ΔMAE model − baseline": model["mae_ug_m3"] - baseline["mae_ug_m3"],
+                "Paired day-block 95% CI": f"[{ci[0]:.2f}, {ci[1]:.2f}]",
+                "Model bias": model["bias_ug_m3"], "Model corr.": model["correlation"],
+                "Model deseasonalized corr.": model.get("deseasonalized_correlation"),
+            })
+    st.subheader("Summary by monitor and horizon")
+    if summary_rows:
+        st.dataframe(pd.DataFrame(summary_rows).round(2), hide_index=True, width="stretch")
+    else:
+        st.info("No monitor has enough valid hourly data for model comparison.")
+    pooled = result.get("pooled_results", {})
+    pooled_rows = []
+    for horizon, metric in pooled.items():
+        model, baseline = metric["model"], metric["seasonal_mean_baseline"]
+        ci = metric["paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae"]
+        pooled_rows.append({"Pooled monitors": f"{metric['n_monitors']} monitors", "Horizon": horizon,
+                            "Monitor-hours": metric["n_monitor_hours"], "Months": len(metric["months_covered"]),
+                            "Model MAE": model["mae_ug_m3"], "Seasonal MAE": baseline["mae_ug_m3"],
+                            "ΔMAE": model["mae_ug_m3"] - baseline["mae_ug_m3"],
+                            "Day-clustered 95% CI": f"[{ci[0]:.2f}, {ci[1]:.2f}]",
+                            "Model bias": model["bias_ug_m3"], "Model corr.": model["correlation"],
+                            "Deseasonalized corr.": model.get("deseasonalized_correlation")})
+    if pooled_rows:
+        st.subheader("Pooled across monitors")
+        st.dataframe(pd.DataFrame(pooled_rows).round(2), hide_index=True, width="stretch")
+        st.caption("Bootstrap resamples calendar days as clusters and keeps every monitor observation on each sampled day together; it does not treat nearby monitors exposed to common weather as independent.")
+    elif result.get("snapshot_audit_status") == "refresh_required":
+        st.info("Pooled day-clustered results are not in this older snapshot.")
+    named_row = next((loc for loc in result.get("locations", [])
+                      if loc.get("location", "").startswith("Dhanmondi, Road No. 7")), None)
+    if named_row:
+        named_24 = named_row.get("comparison", {}).get("24h") or {}
+        seasonal_counts = named_24.get("by_season", {})
+        if seasonal_counts:
+            counts = " / ".join(str(seasonal_counts.get(season, {}).get("n", 0))
+                                 for season in ("Winter", "Pre-Monsoon", "Monsoon", "Post-Monsoon"))
+            st.caption(f"The seasonal-count row {counts} is Dhanmondi, Road No. 7 · 24h comparison (same target-hour coverage at 48h); returned measurements span {named_row.get('first_returned_hour') or 'unknown'} to {named_row.get('latest_measurement') or 'unknown'}.")
+    st.info("These are nearby monitors, not Darussalam: several are AirGradient-provider low-cost devices, the exact device model is not supplied, and short histories may cover only part of a season. Treat the comparison as indicative; the current checked-in snapshot has no 2023–2024 returned readings.")
+    if not result.get("direct_darussalam_2023_2024_available", False):
+        st.info("No listed OpenAQ monitor has measurement history in 2023–2024, so a direct overlap with Darussalam cannot be calculated.")
+    spatial = result.get("spatial_offset_analysis", {})
+    for horizon, analysis in spatial.items():
+        with st.expander(f"Spatial offsets and monitor agreement · {horizon}"):
+            st.dataframe(pd.DataFrame(analysis.get("monitor_pairs", [])).round(2), hide_index=True, width="stretch")
+            spread = analysis.get("model_bias_spread_across_monitors_ug_m3")
+            pct = analysis.get("bias_spread_as_percent_of_pooled_model_bias_magnitude")
+            if spread is not None:
+                st.write(f"Monitor-specific model bias spread: {spread:.1f} µg/m³; {pct:.0f}% of pooled model bias magnitude by scale. This is descriptive, not a causal sensor correction.")
+    if not spatial and result.get("snapshot_audit_status") == "refresh_required":
+        st.info("Shared-hour monitor offsets and their bias-spread analysis are not in this older snapshot.")
+    for location in result.get("locations", []):
+        with st.expander(f"{location['location']} · {location.get('hourly_values_in_query', 0):,} valid hourly values"):
+            st.caption(f"{location['provider']} · {location['reference_or_low_cost']} · sensor: {location['sensor_type']} · units: {location['units']} · license: {location['license']} · attribution: {location['source_attribution']} · {location.get('distance_km')} km from Darussalam.")
+            first = location.get("sensor_history_first")
+            last = location.get("sensor_history_latest")
+            metadata_note = "" if first or last else " (not captured in this report snapshot)"
+            st.write(f"OpenAQ sensor datetimeFirst/Last: {first or 'n/a'} → {last or 'n/a'}{metadata_note}; reported history: {location.get('sensor_history_length_days') if location.get('sensor_history_length_days') is not None else 'n/a'} days. Returned values: {location.get('first_returned_hour') or 'none'} → {location.get('latest_measurement') or 'none'}.")
+            audit = location.get("pagination", {})
+            if audit:
+                st.write(f"Coverage query: {location.get('query_window')} · limit {audit.get('requested_limit_per_page', 'n/a')} per page · {audit.get('pages_requested', 'n/a')} pages · OpenAQ total found: {audit.get('reported_total_found', 'not saved')} · valid hourly values: {location.get('hourly_values_in_query', 0):,} · truncated: {audit.get('truncated', 'unknown')}.")
+                if audit.get("pages"):
+                    st.dataframe(pd.DataFrame(audit["pages"]), hide_index=True, width="stretch")
+            else:
+                st.caption("Pagination totals were not retained in this older report snapshot; regenerate with the builder to audit complete coverage.")
+            if location.get("hourly_values_in_query", 0) == 0:
+                st.info("OpenAQ returned no valid hourly PM₂.₅ values for this sensor in the query window.")
+                continue
+            for horizon, comparison in location.get("comparison", {}).items():
+                if not comparison:
+                    continue
+                st.markdown(f"**{horizon} outlook comparison · different site from Darussalam**")
+                model, baseline = comparison["model"], comparison["seasonal_mean_baseline"]
+                ci = comparison["paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae"]
+                st.dataframe(pd.DataFrame([
+                    {"Series": "Weather/calendar model", "MAE": model["mae_ug_m3"], "Bias": model["bias_ug_m3"], "Correlation": model["correlation"], "Deseasonalized correlation": model.get("deseasonalized_correlation")},
+                    {"Series": "Seasonal mean (month/hour)", "MAE": baseline["mae_ug_m3"], "Bias": baseline["bias_ug_m3"], "Correlation": baseline["correlation"], "Deseasonalized correlation": baseline.get("deseasonalized_correlation") if baseline.get("deseasonalized_correlation") is not None else "n/a"},
+                ]).round(2), hide_index=True, width="stretch")
+                st.caption(f"Paired day-block 95% CI for model − seasonal baseline MAE: [{ci[0]:.2f}, {ci[1]:.2f}] µg/m³.")
+                monthly_rows = [{"Month": month, "Valid hours": count} for month, count in comparison["hours_per_month"].items()]
+                st.dataframe(pd.DataFrame(monthly_rows), hide_index=True, width="stretch")
+                if comparison.get("by_season"):
+                    st.markdown(f"Seasonal detail · {location['location']} · {horizon}")
+                    st.dataframe(pd.DataFrame([{"Season": season, **values} for season, values in comparison["by_season"].items()]).round(2), hide_index=True, width="stretch")
+    st.caption("OpenAQ hourly averages are from different sites and are not Darussalam truth or model inputs. AirGradient describes its outdoor monitors as low-cost; these AirGradient-provider readings are indicative, not reference-grade, while OpenAQ does not identify the exact model. Other sensor types are not inferred. Forecast comparisons use retrospective Open-Meteo Historical Forecast weather. [AirGradient monitor description](https://www.airgradient.com/outdoor/). [OpenAQ terms and attribution](https://docs.openaq.org/about/terms).")
 
 
 def _render_forecast(context: dict) -> None:
@@ -597,7 +658,7 @@ def _render_about(context: dict) -> None:
     st.subheader("Limitations")
     st.markdown("- CAMS Global is a broad model grid, not a monitor at Darussalam; local spikes and spatial differences can be missed.\n- Mendeley and Open-Meteo expose valid-time PM estimates but not per-row CAMS initialization/lead metadata. The alignment uses only values with valid timestamps at or before the issue time, but the historical API does not provide archived run vintages for a strict as-issued replay.\n- CAMS forecast errors vary by year; see the annual source error table in `reports/live_source_decision.md`.\n- Sudden pollution spikes above 400 µg/m³ are often underpredicted. The deployed live-model winter and post-monsoon coverage is shown above; historical station-input coverage is labeled separately.\n- The training target record has a Feb–Jun 2021 measurement gap and comes from one station.\n- Weather inputs are modeled; the forecast is not an official observation or a safe/unsafe health verdict.")
     st.subheader("Terms and updates")
-    st.markdown("Open-Meteo's free API is **non-commercial use only**; see [Open-Meteo terms](https://open-meteo.com/en/terms). CAMS model data attribution is required. The Model Performance page reads a precomputed OpenAQ comparison; nearby monitors are different locations and can be reference-grade, low-cost, or unspecified. Provider, attribution and license are shown as OpenAQ supplies them. Results may cover only one season and should not be read as a Darussalam measurement check. Follow [OpenAQ terms and attribution](https://docs.openaq.org/about/terms) and the monitor provider's license. AirNow archive data is historical only.\n\nThe timestamp currently selected is **" + context["now"].strftime("%Y-%m-%d %H:%M") + " Asia/Dhaka**. When demo data is shown, this is the historical sample time, not the current time.")
+    st.markdown("Open-Meteo's free API is **non-commercial use only**; see [Open-Meteo terms](https://open-meteo.com/en/terms). CAMS model data attribution is required. The Model Performance page reads a precomputed OpenAQ comparison; nearby monitors are different locations, not Darussalam validation. AirGradient describes its outdoor monitors as low-cost, so those readings are indicative rather than reference-grade; OpenAQ does not state the exact device model. Other sensor types are not inferred. Results may cover only part of a year or season. The checked-in comparison snapshot lacks OpenAQ sensor datetimeFirst/datetimeLast and page totals; rebuilding it locally fills those audit fields. Follow [OpenAQ terms and attribution](https://docs.openaq.org/about/terms) and the monitor provider's license. AirNow archive data is historical only.\n\nThe timestamp currently selected is **" + context["now"].strftime("%Y-%m-%d %H:%M") + " Asia/Dhaka**. When demo data is shown, this is the historical sample time, not the current time.")
 
 
 def render_page(page: str, context: dict) -> None:
