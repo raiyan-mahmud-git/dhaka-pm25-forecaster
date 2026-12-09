@@ -188,7 +188,7 @@ Each lead uses its own quantile delta calibrated on 2023 validation aggregates. 
 
 ## Visit-time forecast/past mix
 
-For the 24h outlook, the 24 issue rows are the current local calendar day. At 01:00, rows 02:00–23:00 (22 hours) use the day-1 forecast archive; 00:00 and 01:00 use the past/current-side archive values. At 15:00, rows 16:00–23:00 (8 hours) use day-1 forecasts; 00:00–15:00 use past/current-side values. The t−24h feature columns stay on the past-side weather inputs. Past-side values are modeled archive/reanalysis values, not station observations.
+For the 24h outlook, the 24 issue rows are the current local calendar day. At 01:00, rows 02:00–23:00 (22 hours) use the day-1 forecast archive; 00:00 and 01:00 use the past/current-side archive values. At 15:00, rows 16:00–23:00 (8 hours) use day-1 forecasts; 00:00–15:00 use past/current-side values. The t−24h feature columns stay on the past-side weather inputs. Past-side values are modeled archive/reanalysis values, not station observations. The app uses the nearer 01:00 or 15:00 calibrated delta at other visit times; those additional times were not independently scored.
 
 Deltas are recalibrated on the corresponding 2023 visit-time mix. Results below compare to the seasonal mean on identical dates; negative CI values favor the model. Model F1 CIs are weekly-block bootstrap intervals.
 
