@@ -108,6 +108,29 @@ def test_fetch_sensor_hours_marks_incomplete_page_sequence_as_truncated(monkeypa
     assert audit["truncated"] is True
 
 
+def test_fetch_sensor_hours_continues_later_years_after_request_failure(monkeypatch):
+    import requests
+
+    years = []
+
+    def fake_get(session, path, key, params):
+        year = params["datetime_from"][:4]
+        years.append(year)
+        if year == "2023":
+            raise requests.exceptions.RetryError("mock transient exhaustion")
+        return {"meta": {"limit": 1000, "found": 1},
+                "results": [{"period": {"datetimeTo": f"{year}-01-01T01:00:00Z"}, "value": 10}]}
+
+    monkeypatch.setattr(openaq, "_json_get", fake_get)
+    rows, audit = openaq._fetch_sensor_hours(None, "private", 9, "2024-12-31T23:59:59Z")
+    assert years == ["2023", "2024"]
+    assert len(rows) == 1
+    assert audit["incomplete"] is True
+    assert audit["reported_total_found_by_year"]["2023"]["error_type"] == "RetryError"
+    assert audit["reported_total_found_by_year"]["2024"]["total_found"] == 1
+    assert audit["pages"][-1]["year"] == 2024
+
+
 def test_pooled_bootstrap_keeps_same_day_monitors_in_one_cluster():
     index = pd.DatetimeIndex([
         "2026-01-01 00:00", "2026-01-01 00:00",
@@ -147,17 +170,81 @@ def test_seasonal_baseline_deseasonalized_correlation_is_undefined():
     assert result["deseasonalized_correlation"] is None
 
 
-def test_checked_in_openaq_snapshot_marks_coverage_audit_as_pending():
+def test_refreshed_openaq_snapshot_has_complete_audit_structure_and_no_key_strings():
     import json
     from pathlib import Path
+    import re
 
     report = json.loads((Path(__file__).parents[1] / "reports" / "openaq_comparison.json").read_text(encoding="utf-8"))
-    assert report["snapshot_audit_status"] == "refresh_required"
-    assert report["seasonal_count_row_identification"]["monitor"].startswith("Dhanmondi, Road No. 7")
-    assert report["seasonal_count_row_identification"]["counts"] == [1253, 2041, 1782, 519]
+    assert report["status"] == "ok"
+    assert len(report["locations"]) == 12
     for location in report["locations"]:
-        if location["hourly_values_in_query"]:
-            assert location["pagination_audit_status"].startswith("not captured")
+        assert "sensor_history_first" in location and "sensor_history_latest" in location
+        assert location["sensor_history_first"] or location.get("sensor_history_first_reason")
+        assert location["sensor_history_latest"] or location.get("sensor_history_latest_reason")
+        audit = location["pagination"]
+        assert isinstance(audit["pages_requested"], int)
+        assert isinstance(audit["pages"], list)
+        assert isinstance(audit["truncated"], bool)
+        assert isinstance(audit["incomplete"], bool)
+        assert audit["reported_total_found"] is not None or audit.get("found_total_reason") or audit.get("failure_reason")
+        assert "hours_per_month" in location
+        if audit["incomplete"]:
+            assert audit.get("failure_reason") or audit.get("incomplete_years")
+            assert any(page.get("error_type") for page in audit["pages"])
+    assert set(report["pooled_results"]) == {"24h", "48h"}
+    assert set(report["spatial_offset_analysis"]) == {"24h", "48h"}
+    assert all("paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae" in result
+               for result in report["pooled_results"].values())
+    assert all("monitor_pairs" in result for result in report["spatial_offset_analysis"].values())
+
+    def all_strings(value):
+        if isinstance(value, dict):
+            for key, item in value.items():
+                yield str(key)
+                yield from all_strings(item)
+        elif isinstance(value, list):
+            for item in value:
+                yield from all_strings(item)
+        elif isinstance(value, str):
+            yield value
+
+    assert not any(re.search(r"\b[a-fA-F0-9]{32,}\b", value) for value in all_strings(report))
+
+
+def test_app_comparison_renderer_handles_refreshed_and_old_reports(monkeypatch, tmp_path):
+    import json
+    from contextlib import nullcontext
+    from pathlib import Path
+
+    from app import pages
+
+    class FakeStreamlit:
+        def __getattr__(self, name):
+            if name == "expander":
+                return lambda *args, **kwargs: nullcontext()
+            return lambda *args, **kwargs: None
+
+    monkeypatch.setattr(pages, "st", FakeStreamlit())
+    monkeypatch.setattr(pages, "ROOT_DIR", tmp_path)
+    report_dir = tmp_path / "reports"
+    report_dir.mkdir()
+    source = json.loads((Path(__file__).parents[1] / "reports" / "openaq_comparison.json").read_text(encoding="utf-8"))
+
+    refreshed = report_dir / "openaq_comparison.json"
+    refreshed.write_text(json.dumps(source), encoding="utf-8")
+    pages._render_openaq_comparison()
+
+    # Older snapshots omit the new coverage, pooled, and spatial fields.
+    old = {key: value for key, value in source.items()
+           if key not in {"coverage_audit", "pooled_results", "spatial_offset_analysis"}}
+    for location in old["locations"]:
+        location.pop("pagination", None)
+    refreshed.write_text(json.dumps(old), encoding="utf-8")
+    pages._render_openaq_comparison()
+
+    refreshed.unlink()
+    pages._render_openaq_comparison()
 
 
 def test_precompute_without_key_writes_status_only_and_never_key(monkeypatch, tmp_path):

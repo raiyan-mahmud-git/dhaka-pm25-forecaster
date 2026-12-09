@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from app.pages import parse_published_readme_summary
+from app import pages
 
 
 def test_published_baseline_and_base_rates_are_read_from_readme():
@@ -9,3 +10,36 @@ def test_published_baseline_and_base_rates_are_read_from_readme():
     assert summary["base_rates"]["test"] == {"gt35_5": 79.7, "gt55_5": 59.9}
     assert summary["always_positive"]["24"] == {"f1_35_5": 87.9, "f1_55_5": 73.4}
     assert summary["always_positive"]["48"] == {"f1_35_5": 87.5, "f1_55_5": 72.8}
+
+
+def test_openaq_page_handles_refreshed_old_and_missing_reports(monkeypatch, tmp_path):
+    import json
+    from contextlib import nullcontext
+
+    class FakeStreamlit:
+        def __getattr__(self, name):
+            if name == "expander":
+                return lambda *args, **kwargs: nullcontext()
+            return lambda *args, **kwargs: None
+
+    monkeypatch.setattr(pages, "st", FakeStreamlit())
+    monkeypatch.setattr(pages, "ROOT_DIR", tmp_path)
+    report_dir = tmp_path / "reports"
+    report_dir.mkdir()
+    report_path = report_dir / "openaq_comparison.json"
+    refreshed = json.loads((Path(__file__).parents[1] / "reports" / "openaq_comparison.json").read_text(encoding="utf-8"))
+
+    report_path.write_text(json.dumps(refreshed), encoding="utf-8")
+    pages._render_openaq_comparison()
+
+    old = {key: value for key, value in refreshed.items()
+           if key not in {"coverage_audit", "pooled_results", "spatial_offset_analysis"}}
+    for location in old.get("locations", []):
+        for key in ("pagination", "pagination_incomplete", "hours_per_month",
+                    "sensor_history_first_reason", "sensor_history_latest_reason"):
+            location.pop(key, None)
+    report_path.write_text(json.dumps(old), encoding="utf-8")
+    pages._render_openaq_comparison()
+
+    report_path.unlink()
+    pages._render_openaq_comparison()

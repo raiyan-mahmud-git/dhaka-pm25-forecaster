@@ -225,15 +225,23 @@ def _fetch_sensor_hours(session: requests.Session, api_key: str, sensor_id: int,
         page = 1
         year_rows = 0
         year_found = None
+        year_error = None
         while True:
-            payload = _json_get(
-                session,
-                f"sensors/{sensor_id}/hours",
-                api_key,
-                {"datetime_from": year_from, "datetime_to": year_to,
-                 "limit": OPENAQ_LIMIT, "page": page},
-            )
             requested_pages += 1
+            try:
+                payload = _json_get(
+                    session,
+                    f"sensors/{sensor_id}/hours",
+                    api_key,
+                    {"datetime_from": year_from, "datetime_to": year_to,
+                     "limit": OPENAQ_LIMIT, "page": page},
+                )
+            except requests.RequestException as exc:
+                year_error = type(exc).__name__
+                page_audits.append({"year": year, "page": page, "requested_limit": OPENAQ_LIMIT,
+                                    "response_limit": None, "returned": 0, "total_found": None,
+                                    "error_type": year_error})
+                break  # Preserve the audit and continue with the next calendar year.
             batch = [row for row in payload.get("results", []) if isinstance(row, dict)]
             meta = payload.get("meta") or {}
             raw_found = meta.get("found")
@@ -257,7 +265,9 @@ def _fetch_sensor_hours(session: requests.Session, api_key: str, sensor_id: int,
                 break
             page += 1
         found_by_year[str(year)] = {"total_found": year_found, "rows_received": year_rows,
-                                    "truncated": year_found is not None and year_rows < year_found}
+                                    "truncated": year_found is not None and year_rows < year_found,
+                                    "incomplete": year_error is not None,
+                                    "error_type": year_error}
     # Don't silently discard rows if an upstream overlap occurs at year edges.
     unique = {}
     for row in rows:
@@ -277,6 +287,11 @@ def _fetch_sensor_hours(session: requests.Session, api_key: str, sensor_id: int,
         "rows_received_before_deduplication": sum(v["rows_received"] for v in found_by_year.values()),
         "unique_timestamp_rows": len(rows),
         "truncated": truncated,
+        "incomplete": any(value["incomplete"] for value in found_by_year.values()),
+        "incomplete_years": [
+            {"year": year, "error_type": value["error_type"]}
+            for year, value in found_by_year.items() if value["incomplete"]
+        ],
         "page_cap_reached": False,
     }
 
@@ -536,7 +551,8 @@ def run_openaq_comparison(api_key: str) -> dict[str, Any]:
             pagination = {"requested_limit_per_page": OPENAQ_LIMIT, "pages_requested": 0,
                          "pages": [], "reported_total_found_by_year": {},
                          "reported_total_found": None, "rows_received_before_deduplication": 0,
-                         "unique_timestamp_rows": 0, "truncated": False, "page_cap_reached": False}
+                         "unique_timestamp_rows": 0, "truncated": False, "incomplete": False,
+                         "incomplete_years": [], "page_cap_reached": False}
             sensor_detail = {}
             if sensor and sensor.get("id") is not None:
                 try:
@@ -550,6 +566,27 @@ def run_openaq_comparison(api_key: str) -> dict[str, Any]:
                     series = _hourly_series(rows, _sensor_unit(sensor))
                 except requests.RequestException as exc:
                     fetch_error = type(exc).__name__
+                    pagination["incomplete"] = True
+                    pagination["failure_reason"] = fetch_error
+            elif not sensor:
+                pagination["failure_reason"] = "No PM2.5 sensor identified"
+                pagination["found_total_reason"] = "No PM2.5 sensor was identified, so no hourly endpoint was queried"
+            if pagination.get("incomplete"):
+                failed_years = pagination.get("incomplete_years", [])
+                fetch_error = "; ".join(
+                    f"{failed.get('year')}: {failed.get('error_type')}" for failed in failed_years
+                ) or fetch_error
+            month_counts = {}
+            if sensor and sensor.get("id") is not None:
+                year_audit = pagination.get("reported_total_found_by_year", {})
+                for month in pd.period_range(COMPARISON_START, today.isoformat(), freq="M"):
+                    year_key = str(month.year)
+                    status = year_audit.get(year_key)
+                    if status is None or status.get("incomplete"):
+                        month_counts[str(month)] = None
+                    else:
+                        month_counts[str(month)] = int(((series.index.year == month.year) &
+                                                        (series.index.month == month.month)).sum())
             latest = series.index.max() if not series.empty else None
             sensor_type = None if not sensor else (sensor.get("sensorType") or sensor.get("sensor_type") or sensor.get("type") or sensor.get("instrument"))
             if isinstance(sensor_type, dict):
@@ -566,7 +603,16 @@ def run_openaq_comparison(api_key: str) -> dict[str, Any]:
                 sensor_class = "Not stated by OpenAQ"
             latest_sensor_value = None if not sensor else _sensor_datetime(sensor, "datetimeLast")
             history_start_value = _sensor_datetime(sensor, "datetimeFirst") if sensor else None
+            history_latest_value = latest_sensor_value
             history_start = history_start_value or "Not supplied by OpenAQ" if sensor else "No PM2.5 sensor identified"
+            missing_start_reason = None
+            missing_latest_reason = None
+            if not sensor:
+                missing_start_reason = missing_latest_reason = "No PM2.5 sensor identified"
+            elif not history_start_value:
+                missing_start_reason = "OpenAQ sensor detail did not include datetimeFirst"
+            if sensor and not history_latest_value:
+                missing_latest_reason = "OpenAQ sensor detail did not include datetimeLast"
             history_length_days = None
             if latest_sensor_value and history_start_value:
                 try:
@@ -585,10 +631,14 @@ def run_openaq_comparison(api_key: str) -> dict[str, Any]:
                 "sensor_history_length_days": history_length_days,
                 "sensor_history_latest": latest_sensor_value,
                 "sensor_history_first": history_start_value,
+                "sensor_history_first_reason": missing_start_reason,
+                "sensor_history_latest_reason": missing_latest_reason,
                 "first_returned_hour": series.index.min().isoformat() if not series.empty else None,
                 "latest_measurement": latest.isoformat() if latest is not None else None,
                 "hourly_values_in_query": int(len(series)),
+                "hours_per_month": month_counts,
                 "pagination": pagination,
+                "pagination_incomplete": bool(pagination.get("incomplete")),
                 "query_window": f"{COMPARISON_START} through {today.isoformat()}",
                 "fetch_error": fetch_error,
                 "series": series,
@@ -642,6 +692,7 @@ def run_openaq_comparison(api_key: str) -> dict[str, Any]:
                 "first_returned_measurement": min(first_data_dates) if first_data_dates else None,
                 "last_returned_measurement": max(last_data_dates) if last_data_dates else None,
                 "any_monitor_truncated": any(loc.get("pagination", {}).get("truncated", False) for loc in output),
+                "any_monitor_incomplete": any(loc.get("pagination", {}).get("incomplete", False) for loc in output),
             },
             "pooled_results": pooled,
             "spatial_offset_analysis": spatial,

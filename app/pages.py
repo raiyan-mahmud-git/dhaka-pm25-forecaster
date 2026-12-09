@@ -201,6 +201,9 @@ def _render_openaq_comparison() -> None:
     st.caption(f"Window: {result.get('comparison_period', 'sensor history metadata only')} · {result.get('locations_inspected', 0)} nearest locations inspected · OpenAQ API v3. Provider and attribution fields are shown as supplied by OpenAQ; follow OpenAQ and provider terms.")
     if result.get("snapshot_audit_status") == "refresh_required":
         st.warning("This checked-in result predates the coverage audit. It has returned-value dates and monthly counts, but not sensor datetimeFirst/datetimeLast, pagination totals, pooled confidence intervals, or shared-hour monitor offsets. Refresh the report locally to populate those fields.")
+    incomplete_locations = result.get("coverage_audit", {}).get("incomplete_locations", [])
+    if incomplete_locations:
+        st.warning("Hourly history is incomplete for " + ", ".join(incomplete_locations) + ". The report records the failed year/page; rerun the local builder to retry those years.")
     summary_rows = []
     for location in result.get("locations", []):
         for horizon, comparison in location.get("comparison", {}).items():
@@ -258,27 +261,42 @@ def _render_openaq_comparison() -> None:
         with st.expander(f"Spatial offsets and monitor agreement · {horizon}"):
             st.dataframe(pd.DataFrame(analysis.get("monitor_pairs", [])).round(2), hide_index=True, width="stretch")
             spread = analysis.get("model_bias_spread_across_monitors_ug_m3")
-            pct = analysis.get("bias_spread_as_percent_of_pooled_model_bias_magnitude")
+            pct = analysis.get("bias_spread_as_percent_of_common_window_pooled_model_bias_magnitude")
             if spread is not None:
                 st.write(f"Monitor-specific model bias spread: {spread:.1f} µg/m³; {pct:.0f}% of pooled model bias magnitude by scale. This is descriptive, not a causal sensor correction.")
+            st.caption(f"{analysis.get('common_all_monitor_hours', 0)} hours are shared by every compared monitor. For each individual pair, the same model predictions are compared on shared hours, so the pairwise difference in model-minus-monitor bias equals the negative of the measured monitor-to-monitor offset. This describes location differences and does not identify sensor error.")
     if not spatial and result.get("snapshot_audit_status") == "refresh_required":
         st.info("Shared-hour monitor offsets and their bias-spread analysis are not in this older snapshot.")
     for location in result.get("locations", []):
-        with st.expander(f"{location['location']} · {location.get('hourly_values_in_query', 0):,} valid hourly values"):
+        audit = location.get("pagination", {})
+        flag = " · INCOMPLETE" if audit.get("incomplete") else (" · TRUNCATED" if audit.get("truncated") else "")
+        with st.expander(f"{location['location']} · {location.get('hourly_values_in_query', 0):,} valid hourly values{flag}"):
             st.caption(f"{location['provider']} · {location['reference_or_low_cost']} · sensor: {location['sensor_type']} · units: {location['units']} · license: {location['license']} · attribution: {location['source_attribution']} · {location.get('distance_km')} km from Darussalam.")
             first = location.get("sensor_history_first")
             last = location.get("sensor_history_latest")
-            metadata_note = "" if first or last else " (not captured in this report snapshot)"
-            st.write(f"OpenAQ sensor datetimeFirst/Last: {first or 'n/a'} → {last or 'n/a'}{metadata_note}; reported history: {location.get('sensor_history_length_days') if location.get('sensor_history_length_days') is not None else 'n/a'} days. Returned values: {location.get('first_returned_hour') or 'none'} → {location.get('latest_measurement') or 'none'}.")
-            audit = location.get("pagination", {})
+            first_reason = location.get("sensor_history_first_reason")
+            last_reason = location.get("sensor_history_latest_reason")
+            first_label = first or f"n/a ({first_reason or 'no reason recorded'})"
+            last_label = last or f"n/a ({last_reason or 'no reason recorded'})"
+            st.write(f"OpenAQ sensor datetimeFirst/Last: {first_label} → {last_label}; reported history: {location.get('sensor_history_length_days') if location.get('sensor_history_length_days') is not None else 'n/a'} days. Returned values: {location.get('first_returned_hour') or 'none'} → {location.get('latest_measurement') or 'none'}.")
             if audit:
-                st.write(f"Coverage query: {location.get('query_window')} · limit {audit.get('requested_limit_per_page', 'n/a')} per page · {audit.get('pages_requested', 'n/a')} pages · OpenAQ total found: {audit.get('reported_total_found', 'not saved')} · valid hourly values: {location.get('hourly_values_in_query', 0):,} · truncated: {audit.get('truncated', 'unknown')}.")
+                st.write(f"Coverage query: {location.get('query_window')} · limit {audit.get('requested_limit_per_page', 'n/a')} per page · {audit.get('pages_requested', 'n/a')} page requests · OpenAQ total found: {audit.get('reported_total_found') if audit.get('reported_total_found') is not None else audit.get('found_total_reason', 'unavailable')} · valid hourly values: {location.get('hourly_values_in_query', 0):,} · truncated: {audit.get('truncated', 'unknown')} · incomplete: {audit.get('incomplete', 'unknown')}.")
                 if audit.get("pages"):
                     st.dataframe(pd.DataFrame(audit["pages"]), hide_index=True, width="stretch")
+                if audit.get("failure_reason"):
+                    st.warning(audit["failure_reason"])
             else:
                 st.caption("Pagination totals were not retained in this older report snapshot; regenerate with the builder to audit complete coverage.")
+            month_counts = location.get("hours_per_month")
+            if month_counts:
+                monthly_rows = [{"Month": month, "Valid hours": count if count is not None else "not fetched"}
+                                for month, count in month_counts.items()]
+                st.dataframe(pd.DataFrame(monthly_rows), hide_index=True, width="stretch")
             if location.get("hourly_values_in_query", 0) == 0:
-                st.info("OpenAQ returned no valid hourly PM₂.₅ values for this sensor in the query window.")
+                if audit.get("incomplete"):
+                    st.info("The hourly history request failed before values were retrieved. A displayed total of zero means not fetched, not that the monitor had no readings.")
+                else:
+                    st.info("OpenAQ completed the query and reported no valid hourly PM₂.₅ values for this sensor in the query window.")
                 continue
             for horizon, comparison in location.get("comparison", {}).items():
                 if not comparison:
@@ -291,8 +309,9 @@ def _render_openaq_comparison() -> None:
                     {"Series": "Seasonal mean (month/hour)", "MAE": baseline["mae_ug_m3"], "Bias": baseline["bias_ug_m3"], "Correlation": baseline["correlation"], "Deseasonalized correlation": baseline.get("deseasonalized_correlation") if baseline.get("deseasonalized_correlation") is not None else "n/a"},
                 ]).round(2), hide_index=True, width="stretch")
                 st.caption(f"Paired day-block 95% CI for model − seasonal baseline MAE: [{ci[0]:.2f}, {ci[1]:.2f}] µg/m³.")
-                monthly_rows = [{"Month": month, "Valid hours": count} for month, count in comparison["hours_per_month"].items()]
-                st.dataframe(pd.DataFrame(monthly_rows), hide_index=True, width="stretch")
+                if not month_counts:
+                    monthly_rows = [{"Month": month, "Valid hours": count} for month, count in comparison["hours_per_month"].items()]
+                    st.dataframe(pd.DataFrame(monthly_rows), hide_index=True, width="stretch")
                 if comparison.get("by_season"):
                     st.markdown(f"Seasonal detail · {location['location']} · {horizon}")
                     st.dataframe(pd.DataFrame([{"Season": season, **values} for season, values in comparison["by_season"].items()]).round(2), hide_index=True, width="stretch")
@@ -658,7 +677,7 @@ def _render_about(context: dict) -> None:
     st.subheader("Limitations")
     st.markdown("- CAMS Global is a broad model grid, not a monitor at Darussalam; local spikes and spatial differences can be missed.\n- Mendeley and Open-Meteo expose valid-time PM estimates but not per-row CAMS initialization/lead metadata. The alignment uses only values with valid timestamps at or before the issue time, but the historical API does not provide archived run vintages for a strict as-issued replay.\n- CAMS forecast errors vary by year; see the annual source error table in `reports/live_source_decision.md`.\n- Sudden pollution spikes above 400 µg/m³ are often underpredicted. The deployed live-model winter and post-monsoon coverage is shown above; historical station-input coverage is labeled separately.\n- The training target record has a Feb–Jun 2021 measurement gap and comes from one station.\n- Weather inputs are modeled; the forecast is not an official observation or a safe/unsafe health verdict.")
     st.subheader("Terms and updates")
-    st.markdown("Open-Meteo's free API is **non-commercial use only**; see [Open-Meteo terms](https://open-meteo.com/en/terms). CAMS model data attribution is required. The Model Performance page reads a precomputed OpenAQ comparison; nearby monitors are different locations, not Darussalam validation. AirGradient describes its outdoor monitors as low-cost, so those readings are indicative rather than reference-grade; OpenAQ does not state the exact device model. Other sensor types are not inferred. Results may cover only part of a year or season. The checked-in comparison snapshot lacks OpenAQ sensor datetimeFirst/datetimeLast and page totals; rebuilding it locally fills those audit fields. Follow [OpenAQ terms and attribution](https://docs.openaq.org/about/terms) and the monitor provider's license. AirNow archive data is historical only.\n\nThe timestamp currently selected is **" + context["now"].strftime("%Y-%m-%d %H:%M") + " Asia/Dhaka**. When demo data is shown, this is the historical sample time, not the current time.")
+    st.markdown("Open-Meteo's free API is **non-commercial use only**; see [Open-Meteo terms](https://open-meteo.com/en/terms). CAMS model data attribution is required. The Model Performance page reads a precomputed OpenAQ comparison; nearby monitors are different locations, not Darussalam validation. The refreshed OpenAQ snapshot has sensor metadata dates in 2026 only (Feb 11–Dec 9); returned hourly values are also from 2026, with two sensor histories marked incomplete after request retries. There is no 2023–2024 overlap with Darussalam. AirGradient describes its outdoor monitors as low-cost, so those readings are indicative rather than reference-grade; OpenAQ does not state the exact device model. Histories are sparse and many cover only November–December. Pairwise site offsets can account for the full observed difference in model-minus-monitor bias on the same shared hours, but cannot distinguish site variation from sensor error. Follow [OpenAQ terms and attribution](https://docs.openaq.org/about/terms) and the monitor provider's license. AirNow archive data is historical only.\n\nThe timestamp currently selected is **" + context["now"].strftime("%Y-%m-%d %H:%M") + " Asia/Dhaka**. When demo data is shown, this is the historical sample time, not the current time.")
 
 
 def render_page(page: str, context: dict) -> None:

@@ -9,35 +9,103 @@
       "license": "CC BY 4.0",
       "source_attribution": "OpenAQ (source attribution not supplied)",
       "sensor_type": "Not stated by OpenAQ",
-      "reference_or_low_cost": "Not stated by OpenAQ",
+      "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
       "units": "\u00b5g/m\u00b3",
-      "sensor_history_start": "Not supplied by OpenAQ",
-      "sensor_history_length_days": null,
-      "sensor_history_latest": null,
+      "sensor_history_start": "2026-11-08T21:00:00+06:00",
+      "sensor_history_length_days": 30,
+      "sensor_history_latest": "2026-12-09T15:00:00+06:00",
+      "sensor_history_first": "2026-11-08T21:00:00+06:00",
       "first_returned_hour": "2026-11-08T21:00:00",
-      "latest_measurement": "2026-12-09T11:00:00",
-      "hourly_values_in_query": 712,
+      "latest_measurement": "2026-12-09T15:00:00",
+      "hourly_values_in_query": 716,
+      "pagination": {
+        "requested_limit_per_page": 1000,
+        "pages_requested": 4,
+        "pages": [
+          {
+            "year": 2023,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2024,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2025,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2026,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 716,
+            "total_found": 716
+          }
+        ],
+        "reported_total_found_by_year": {
+          "2023": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2024": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2025": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2026": {
+            "total_found": 716,
+            "rows_received": 716,
+            "truncated": false
+          }
+        },
+        "reported_total_found": 716,
+        "rows_received_before_deduplication": 716,
+        "unique_timestamp_rows": 716,
+        "truncated": false,
+        "page_cap_reached": false,
+        "incomplete": false,
+        "incomplete_years": []
+      },
       "query_window": "2023-01-01 through 2026-12-09",
       "fetch_error": null,
       "eligible_for_model_comparison": true,
       "comparison": {
         "24h": {
-          "n": 712,
+          "n": 716,
           "model": {
-            "mae_ug_m3": 52.33772683932041,
-            "bias_ug_m3": -19.800224720936022,
-            "correlation": 0.6654970736387757,
-            "deseasonalized_correlation": 0.43201396379760265
+            "mae_ug_m3": 52.264269478108936,
+            "bias_ug_m3": -19.470676766168406,
+            "correlation": 0.6647784426402132,
+            "deseasonalized_correlation": 0.4298748170759429
           },
           "seasonal_mean_baseline": {
-            "mae_ug_m3": 60.40355719562126,
-            "bias_ug_m3": -12.503262708669839,
-            "correlation": 0.5488282925102224,
+            "mae_ug_m3": 60.37088408354045,
+            "bias_ug_m3": -12.128635150894263,
+            "correlation": 0.5479166418574448,
             "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
-            -13.49923528000171,
-            -3.1195420818094086
+            -13.510058128173062,
+            -3.197690499621521
           ],
           "hours_per_month": {
             "1": 0,
@@ -51,35 +119,39 @@
             "9": 0,
             "10": 0,
             "11": 525,
-            "12": 187
+            "12": 191
           },
+          "months_covered": [
+            11,
+            12
+          ],
           "by_season": {
             "Winter": {
-              "n": 712,
-              "mae_ug_m3": 52.33772683932041,
-              "bias_ug_m3": -19.800224720936022,
-              "correlation": 0.6654970736387757,
-              "deseasonalized_correlation": 0.43201396379760265
+              "n": 716,
+              "mae_ug_m3": 52.264269478108936,
+              "bias_ug_m3": -19.470676766168406,
+              "correlation": 0.6647784426402132,
+              "deseasonalized_correlation": 0.4298748170759429
             }
           }
         },
         "48h": {
-          "n": 712,
+          "n": 716,
           "model": {
-            "mae_ug_m3": 58.93640287254309,
-            "bias_ug_m3": -16.931331847216953,
-            "correlation": 0.5868619140928546,
-            "deseasonalized_correlation": 0.2751573066943467
+            "mae_ug_m3": 59.00898419840255,
+            "bias_ug_m3": -16.43490842795102,
+            "correlation": 0.5826887589146146,
+            "deseasonalized_correlation": 0.2641919532339936
           },
           "seasonal_mean_baseline": {
-            "mae_ug_m3": 60.40355719562126,
-            "bias_ug_m3": -12.503262708669839,
-            "correlation": 0.5488282925102224,
+            "mae_ug_m3": 60.37088408354045,
+            "bias_ug_m3": -12.128635150894263,
+            "correlation": 0.5479166418574448,
             "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
-            -5.322479533776854,
-            2.826463628484849
+            -5.160528389542418,
+            2.9300311129730217
           ],
           "hours_per_month": {
             "1": 0,
@@ -93,21 +165,76 @@
             "9": 0,
             "10": 0,
             "11": 525,
-            "12": 187
+            "12": 191
           },
+          "months_covered": [
+            11,
+            12
+          ],
           "by_season": {
             "Winter": {
-              "n": 712,
-              "mae_ug_m3": 58.93640287254309,
-              "bias_ug_m3": -16.931331847216953,
-              "correlation": 0.5868619140928546,
-              "deseasonalized_correlation": 0.2751573066943467
+              "n": 716,
+              "mae_ug_m3": 59.00898419840255,
+              "bias_ug_m3": -16.43490842795102,
+              "correlation": 0.5826887589146146,
+              "deseasonalized_correlation": 0.2641919532339936
             }
           }
         }
       },
-      "pagination_audit_status": "not captured in this legacy snapshot; fresh builder will record every page and meta.found",
-      "sensor_datetime_metadata_status": "not captured in this legacy snapshot; do not interpret as absent OpenAQ history"
+      "sensor_history_first_reason": null,
+      "sensor_history_latest_reason": null,
+      "pagination_incomplete": false,
+      "hours_per_month": {
+        "2023-01": 0,
+        "2023-02": 0,
+        "2023-03": 0,
+        "2023-04": 0,
+        "2023-05": 0,
+        "2023-06": 0,
+        "2023-07": 0,
+        "2023-08": 0,
+        "2023-09": 0,
+        "2023-10": 0,
+        "2023-11": 0,
+        "2023-12": 0,
+        "2024-01": 0,
+        "2024-02": 0,
+        "2024-03": 0,
+        "2024-04": 0,
+        "2024-05": 0,
+        "2024-06": 0,
+        "2024-07": 0,
+        "2024-08": 0,
+        "2024-09": 0,
+        "2024-10": 0,
+        "2024-11": 0,
+        "2024-12": 0,
+        "2025-01": 0,
+        "2025-02": 0,
+        "2025-03": 0,
+        "2025-04": 0,
+        "2025-05": 0,
+        "2025-06": 0,
+        "2025-07": 0,
+        "2025-08": 0,
+        "2025-09": 0,
+        "2025-10": 0,
+        "2025-11": 0,
+        "2025-12": 0,
+        "2026-01": 0,
+        "2026-02": 0,
+        "2026-03": 0,
+        "2026-04": 0,
+        "2026-05": 0,
+        "2026-06": 0,
+        "2026-07": 0,
+        "2026-08": 0,
+        "2026-09": 0,
+        "2026-10": 0,
+        "2026-11": 525,
+        "2026-12": 191
+      }
     },
     {
       "location": "Adabor-Baitul Aman Housing [DPHI-C2AHR Unit, JU (s18)]",
@@ -118,20 +245,139 @@
       "license": "CC BY 4.0",
       "source_attribution": "OpenAQ (source attribution not supplied)",
       "sensor_type": "Not stated by OpenAQ",
-      "reference_or_low_cost": "Not stated by OpenAQ",
+      "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
       "units": "\u00b5g/m\u00b3",
       "sensor_history_start": "Not supplied by OpenAQ",
       "sensor_history_length_days": null,
       "sensor_history_latest": null,
+      "sensor_history_first": null,
       "first_returned_hour": null,
       "latest_measurement": null,
       "hourly_values_in_query": 0,
+      "pagination": {
+        "requested_limit_per_page": 1000,
+        "pages_requested": 4,
+        "pages": [
+          {
+            "year": 2023,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2024,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2025,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2026,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          }
+        ],
+        "reported_total_found_by_year": {
+          "2023": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2024": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2025": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2026": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          }
+        },
+        "reported_total_found": 0,
+        "rows_received_before_deduplication": 0,
+        "unique_timestamp_rows": 0,
+        "truncated": false,
+        "page_cap_reached": false,
+        "incomplete": false,
+        "incomplete_years": []
+      },
       "query_window": "2023-01-01 through 2026-12-09",
       "fetch_error": null,
       "eligible_for_model_comparison": false,
       "comparison": {},
-      "pagination_audit_status": "not captured in this legacy snapshot; fresh builder will record every page and meta.found",
-      "sensor_datetime_metadata_status": "not captured in this legacy snapshot; do not interpret as absent OpenAQ history"
+      "sensor_history_first_reason": "Not supplied by OpenAQ",
+      "sensor_history_latest_reason": "OpenAQ sensor detail has no datetimeLast value",
+      "pagination_incomplete": false,
+      "hours_per_month": {
+        "2023-01": 0,
+        "2023-02": 0,
+        "2023-03": 0,
+        "2023-04": 0,
+        "2023-05": 0,
+        "2023-06": 0,
+        "2023-07": 0,
+        "2023-08": 0,
+        "2023-09": 0,
+        "2023-10": 0,
+        "2023-11": 0,
+        "2023-12": 0,
+        "2024-01": 0,
+        "2024-02": 0,
+        "2024-03": 0,
+        "2024-04": 0,
+        "2024-05": 0,
+        "2024-06": 0,
+        "2024-07": 0,
+        "2024-08": 0,
+        "2024-09": 0,
+        "2024-10": 0,
+        "2024-11": 0,
+        "2024-12": 0,
+        "2025-01": 0,
+        "2025-02": 0,
+        "2025-03": 0,
+        "2025-04": 0,
+        "2025-05": 0,
+        "2025-06": 0,
+        "2025-07": 0,
+        "2025-08": 0,
+        "2025-09": 0,
+        "2025-10": 0,
+        "2025-11": 0,
+        "2025-12": 0,
+        "2026-01": 0,
+        "2026-02": 0,
+        "2026-03": 0,
+        "2026-04": 0,
+        "2026-05": 0,
+        "2026-06": 0,
+        "2026-07": 0,
+        "2026-08": 0,
+        "2026-09": 0,
+        "2026-10": 0,
+        "2026-11": 0,
+        "2026-12": 0
+      }
     },
     {
       "location": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
@@ -142,35 +388,103 @@
       "license": "CC BY 4.0",
       "source_attribution": "OpenAQ (source attribution not supplied)",
       "sensor_type": "Not stated by OpenAQ",
-      "reference_or_low_cost": "Not stated by OpenAQ",
+      "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
       "units": "\u00b5g/m\u00b3",
-      "sensor_history_start": "Not supplied by OpenAQ",
-      "sensor_history_length_days": null,
-      "sensor_history_latest": null,
+      "sensor_history_start": "2026-11-06T18:00:00+06:00",
+      "sensor_history_length_days": 32,
+      "sensor_history_latest": "2026-12-09T15:00:00+06:00",
+      "sensor_history_first": "2026-11-06T18:00:00+06:00",
       "first_returned_hour": "2026-11-06T18:00:00",
-      "latest_measurement": "2026-12-09T11:00:00",
-      "hourly_values_in_query": 637,
+      "latest_measurement": "2026-12-09T15:00:00",
+      "hourly_values_in_query": 641,
+      "pagination": {
+        "requested_limit_per_page": 1000,
+        "pages_requested": 4,
+        "pages": [
+          {
+            "year": 2023,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2024,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2025,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2026,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 641,
+            "total_found": 641
+          }
+        ],
+        "reported_total_found_by_year": {
+          "2023": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2024": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2025": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2026": {
+            "total_found": 641,
+            "rows_received": 641,
+            "truncated": false
+          }
+        },
+        "reported_total_found": 641,
+        "rows_received_before_deduplication": 641,
+        "unique_timestamp_rows": 641,
+        "truncated": false,
+        "page_cap_reached": false,
+        "incomplete": false,
+        "incomplete_years": []
+      },
       "query_window": "2023-01-01 through 2026-12-09",
       "fetch_error": null,
       "eligible_for_model_comparison": true,
       "comparison": {
         "24h": {
-          "n": 637,
+          "n": 641,
           "model": {
-            "mae_ug_m3": 60.557850947592186,
-            "bias_ug_m3": -18.52501090945893,
-            "correlation": 0.37064755281951706,
-            "deseasonalized_correlation": 0.41096177321268307
+            "mae_ug_m3": 60.38226960248029,
+            "bias_ug_m3": -18.30745165771524,
+            "correlation": 0.3722553383024015,
+            "deseasonalized_correlation": 0.408889046350988
           },
           "seasonal_mean_baseline": {
-            "mae_ug_m3": 65.02621975151027,
-            "bias_ug_m3": -11.718352256485272,
-            "correlation": 0.22017970305660983,
+            "mae_ug_m3": 64.91030852959621,
+            "bias_ug_m3": -11.447379261854115,
+            "correlation": 0.221498663068768,
             "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
-            -9.914782226730042,
-            0.7303152707491354
+            -9.916217051469914,
+            0.5242278252360112
           ],
           "hours_per_month": {
             "1": 0,
@@ -184,35 +498,39 @@
             "9": 0,
             "10": 0,
             "11": 443,
-            "12": 194
+            "12": 198
           },
+          "months_covered": [
+            11,
+            12
+          ],
           "by_season": {
             "Winter": {
-              "n": 637,
-              "mae_ug_m3": 60.557850947592186,
-              "bias_ug_m3": -18.52501090945893,
-              "correlation": 0.37064755281951706,
-              "deseasonalized_correlation": 0.41096177321268307
+              "n": 641,
+              "mae_ug_m3": 60.38226960248029,
+              "bias_ug_m3": -18.30745165771524,
+              "correlation": 0.3722553383024015,
+              "deseasonalized_correlation": 0.408889046350988
             }
           }
         },
         "48h": {
-          "n": 637,
+          "n": 641,
           "model": {
-            "mae_ug_m3": 63.36932136259063,
-            "bias_ug_m3": -16.09896990176205,
-            "correlation": 0.26626381414617234,
-            "deseasonalized_correlation": 0.17960920029166713
+            "mae_ug_m3": 63.280142821803075,
+            "bias_ug_m3": -15.692246468981091,
+            "correlation": 0.2664230040261854,
+            "deseasonalized_correlation": 0.17127074842643825
           },
           "seasonal_mean_baseline": {
-            "mae_ug_m3": 65.02621975151027,
-            "bias_ug_m3": -11.718352256485272,
-            "correlation": 0.22017970305660983,
+            "mae_ug_m3": 64.91030852959621,
+            "bias_ug_m3": -11.447379261854115,
+            "correlation": 0.221498663068768,
             "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
             -7.013641697616574,
-            3.570859846963736
+            3.565822912512511
           ],
           "hours_per_month": {
             "1": 0,
@@ -226,21 +544,76 @@
             "9": 0,
             "10": 0,
             "11": 443,
-            "12": 194
+            "12": 198
           },
+          "months_covered": [
+            11,
+            12
+          ],
           "by_season": {
             "Winter": {
-              "n": 637,
-              "mae_ug_m3": 63.36932136259063,
-              "bias_ug_m3": -16.09896990176205,
-              "correlation": 0.26626381414617234,
-              "deseasonalized_correlation": 0.17960920029166713
+              "n": 641,
+              "mae_ug_m3": 63.280142821803075,
+              "bias_ug_m3": -15.692246468981091,
+              "correlation": 0.2664230040261854,
+              "deseasonalized_correlation": 0.17127074842643825
             }
           }
         }
       },
-      "pagination_audit_status": "not captured in this legacy snapshot; fresh builder will record every page and meta.found",
-      "sensor_datetime_metadata_status": "not captured in this legacy snapshot; do not interpret as absent OpenAQ history"
+      "sensor_history_first_reason": null,
+      "sensor_history_latest_reason": null,
+      "pagination_incomplete": false,
+      "hours_per_month": {
+        "2023-01": 0,
+        "2023-02": 0,
+        "2023-03": 0,
+        "2023-04": 0,
+        "2023-05": 0,
+        "2023-06": 0,
+        "2023-07": 0,
+        "2023-08": 0,
+        "2023-09": 0,
+        "2023-10": 0,
+        "2023-11": 0,
+        "2023-12": 0,
+        "2024-01": 0,
+        "2024-02": 0,
+        "2024-03": 0,
+        "2024-04": 0,
+        "2024-05": 0,
+        "2024-06": 0,
+        "2024-07": 0,
+        "2024-08": 0,
+        "2024-09": 0,
+        "2024-10": 0,
+        "2024-11": 0,
+        "2024-12": 0,
+        "2025-01": 0,
+        "2025-02": 0,
+        "2025-03": 0,
+        "2025-04": 0,
+        "2025-05": 0,
+        "2025-06": 0,
+        "2025-07": 0,
+        "2025-08": 0,
+        "2025-09": 0,
+        "2025-10": 0,
+        "2025-11": 0,
+        "2025-12": 0,
+        "2026-01": 0,
+        "2026-02": 0,
+        "2026-03": 0,
+        "2026-04": 0,
+        "2026-05": 0,
+        "2026-06": 0,
+        "2026-07": 0,
+        "2026-08": 0,
+        "2026-09": 0,
+        "2026-10": 0,
+        "2026-11": 443,
+        "2026-12": 198
+      }
     },
     {
       "location": "Mirpur-Paikpara [DPHI-C2AHR Unit, JU (s1)]",
@@ -251,20 +624,139 @@
       "license": "CC BY 4.0",
       "source_attribution": "OpenAQ (source attribution not supplied)",
       "sensor_type": "Not stated by OpenAQ",
-      "reference_or_low_cost": "Not stated by OpenAQ",
+      "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
       "units": "\u00b5g/m\u00b3",
       "sensor_history_start": "Not supplied by OpenAQ",
       "sensor_history_length_days": null,
       "sensor_history_latest": null,
+      "sensor_history_first": null,
       "first_returned_hour": null,
       "latest_measurement": null,
       "hourly_values_in_query": 0,
+      "pagination": {
+        "requested_limit_per_page": 1000,
+        "pages_requested": 4,
+        "pages": [
+          {
+            "year": 2023,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2024,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2025,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2026,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          }
+        ],
+        "reported_total_found_by_year": {
+          "2023": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2024": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2025": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2026": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          }
+        },
+        "reported_total_found": 0,
+        "rows_received_before_deduplication": 0,
+        "unique_timestamp_rows": 0,
+        "truncated": false,
+        "page_cap_reached": false,
+        "incomplete": false,
+        "incomplete_years": []
+      },
       "query_window": "2023-01-01 through 2026-12-09",
       "fetch_error": null,
       "eligible_for_model_comparison": false,
       "comparison": {},
-      "pagination_audit_status": "not captured in this legacy snapshot; fresh builder will record every page and meta.found",
-      "sensor_datetime_metadata_status": "not captured in this legacy snapshot; do not interpret as absent OpenAQ history"
+      "sensor_history_first_reason": "Not supplied by OpenAQ",
+      "sensor_history_latest_reason": "OpenAQ sensor detail has no datetimeLast value",
+      "pagination_incomplete": false,
+      "hours_per_month": {
+        "2023-01": 0,
+        "2023-02": 0,
+        "2023-03": 0,
+        "2023-04": 0,
+        "2023-05": 0,
+        "2023-06": 0,
+        "2023-07": 0,
+        "2023-08": 0,
+        "2023-09": 0,
+        "2023-10": 0,
+        "2023-11": 0,
+        "2023-12": 0,
+        "2024-01": 0,
+        "2024-02": 0,
+        "2024-03": 0,
+        "2024-04": 0,
+        "2024-05": 0,
+        "2024-06": 0,
+        "2024-07": 0,
+        "2024-08": 0,
+        "2024-09": 0,
+        "2024-10": 0,
+        "2024-11": 0,
+        "2024-12": 0,
+        "2025-01": 0,
+        "2025-02": 0,
+        "2025-03": 0,
+        "2025-04": 0,
+        "2025-05": 0,
+        "2025-06": 0,
+        "2025-07": 0,
+        "2025-08": 0,
+        "2025-09": 0,
+        "2025-10": 0,
+        "2025-11": 0,
+        "2025-12": 0,
+        "2026-01": 0,
+        "2026-02": 0,
+        "2026-03": 0,
+        "2026-04": 0,
+        "2026-05": 0,
+        "2026-06": 0,
+        "2026-07": 0,
+        "2026-08": 0,
+        "2026-09": 0,
+        "2026-10": 0,
+        "2026-11": 0,
+        "2026-12": 0
+      }
     },
     {
       "location": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
@@ -275,35 +767,103 @@
       "license": "CC BY 4.0",
       "source_attribution": "OpenAQ (source attribution not supplied)",
       "sensor_type": "Not stated by OpenAQ",
-      "reference_or_low_cost": "Not stated by OpenAQ",
+      "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
       "units": "\u00b5g/m\u00b3",
-      "sensor_history_start": "Not supplied by OpenAQ",
-      "sensor_history_length_days": null,
-      "sensor_history_latest": null,
+      "sensor_history_start": "2026-11-08T21:00:00+06:00",
+      "sensor_history_length_days": 30,
+      "sensor_history_latest": "2026-12-09T15:00:00+06:00",
+      "sensor_history_first": "2026-11-08T21:00:00+06:00",
       "first_returned_hour": "2026-11-08T21:00:00",
-      "latest_measurement": "2026-12-09T11:00:00",
-      "hourly_values_in_query": 718,
+      "latest_measurement": "2026-12-09T15:00:00",
+      "hourly_values_in_query": 722,
+      "pagination": {
+        "requested_limit_per_page": 1000,
+        "pages_requested": 4,
+        "pages": [
+          {
+            "year": 2023,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2024,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2025,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2026,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 722,
+            "total_found": 722
+          }
+        ],
+        "reported_total_found_by_year": {
+          "2023": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2024": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2025": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2026": {
+            "total_found": 722,
+            "rows_received": 722,
+            "truncated": false
+          }
+        },
+        "reported_total_found": 722,
+        "rows_received_before_deduplication": 722,
+        "unique_timestamp_rows": 722,
+        "truncated": false,
+        "page_cap_reached": false,
+        "incomplete": false,
+        "incomplete_years": []
+      },
       "query_window": "2023-01-01 through 2026-12-09",
       "fetch_error": null,
       "eligible_for_model_comparison": true,
       "comparison": {
         "24h": {
-          "n": 718,
+          "n": 722,
           "model": {
-            "mae_ug_m3": 43.590325417100836,
-            "bias_ug_m3": 1.3957202645458369,
-            "correlation": 0.5762145660175094,
-            "deseasonalized_correlation": 0.4011164915999871
+            "mae_ug_m3": 43.61483252937433,
+            "bias_ug_m3": 1.6539925023182536,
+            "correlation": 0.5757582214416547,
+            "deseasonalized_correlation": 0.3990647781471633
           },
           "seasonal_mean_baseline": {
-            "mae_ug_m3": 49.55355055846464,
-            "bias_ug_m3": 8.84390640738955,
-            "correlation": 0.45937136150717434,
+            "mae_ug_m3": 49.63015177494493,
+            "bias_ug_m3": 9.146045818612643,
+            "correlation": 0.45876774236224965,
             "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
             -11.624487797176185,
-            -0.6017996723015308
+            -0.7311832972316475
           ],
           "hours_per_month": {
             "1": 0,
@@ -317,35 +877,39 @@
             "9": 0,
             "10": 0,
             "11": 514,
-            "12": 204
+            "12": 208
           },
+          "months_covered": [
+            11,
+            12
+          ],
           "by_season": {
             "Winter": {
-              "n": 718,
-              "mae_ug_m3": 43.590325417100836,
-              "bias_ug_m3": 1.3957202645458369,
-              "correlation": 0.5762145660175094,
-              "deseasonalized_correlation": 0.4011164915999871
+              "n": 722,
+              "mae_ug_m3": 43.61483252937433,
+              "bias_ug_m3": 1.6539925023182536,
+              "correlation": 0.5757582214416547,
+              "deseasonalized_correlation": 0.3990647781471633
             }
           }
         },
         "48h": {
-          "n": 718,
+          "n": 722,
           "model": {
-            "mae_ug_m3": 46.433783477581564,
-            "bias_ug_m3": 4.306474219435318,
-            "correlation": 0.5015169418878952,
-            "deseasonalized_correlation": 0.23569793905118933
+            "mae_ug_m3": 46.62392019073283,
+            "bias_ug_m3": 4.730003227645569,
+            "correlation": 0.497757067874028,
+            "deseasonalized_correlation": 0.2258221948392769
           },
           "seasonal_mean_baseline": {
-            "mae_ug_m3": 49.55355055846464,
-            "bias_ug_m3": 8.84390640738955,
-            "correlation": 0.45937136150717434,
+            "mae_ug_m3": 49.63015177494493,
+            "bias_ug_m3": 9.146045818612643,
+            "correlation": 0.45876774236224965,
             "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
-            -8.48865145598659,
-            2.073699374534108
+            -8.402945149497437,
+            2.256180655889166
           ],
           "hours_per_month": {
             "1": 0,
@@ -359,21 +923,76 @@
             "9": 0,
             "10": 0,
             "11": 514,
-            "12": 204
+            "12": 208
           },
+          "months_covered": [
+            11,
+            12
+          ],
           "by_season": {
             "Winter": {
-              "n": 718,
-              "mae_ug_m3": 46.433783477581564,
-              "bias_ug_m3": 4.306474219435318,
-              "correlation": 0.5015169418878952,
-              "deseasonalized_correlation": 0.23569793905118933
+              "n": 722,
+              "mae_ug_m3": 46.62392019073283,
+              "bias_ug_m3": 4.730003227645569,
+              "correlation": 0.497757067874028,
+              "deseasonalized_correlation": 0.2258221948392769
             }
           }
         }
       },
-      "pagination_audit_status": "not captured in this legacy snapshot; fresh builder will record every page and meta.found",
-      "sensor_datetime_metadata_status": "not captured in this legacy snapshot; do not interpret as absent OpenAQ history"
+      "sensor_history_first_reason": null,
+      "sensor_history_latest_reason": null,
+      "pagination_incomplete": false,
+      "hours_per_month": {
+        "2023-01": 0,
+        "2023-02": 0,
+        "2023-03": 0,
+        "2023-04": 0,
+        "2023-05": 0,
+        "2023-06": 0,
+        "2023-07": 0,
+        "2023-08": 0,
+        "2023-09": 0,
+        "2023-10": 0,
+        "2023-11": 0,
+        "2023-12": 0,
+        "2024-01": 0,
+        "2024-02": 0,
+        "2024-03": 0,
+        "2024-04": 0,
+        "2024-05": 0,
+        "2024-06": 0,
+        "2024-07": 0,
+        "2024-08": 0,
+        "2024-09": 0,
+        "2024-10": 0,
+        "2024-11": 0,
+        "2024-12": 0,
+        "2025-01": 0,
+        "2025-02": 0,
+        "2025-03": 0,
+        "2025-04": 0,
+        "2025-05": 0,
+        "2025-06": 0,
+        "2025-07": 0,
+        "2025-08": 0,
+        "2025-09": 0,
+        "2025-10": 0,
+        "2025-11": 0,
+        "2025-12": 0,
+        "2026-01": 0,
+        "2026-02": 0,
+        "2026-03": 0,
+        "2026-04": 0,
+        "2026-05": 0,
+        "2026-06": 0,
+        "2026-07": 0,
+        "2026-08": 0,
+        "2026-09": 0,
+        "2026-10": 0,
+        "2026-11": 514,
+        "2026-12": 208
+      }
     },
     {
       "location": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
@@ -384,35 +1003,103 @@
       "license": "CC BY 4.0",
       "source_attribution": "OpenAQ (source attribution not supplied)",
       "sensor_type": "Not stated by OpenAQ",
-      "reference_or_low_cost": "Not stated by OpenAQ",
+      "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
       "units": "\u00b5g/m\u00b3",
-      "sensor_history_start": "Not supplied by OpenAQ",
-      "sensor_history_length_days": null,
-      "sensor_history_latest": null,
+      "sensor_history_start": "2026-11-08T00:00:00+06:00",
+      "sensor_history_length_days": 31,
+      "sensor_history_latest": "2026-12-09T15:00:00+06:00",
+      "sensor_history_first": "2026-11-08T00:00:00+06:00",
       "first_returned_hour": "2026-11-08T00:00:00",
-      "latest_measurement": "2026-12-09T11:00:00",
-      "hourly_values_in_query": 711,
+      "latest_measurement": "2026-12-09T15:00:00",
+      "hourly_values_in_query": 715,
+      "pagination": {
+        "requested_limit_per_page": 1000,
+        "pages_requested": 4,
+        "pages": [
+          {
+            "year": 2023,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2024,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2025,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2026,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 715,
+            "total_found": 715
+          }
+        ],
+        "reported_total_found_by_year": {
+          "2023": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2024": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2025": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2026": {
+            "total_found": 715,
+            "rows_received": 715,
+            "truncated": false
+          }
+        },
+        "reported_total_found": 715,
+        "rows_received_before_deduplication": 715,
+        "unique_timestamp_rows": 715,
+        "truncated": false,
+        "page_cap_reached": false,
+        "incomplete": false,
+        "incomplete_years": []
+      },
       "query_window": "2023-01-01 through 2026-12-09",
       "fetch_error": null,
       "eligible_for_model_comparison": true,
       "comparison": {
         "24h": {
-          "n": 711,
+          "n": 715,
           "model": {
-            "mae_ug_m3": 41.872244341242755,
-            "bias_ug_m3": 9.358259334226087,
-            "correlation": 0.6208806737986607,
-            "deseasonalized_correlation": 0.46288299173086844
+            "mae_ug_m3": 41.92744218650835,
+            "bias_ug_m3": 9.595353599111354,
+            "correlation": 0.6203967348116906,
+            "deseasonalized_correlation": 0.46033374263124993
           },
           "seasonal_mean_baseline": {
-            "mae_ug_m3": 47.44469528370967,
-            "bias_ug_m3": 16.50880036173217,
-            "correlation": 0.506908888774217,
+            "mae_ug_m3": 47.55468339475554,
+            "bias_ug_m3": 16.79185641639749,
+            "correlation": 0.5062247904038697,
             "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
-            -11.261662386743835,
-            -0.4523497189591699
+            -11.284213912751754,
+            -0.5008345274311887
           ],
           "hours_per_month": {
             "1": 0,
@@ -426,35 +1113,39 @@
             "9": 0,
             "10": 0,
             "11": 513,
-            "12": 198
+            "12": 202
           },
+          "months_covered": [
+            11,
+            12
+          ],
           "by_season": {
             "Winter": {
-              "n": 711,
-              "mae_ug_m3": 41.872244341242755,
-              "bias_ug_m3": 9.358259334226087,
-              "correlation": 0.6208806737986607,
-              "deseasonalized_correlation": 0.46288299173086844
+              "n": 715,
+              "mae_ug_m3": 41.92744218650835,
+              "bias_ug_m3": 9.595353599111354,
+              "correlation": 0.6203967348116906,
+              "deseasonalized_correlation": 0.46033374263124993
             }
           }
         },
         "48h": {
-          "n": 711,
+          "n": 715,
           "model": {
-            "mae_ug_m3": 45.65078306916744,
-            "bias_ug_m3": 12.200210531997907,
-            "correlation": 0.5226318981637443,
-            "deseasonalized_correlation": 0.2649031757459405
+            "mae_ug_m3": 45.86800084333369,
+            "bias_ug_m3": 12.604564376302173,
+            "correlation": 0.5189044714387879,
+            "deseasonalized_correlation": 0.2530046711035152
           },
           "seasonal_mean_baseline": {
-            "mae_ug_m3": 47.44469528370967,
-            "bias_ug_m3": 16.50880036173217,
-            "correlation": 0.506908888774217,
+            "mae_ug_m3": 47.55468339475554,
+            "bias_ug_m3": 16.79185641639749,
+            "correlation": 0.5062247904038697,
             "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
-            -7.017636360993072,
-            3.1421492636937574
+            -6.942346551093609,
+            3.2690853044821537
           ],
           "hours_per_month": {
             "1": 0,
@@ -468,21 +1159,76 @@
             "9": 0,
             "10": 0,
             "11": 513,
-            "12": 198
+            "12": 202
           },
+          "months_covered": [
+            11,
+            12
+          ],
           "by_season": {
             "Winter": {
-              "n": 711,
-              "mae_ug_m3": 45.65078306916744,
-              "bias_ug_m3": 12.200210531997907,
-              "correlation": 0.5226318981637443,
-              "deseasonalized_correlation": 0.2649031757459405
+              "n": 715,
+              "mae_ug_m3": 45.86800084333369,
+              "bias_ug_m3": 12.604564376302173,
+              "correlation": 0.5189044714387879,
+              "deseasonalized_correlation": 0.2530046711035152
             }
           }
         }
       },
-      "pagination_audit_status": "not captured in this legacy snapshot; fresh builder will record every page and meta.found",
-      "sensor_datetime_metadata_status": "not captured in this legacy snapshot; do not interpret as absent OpenAQ history"
+      "sensor_history_first_reason": null,
+      "sensor_history_latest_reason": null,
+      "pagination_incomplete": false,
+      "hours_per_month": {
+        "2023-01": 0,
+        "2023-02": 0,
+        "2023-03": 0,
+        "2023-04": 0,
+        "2023-05": 0,
+        "2023-06": 0,
+        "2023-07": 0,
+        "2023-08": 0,
+        "2023-09": 0,
+        "2023-10": 0,
+        "2023-11": 0,
+        "2023-12": 0,
+        "2024-01": 0,
+        "2024-02": 0,
+        "2024-03": 0,
+        "2024-04": 0,
+        "2024-05": 0,
+        "2024-06": 0,
+        "2024-07": 0,
+        "2024-08": 0,
+        "2024-09": 0,
+        "2024-10": 0,
+        "2024-11": 0,
+        "2024-12": 0,
+        "2025-01": 0,
+        "2025-02": 0,
+        "2025-03": 0,
+        "2025-04": 0,
+        "2025-05": 0,
+        "2025-06": 0,
+        "2025-07": 0,
+        "2025-08": 0,
+        "2025-09": 0,
+        "2025-10": 0,
+        "2025-11": 0,
+        "2025-12": 0,
+        "2026-01": 0,
+        "2026-02": 0,
+        "2026-03": 0,
+        "2026-04": 0,
+        "2026-05": 0,
+        "2026-06": 0,
+        "2026-07": 0,
+        "2026-08": 0,
+        "2026-09": 0,
+        "2026-10": 0,
+        "2026-11": 513,
+        "2026-12": 202
+      }
     },
     {
       "location": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
@@ -493,35 +1239,103 @@
       "license": "CC BY 4.0",
       "source_attribution": "OpenAQ (source attribution not supplied)",
       "sensor_type": "Not stated by OpenAQ",
-      "reference_or_low_cost": "Not stated by OpenAQ",
+      "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
       "units": "\u00b5g/m\u00b3",
-      "sensor_history_start": "Not supplied by OpenAQ",
-      "sensor_history_length_days": null,
-      "sensor_history_latest": null,
+      "sensor_history_start": "2026-02-25T00:00:00+06:00",
+      "sensor_history_length_days": 287,
+      "sensor_history_latest": "2026-12-09T15:00:00+06:00",
+      "sensor_history_first": "2026-02-25T00:00:00+06:00",
       "first_returned_hour": "2026-02-25T00:00:00",
-      "latest_measurement": "2026-08-17T08:00:00",
-      "hourly_values_in_query": 805,
+      "latest_measurement": "2026-12-09T15:00:00",
+      "hourly_values_in_query": 806,
+      "pagination": {
+        "requested_limit_per_page": 1000,
+        "pages_requested": 4,
+        "pages": [
+          {
+            "year": 2023,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2024,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2025,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2026,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 806,
+            "total_found": 806
+          }
+        ],
+        "reported_total_found_by_year": {
+          "2023": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2024": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2025": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2026": {
+            "total_found": 806,
+            "rows_received": 806,
+            "truncated": false
+          }
+        },
+        "reported_total_found": 806,
+        "rows_received_before_deduplication": 806,
+        "unique_timestamp_rows": 806,
+        "truncated": false,
+        "page_cap_reached": false,
+        "incomplete": false,
+        "incomplete_years": []
+      },
       "query_window": "2023-01-01 through 2026-12-09",
       "fetch_error": null,
       "eligible_for_model_comparison": true,
       "comparison": {
         "24h": {
-          "n": 805,
+          "n": 806,
           "model": {
-            "mae_ug_m3": 31.30770446313479,
-            "bias_ug_m3": -1.6242131373231499,
-            "correlation": 0.7037806154796626,
-            "deseasonalized_correlation": 0.507952180250524
+            "mae_ug_m3": 31.374812104394103,
+            "bias_ug_m3": -1.516247037502478,
+            "correlation": 0.7026234365384875,
+            "deseasonalized_correlation": 0.5079521802505239
           },
           "seasonal_mean_baseline": {
-            "mae_ug_m3": 38.80722103656804,
-            "bias_ug_m3": 4.581659840937445,
-            "correlation": 0.5778714549496355,
+            "mae_ug_m3": 38.88125849611021,
+            "bias_ug_m3": 4.698160775908443,
+            "correlation": 0.5766704269266886,
             "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
-            -12.8886764378718,
-            -2.10703961939023
+            -13.105504267066717,
+            -2.140687167680279
           ],
           "hours_per_month": {
             "1": 0,
@@ -535,14 +1349,23 @@
             "9": 0,
             "10": 0,
             "11": 0,
-            "12": 0
+            "12": 1
           },
+          "months_covered": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            8,
+            12
+          ],
           "by_season": {
             "Winter": {
-              "n": 50,
-              "mae_ug_m3": 51.775109716883264,
-              "bias_ug_m3": -41.81631941441101,
-              "correlation": 0.6695664827741178,
+              "n": 51,
+              "mae_ug_m3": 52.43435194435886,
+              "bias_ug_m3": -39.321951125537495,
+              "correlation": 0.6671231270528715,
               "deseasonalized_correlation": 0.09308973060594253
             },
             "Pre-Monsoon": {
@@ -562,22 +1385,22 @@
           }
         },
         "48h": {
-          "n": 805,
+          "n": 806,
           "model": {
-            "mae_ug_m3": 35.5185101672456,
-            "bias_ug_m3": -5.054414972818569,
-            "correlation": 0.6087358979328173,
-            "deseasonalized_correlation": 0.24251079333623218
+            "mae_ug_m3": 35.60528303164349,
+            "bias_ug_m3": -4.896412122459678,
+            "correlation": 0.6065837342394831,
+            "deseasonalized_correlation": 0.24339527566192043
           },
           "seasonal_mean_baseline": {
-            "mae_ug_m3": 38.80722103656804,
-            "bias_ug_m3": 4.581659840937445,
-            "correlation": 0.5778714549496355,
+            "mae_ug_m3": 38.88125849611021,
+            "bias_ug_m3": 4.698160775908443,
+            "correlation": 0.5766704269266886,
             "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
-            -8.58870811068537,
-            1.889483394210301
+            -8.371028619658476,
+            1.8664284932509878
           ],
           "hours_per_month": {
             "1": 0,
@@ -591,15 +1414,24 @@
             "9": 0,
             "10": 0,
             "11": 0,
-            "12": 0
+            "12": 1
           },
+          "months_covered": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            8,
+            12
+          ],
           "by_season": {
             "Winter": {
-              "n": 50,
-              "mae_ug_m3": 65.34581731340552,
-              "bias_ug_m3": -53.47852874033329,
-              "correlation": 0.6605079681023206,
-              "deseasonalized_correlation": -0.09457273605078027
+              "n": 51,
+              "mae_ug_m3": 66.13231969690628,
+              "bias_ug_m3": -50.03197165882778,
+              "correlation": 0.6322610859313136,
+              "deseasonalized_correlation": -0.05583560202812726
             },
             "Pre-Monsoon": {
               "n": 544,
@@ -618,8 +1450,59 @@
           }
         }
       },
-      "pagination_audit_status": "not captured in this legacy snapshot; fresh builder will record every page and meta.found",
-      "sensor_datetime_metadata_status": "not captured in this legacy snapshot; do not interpret as absent OpenAQ history"
+      "sensor_history_first_reason": null,
+      "sensor_history_latest_reason": null,
+      "pagination_incomplete": false,
+      "hours_per_month": {
+        "2023-01": 0,
+        "2023-02": 0,
+        "2023-03": 0,
+        "2023-04": 0,
+        "2023-05": 0,
+        "2023-06": 0,
+        "2023-07": 0,
+        "2023-08": 0,
+        "2023-09": 0,
+        "2023-10": 0,
+        "2023-11": 0,
+        "2023-12": 0,
+        "2024-01": 0,
+        "2024-02": 0,
+        "2024-03": 0,
+        "2024-04": 0,
+        "2024-05": 0,
+        "2024-06": 0,
+        "2024-07": 0,
+        "2024-08": 0,
+        "2024-09": 0,
+        "2024-10": 0,
+        "2024-11": 0,
+        "2024-12": 0,
+        "2025-01": 0,
+        "2025-02": 0,
+        "2025-03": 0,
+        "2025-04": 0,
+        "2025-05": 0,
+        "2025-06": 0,
+        "2025-07": 0,
+        "2025-08": 0,
+        "2025-09": 0,
+        "2025-10": 0,
+        "2025-11": 0,
+        "2025-12": 0,
+        "2026-01": 0,
+        "2026-02": 50,
+        "2026-03": 432,
+        "2026-04": 7,
+        "2026-05": 105,
+        "2026-06": 151,
+        "2026-07": 0,
+        "2026-08": 60,
+        "2026-09": 0,
+        "2026-10": 0,
+        "2026-11": 0,
+        "2026-12": 1
+      }
     },
     {
       "location": "Mirpur-Monipur [DPHI-C2AHR Unit, JU (s2)]",
@@ -630,20 +1513,139 @@
       "license": "CC BY 4.0",
       "source_attribution": "OpenAQ (source attribution not supplied)",
       "sensor_type": "Not stated by OpenAQ",
-      "reference_or_low_cost": "Not stated by OpenAQ",
+      "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
       "units": "\u00b5g/m\u00b3",
       "sensor_history_start": "Not supplied by OpenAQ",
       "sensor_history_length_days": null,
       "sensor_history_latest": null,
+      "sensor_history_first": null,
       "first_returned_hour": null,
       "latest_measurement": null,
       "hourly_values_in_query": 0,
+      "pagination": {
+        "requested_limit_per_page": 1000,
+        "pages_requested": 4,
+        "pages": [
+          {
+            "year": 2023,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2024,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2025,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2026,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          }
+        ],
+        "reported_total_found_by_year": {
+          "2023": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2024": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2025": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2026": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          }
+        },
+        "reported_total_found": 0,
+        "rows_received_before_deduplication": 0,
+        "unique_timestamp_rows": 0,
+        "truncated": false,
+        "page_cap_reached": false,
+        "incomplete": false,
+        "incomplete_years": []
+      },
       "query_window": "2023-01-01 through 2026-12-09",
       "fetch_error": null,
       "eligible_for_model_comparison": false,
       "comparison": {},
-      "pagination_audit_status": "not captured in this legacy snapshot; fresh builder will record every page and meta.found",
-      "sensor_datetime_metadata_status": "not captured in this legacy snapshot; do not interpret as absent OpenAQ history"
+      "sensor_history_first_reason": "Not supplied by OpenAQ",
+      "sensor_history_latest_reason": "OpenAQ sensor detail has no datetimeLast value",
+      "pagination_incomplete": false,
+      "hours_per_month": {
+        "2023-01": 0,
+        "2023-02": 0,
+        "2023-03": 0,
+        "2023-04": 0,
+        "2023-05": 0,
+        "2023-06": 0,
+        "2023-07": 0,
+        "2023-08": 0,
+        "2023-09": 0,
+        "2023-10": 0,
+        "2023-11": 0,
+        "2023-12": 0,
+        "2024-01": 0,
+        "2024-02": 0,
+        "2024-03": 0,
+        "2024-04": 0,
+        "2024-05": 0,
+        "2024-06": 0,
+        "2024-07": 0,
+        "2024-08": 0,
+        "2024-09": 0,
+        "2024-10": 0,
+        "2024-11": 0,
+        "2024-12": 0,
+        "2025-01": 0,
+        "2025-02": 0,
+        "2025-03": 0,
+        "2025-04": 0,
+        "2025-05": 0,
+        "2025-06": 0,
+        "2025-07": 0,
+        "2025-08": 0,
+        "2025-09": 0,
+        "2025-10": 0,
+        "2025-11": 0,
+        "2025-12": 0,
+        "2026-01": 0,
+        "2026-02": 0,
+        "2026-03": 0,
+        "2026-04": 0,
+        "2026-05": 0,
+        "2026-06": 0,
+        "2026-07": 0,
+        "2026-08": 0,
+        "2026-09": 0,
+        "2026-10": 0,
+        "2026-11": 0,
+        "2026-12": 0
+      }
     },
     {
       "location": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
@@ -654,35 +1656,103 @@
       "license": "CC BY 4.0",
       "source_attribution": "OpenAQ (source attribution not supplied)",
       "sensor_type": "Not stated by OpenAQ",
-      "reference_or_low_cost": "Not stated by OpenAQ",
+      "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
       "units": "\u00b5g/m\u00b3",
-      "sensor_history_start": "Not supplied by OpenAQ",
-      "sensor_history_length_days": null,
-      "sensor_history_latest": null,
+      "sensor_history_start": "2026-11-07T17:00:00+06:00",
+      "sensor_history_length_days": 31,
+      "sensor_history_latest": "2026-12-09T15:00:00+06:00",
+      "sensor_history_first": "2026-11-07T17:00:00+06:00",
       "first_returned_hour": "2026-11-07T17:00:00",
-      "latest_measurement": "2026-12-09T11:00:00",
-      "hourly_values_in_query": 713,
+      "latest_measurement": "2026-12-09T15:00:00",
+      "hourly_values_in_query": 717,
+      "pagination": {
+        "requested_limit_per_page": 1000,
+        "pages_requested": 4,
+        "pages": [
+          {
+            "year": 2023,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2024,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2025,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2026,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 717,
+            "total_found": 717
+          }
+        ],
+        "reported_total_found_by_year": {
+          "2023": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2024": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2025": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2026": {
+            "total_found": 717,
+            "rows_received": 717,
+            "truncated": false
+          }
+        },
+        "reported_total_found": 717,
+        "rows_received_before_deduplication": 717,
+        "unique_timestamp_rows": 717,
+        "truncated": false,
+        "page_cap_reached": false,
+        "incomplete": false,
+        "incomplete_years": []
+      },
       "query_window": "2023-01-01 through 2026-12-09",
       "fetch_error": null,
       "eligible_for_model_comparison": true,
       "comparison": {
         "24h": {
-          "n": 713,
+          "n": 717,
           "model": {
-            "mae_ug_m3": 48.66541388434806,
-            "bias_ug_m3": -19.324257295200137,
-            "correlation": 0.6746285473402394,
-            "deseasonalized_correlation": 0.4501700605161481
+            "mae_ug_m3": 48.700412184477045,
+            "bias_ug_m3": -18.909958179564615,
+            "correlation": 0.673460011350204,
+            "deseasonalized_correlation": 0.44789479624670314
           },
           "seasonal_mean_baseline": {
-            "mae_ug_m3": 54.983645641511146,
-            "bias_ug_m3": -12.116709127592422,
-            "correlation": 0.5679803368055578,
+            "mae_ug_m3": 55.06912081301265,
+            "bias_ug_m3": -11.656894459471083,
+            "correlation": 0.5666040061723789,
             "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
-            -11.407080628445922,
-            -1.7079931506846155
+            -11.429303367012503,
+            -1.8726363165933222
           ],
           "hours_per_month": {
             "1": 0,
@@ -696,35 +1766,39 @@
             "9": 0,
             "10": 0,
             "11": 509,
-            "12": 204
+            "12": 208
           },
+          "months_covered": [
+            11,
+            12
+          ],
           "by_season": {
             "Winter": {
-              "n": 713,
-              "mae_ug_m3": 48.66541388434806,
-              "bias_ug_m3": -19.324257295200137,
-              "correlation": 0.6746285473402394,
-              "deseasonalized_correlation": 0.4501700605161481
+              "n": 717,
+              "mae_ug_m3": 48.700412184477045,
+              "bias_ug_m3": -18.909958179564615,
+              "correlation": 0.673460011350204,
+              "deseasonalized_correlation": 0.44789479624670314
             }
           }
         },
         "48h": {
-          "n": 713,
+          "n": 717,
           "model": {
-            "mae_ug_m3": 54.4186808942388,
-            "bias_ug_m3": -17.37245642828434,
-            "correlation": 0.5890732891037408,
-            "deseasonalized_correlation": 0.25900706804816537
+            "mae_ug_m3": 54.604230569592474,
+            "bias_ug_m3": -16.78639831598493,
+            "correlation": 0.5836955572887291,
+            "deseasonalized_correlation": 0.2481516418423978
           },
           "seasonal_mean_baseline": {
-            "mae_ug_m3": 54.983645641511146,
-            "bias_ug_m3": -12.116709127592422,
-            "correlation": 0.5679803368055578,
+            "mae_ug_m3": 55.06912081301265,
+            "bias_ug_m3": -11.656894459471083,
+            "correlation": 0.5666040061723789,
             "deseasonalized_correlation": null
           },
           "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
-            -3.9798782304361833,
-            3.102537096719584
+            -3.946226732415303,
+            3.1832760691680266
           ],
           "hours_per_month": {
             "1": 0,
@@ -738,21 +1812,76 @@
             "9": 0,
             "10": 0,
             "11": 509,
-            "12": 204
+            "12": 208
           },
+          "months_covered": [
+            11,
+            12
+          ],
           "by_season": {
             "Winter": {
-              "n": 713,
-              "mae_ug_m3": 54.4186808942388,
-              "bias_ug_m3": -17.37245642828434,
-              "correlation": 0.5890732891037408,
-              "deseasonalized_correlation": 0.25900706804816537
+              "n": 717,
+              "mae_ug_m3": 54.604230569592474,
+              "bias_ug_m3": -16.78639831598493,
+              "correlation": 0.5836955572887291,
+              "deseasonalized_correlation": 0.2481516418423978
             }
           }
         }
       },
-      "pagination_audit_status": "not captured in this legacy snapshot; fresh builder will record every page and meta.found",
-      "sensor_datetime_metadata_status": "not captured in this legacy snapshot; do not interpret as absent OpenAQ history"
+      "sensor_history_first_reason": null,
+      "sensor_history_latest_reason": null,
+      "pagination_incomplete": false,
+      "hours_per_month": {
+        "2023-01": 0,
+        "2023-02": 0,
+        "2023-03": 0,
+        "2023-04": 0,
+        "2023-05": 0,
+        "2023-06": 0,
+        "2023-07": 0,
+        "2023-08": 0,
+        "2023-09": 0,
+        "2023-10": 0,
+        "2023-11": 0,
+        "2023-12": 0,
+        "2024-01": 0,
+        "2024-02": 0,
+        "2024-03": 0,
+        "2024-04": 0,
+        "2024-05": 0,
+        "2024-06": 0,
+        "2024-07": 0,
+        "2024-08": 0,
+        "2024-09": 0,
+        "2024-10": 0,
+        "2024-11": 0,
+        "2024-12": 0,
+        "2025-01": 0,
+        "2025-02": 0,
+        "2025-03": 0,
+        "2025-04": 0,
+        "2025-05": 0,
+        "2025-06": 0,
+        "2025-07": 0,
+        "2025-08": 0,
+        "2025-09": 0,
+        "2025-10": 0,
+        "2025-11": 0,
+        "2025-12": 0,
+        "2026-01": 0,
+        "2026-02": 0,
+        "2026-03": 0,
+        "2026-04": 0,
+        "2026-05": 0,
+        "2026-06": 0,
+        "2026-07": 0,
+        "2026-08": 0,
+        "2026-09": 0,
+        "2026-10": 0,
+        "2026-11": 509,
+        "2026-12": 208
+      }
     },
     {
       "location": "Mirpur-Kafrul [DPHI-C2AHR Unit, JU (s4)]",
@@ -763,14 +1892,82 @@
       "license": "CC BY 4.0",
       "source_attribution": "OpenAQ (source attribution not supplied)",
       "sensor_type": "Not stated by OpenAQ",
-      "reference_or_low_cost": "Not stated by OpenAQ",
+      "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
       "units": "\u00b5g/m\u00b3",
-      "sensor_history_start": "Not supplied by OpenAQ",
-      "sensor_history_length_days": null,
-      "sensor_history_latest": null,
+      "sensor_history_start": "2026-11-05T20:00:00+06:00",
+      "sensor_history_length_days": 33,
+      "sensor_history_latest": "2026-12-08T23:00:00+06:00",
+      "sensor_history_first": "2026-11-05T20:00:00+06:00",
       "first_returned_hour": "2026-11-05T20:00:00",
       "latest_measurement": "2026-12-08T23:00:00",
       "hourly_values_in_query": 745,
+      "pagination": {
+        "requested_limit_per_page": 1000,
+        "pages_requested": 4,
+        "pages": [
+          {
+            "year": 2023,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2024,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2025,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2026,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 745,
+            "total_found": 745
+          }
+        ],
+        "reported_total_found_by_year": {
+          "2023": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2024": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2025": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false
+          },
+          "2026": {
+            "total_found": 745,
+            "rows_received": 745,
+            "truncated": false
+          }
+        },
+        "reported_total_found": 745,
+        "rows_received_before_deduplication": 745,
+        "unique_timestamp_rows": 745,
+        "truncated": false,
+        "page_cap_reached": false,
+        "incomplete": false,
+        "incomplete_years": []
+      },
       "query_window": "2023-01-01 through 2026-12-09",
       "fetch_error": null,
       "eligible_for_model_comparison": true,
@@ -807,6 +2004,10 @@
             "11": 572,
             "12": 173
           },
+          "months_covered": [
+            11,
+            12
+          ],
           "by_season": {
             "Winter": {
               "n": 745,
@@ -849,6 +2050,10 @@
             "11": 572,
             "12": 173
           },
+          "months_covered": [
+            11,
+            12
+          ],
           "by_season": {
             "Winter": {
               "n": 745,
@@ -860,8 +2065,59 @@
           }
         }
       },
-      "pagination_audit_status": "not captured in this legacy snapshot; fresh builder will record every page and meta.found",
-      "sensor_datetime_metadata_status": "not captured in this legacy snapshot; do not interpret as absent OpenAQ history"
+      "sensor_history_first_reason": null,
+      "sensor_history_latest_reason": null,
+      "pagination_incomplete": false,
+      "hours_per_month": {
+        "2023-01": 0,
+        "2023-02": 0,
+        "2023-03": 0,
+        "2023-04": 0,
+        "2023-05": 0,
+        "2023-06": 0,
+        "2023-07": 0,
+        "2023-08": 0,
+        "2023-09": 0,
+        "2023-10": 0,
+        "2023-11": 0,
+        "2023-12": 0,
+        "2024-01": 0,
+        "2024-02": 0,
+        "2024-03": 0,
+        "2024-04": 0,
+        "2024-05": 0,
+        "2024-06": 0,
+        "2024-07": 0,
+        "2024-08": 0,
+        "2024-09": 0,
+        "2024-10": 0,
+        "2024-11": 0,
+        "2024-12": 0,
+        "2025-01": 0,
+        "2025-02": 0,
+        "2025-03": 0,
+        "2025-04": 0,
+        "2025-05": 0,
+        "2025-06": 0,
+        "2025-07": 0,
+        "2025-08": 0,
+        "2025-09": 0,
+        "2025-10": 0,
+        "2025-11": 0,
+        "2025-12": 0,
+        "2026-01": 0,
+        "2026-02": 0,
+        "2026-03": 0,
+        "2026-04": 0,
+        "2026-05": 0,
+        "2026-06": 0,
+        "2026-07": 0,
+        "2026-08": 0,
+        "2026-09": 0,
+        "2026-10": 0,
+        "2026-11": 572,
+        "2026-12": 173
+      }
     },
     {
       "location": "Hazaribagh, Jigatola | Dhaka | Smart Air Bangladesh",
@@ -872,147 +2128,114 @@
       "license": "CC BY 4.0",
       "source_attribution": "OpenAQ (source attribution not supplied)",
       "sensor_type": "Not stated by OpenAQ",
-      "reference_or_low_cost": "Not stated by OpenAQ",
+      "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
       "units": "\u00b5g/m\u00b3",
-      "sensor_history_start": "Not supplied by OpenAQ",
-      "sensor_history_length_days": null,
-      "sensor_history_latest": null,
-      "first_returned_hour": "2026-02-11T19:00:00",
-      "latest_measurement": "2026-12-09T11:00:00",
-      "hourly_values_in_query": 7098,
-      "query_window": "2023-01-01 through 2026-12-09",
-      "fetch_error": null,
-      "eligible_for_model_comparison": true,
-      "comparison": {
-        "24h": {
-          "n": 7098,
-          "model": {
-            "mae_ug_m3": 22.43021155798479,
-            "bias_ug_m3": 0.6235057485330664,
-            "correlation": 0.7248224336830333,
-            "deseasonalized_correlation": 0.2726851655742778
-          },
-          "seasonal_mean_baseline": {
-            "mae_ug_m3": 24.45962148314036,
-            "bias_ug_m3": 0.36046295763260094,
-            "correlation": 0.6955348269021098,
-            "deseasonalized_correlation": null
-          },
-          "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
-            -3.2851938005955397,
-            -0.8470170008826267
-          ],
-          "hours_per_month": {
-            "1": 0,
-            "2": 412,
-            "3": 744,
-            "4": 713,
-            "5": 727,
-            "6": 655,
-            "7": 742,
-            "8": 738,
-            "9": 718,
-            "10": 729,
-            "11": 716,
-            "12": 204
-          },
-          "by_season": {
-            "Winter": {
-              "n": 1332,
-              "mae_ug_m3": 42.359714678718696,
-              "bias_ug_m3": 9.989489184022396,
-              "correlation": 0.5754505891115523,
-              "deseasonalized_correlation": 0.2235243751427796
-            },
-            "Pre-Monsoon": {
-              "n": 2184,
-              "mae_ug_m3": 25.034650832902756,
-              "bias_ug_m3": 1.7070974864928252,
-              "correlation": 0.5538011961300656,
-              "deseasonalized_correlation": 0.34700253936275205
-            },
-            "Monsoon": {
-              "n": 2853,
-              "mae_ug_m3": 11.93221842090033,
-              "bias_ug_m3": -4.188038888877559,
-              "correlation": 0.4079094537778082,
-              "deseasonalized_correlation": 0.25097042343250514
-            },
-            "Post-Monsoon": {
-              "n": 729,
-              "mae_ug_m3": 19.297949400047298,
-              "bias_ug_m3": -0.9055991091396238,
-              "correlation": 0.30822749168710945,
-              "deseasonalized_correlation": 0.031654595243762754
-            }
+      "sensor_history_start": "2026-02-11T19:00:00+06:00",
+      "sensor_history_length_days": 300,
+      "sensor_history_latest": "2026-12-09T15:00:00+06:00",
+      "sensor_history_first": "2026-02-11T19:00:00+06:00",
+      "first_returned_hour": null,
+      "latest_measurement": null,
+      "hourly_values_in_query": 0,
+      "pagination": {
+        "requested_limit_per_page": 1000,
+        "pages_requested": 1,
+        "pages": [
+          {
+            "year": 2023,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": null,
+            "returned": 0,
+            "total_found": null,
+            "error_type": "RetryError"
+          }
+        ],
+        "reported_total_found_by_year": {
+          "2023": {
+            "total_found": null,
+            "rows_received": 0,
+            "truncated": false,
+            "incomplete": true,
+            "error_type": "RetryError"
           }
         },
-        "48h": {
-          "n": 7098,
-          "model": {
-            "mae_ug_m3": 23.544339542987597,
-            "bias_ug_m3": -0.837110573093326,
-            "correlation": 0.6793871055178563,
-            "deseasonalized_correlation": 0.08915659286340266
-          },
-          "seasonal_mean_baseline": {
-            "mae_ug_m3": 24.45962148314036,
-            "bias_ug_m3": 0.36046295763260094,
-            "correlation": 0.6955348269021098,
-            "deseasonalized_correlation": null
-          },
-          "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
-            -2.008469841105107,
-            0.2579585573715166
-          ],
-          "hours_per_month": {
-            "1": 0,
-            "2": 412,
-            "3": 744,
-            "4": 713,
-            "5": 727,
-            "6": 655,
-            "7": 742,
-            "8": 738,
-            "9": 718,
-            "10": 729,
-            "11": 716,
-            "12": 204
-          },
-          "by_season": {
-            "Winter": {
-              "n": 1332,
-              "mae_ug_m3": 46.135518516230135,
-              "bias_ug_m3": 8.885701552147681,
-              "correlation": 0.45890927798056147,
-              "deseasonalized_correlation": 0.003376793723590182
-            },
-            "Pre-Monsoon": {
-              "n": 2184,
-              "mae_ug_m3": 25.862227764972122,
-              "bias_ug_m3": 0.00483921404609341,
-              "correlation": 0.47786135560150445,
-              "deseasonalized_correlation": 0.17479775202020964
-            },
-            "Monsoon": {
-              "n": 2853,
-              "mae_ug_m3": 12.136407669107514,
-              "bias_ug_m3": -5.216099576731522,
-              "correlation": 0.3866134288285873,
-              "deseasonalized_correlation": 0.2124821784152684
-            },
-            "Post-Monsoon": {
-              "n": 729,
-              "mae_ug_m3": 19.96836062255774,
-              "bias_ug_m3": -3.9871084586265804,
-              "correlation": 0.23565469674225303,
-              "deseasonalized_correlation": -0.09000150860966157
-            }
+        "reported_total_found": null,
+        "rows_received_before_deduplication": 0,
+        "unique_timestamp_rows": 0,
+        "truncated": false,
+        "page_cap_reached": false,
+        "incomplete": true,
+        "incomplete_years": [
+          {
+            "year": 2023,
+            "error_type": "RetryError"
           }
-        }
+        ],
+        "unattempted_years": [
+          2024,
+          2025,
+          2026
+        ],
+        "failure_reason": "RetryError on first hourly request; prior builder stopped before later years were attempted"
       },
-      "pagination_audit_status": "not captured in this legacy snapshot; fresh builder will record every page and meta.found",
-      "sensor_datetime_metadata_status": "not captured in this legacy snapshot; do not interpret as absent OpenAQ history"
+      "query_window": "2023-01-01 through 2026-12-09",
+      "fetch_error": "RetryError",
+      "eligible_for_model_comparison": false,
+      "comparison": {},
+      "sensor_history_first_reason": null,
+      "sensor_history_latest_reason": null,
+      "pagination_incomplete": true,
+      "hours_per_month": {
+        "2023-01": null,
+        "2023-02": null,
+        "2023-03": null,
+        "2023-04": null,
+        "2023-05": null,
+        "2023-06": null,
+        "2023-07": null,
+        "2023-08": null,
+        "2023-09": null,
+        "2023-10": null,
+        "2023-11": null,
+        "2023-12": null,
+        "2024-01": null,
+        "2024-02": null,
+        "2024-03": null,
+        "2024-04": null,
+        "2024-05": null,
+        "2024-06": null,
+        "2024-07": null,
+        "2024-08": null,
+        "2024-09": null,
+        "2024-10": null,
+        "2024-11": null,
+        "2024-12": null,
+        "2025-01": null,
+        "2025-02": null,
+        "2025-03": null,
+        "2025-04": null,
+        "2025-05": null,
+        "2025-06": null,
+        "2025-07": null,
+        "2025-08": null,
+        "2025-09": null,
+        "2025-10": null,
+        "2025-11": null,
+        "2025-12": null,
+        "2026-01": null,
+        "2026-02": null,
+        "2026-03": null,
+        "2026-04": null,
+        "2026-05": null,
+        "2026-06": null,
+        "2026-07": null,
+        "2026-08": null,
+        "2026-09": null,
+        "2026-10": null,
+        "2026-11": null,
+        "2026-12": null
+      }
     },
     {
       "location": "Dhanmondi, Road No. 7 | Dhaka l Smart Air Bangladesh",
@@ -1023,147 +2246,114 @@
       "license": "CC BY 4.0",
       "source_attribution": "OpenAQ (source attribution not supplied)",
       "sensor_type": "Not stated by OpenAQ",
-      "reference_or_low_cost": "Not stated by OpenAQ",
+      "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
       "units": "\u00b5g/m\u00b3",
-      "sensor_history_start": "Not supplied by OpenAQ",
-      "sensor_history_length_days": null,
-      "sensor_history_latest": null,
-      "first_returned_hour": "2026-02-14T23:00:00",
-      "latest_measurement": "2026-12-09T11:00:00",
-      "hourly_values_in_query": 5595,
-      "query_window": "2023-01-01 through 2026-12-09",
-      "fetch_error": null,
-      "eligible_for_model_comparison": true,
-      "comparison": {
-        "24h": {
-          "n": 5595,
-          "model": {
-            "mae_ug_m3": 22.393120985494456,
-            "bias_ug_m3": 4.712542751369505,
-            "correlation": 0.7320677113802408,
-            "deseasonalized_correlation": 0.3366533928986302
-          },
-          "seasonal_mean_baseline": {
-            "mae_ug_m3": 24.579997656197524,
-            "bias_ug_m3": 5.170219897937828,
-            "correlation": 0.7021445130886426,
-            "deseasonalized_correlation": null
-          },
-          "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
-            -3.6639759847547912,
-            -0.750188726733777
-          ],
-          "hours_per_month": {
-            "1": 0,
-            "2": 333,
-            "3": 608,
-            "4": 703,
-            "5": 730,
-            "6": 669,
-            "7": 684,
-            "8": 287,
-            "9": 142,
-            "10": 519,
-            "11": 716,
-            "12": 204
-          },
-          "by_season": {
-            "Winter": {
-              "n": 1253,
-              "mae_ug_m3": 42.6026680024017,
-              "bias_ug_m3": 13.60855420740042,
-              "correlation": 0.54581037221389,
-              "deseasonalized_correlation": 0.3210536964379227
-            },
-            "Pre-Monsoon": {
-              "n": 2041,
-              "mae_ug_m3": 22.285553256917783,
-              "bias_ug_m3": 5.063918252017597,
-              "correlation": 0.6029474560361165,
-              "deseasonalized_correlation": 0.37394789294639963
-            },
-            "Monsoon": {
-              "n": 1782,
-              "mae_ug_m3": 9.487219567531564,
-              "bias_ug_m3": -3.18007255845924,
-              "correlation": 0.4309584669947145,
-              "deseasonalized_correlation": 0.3149245777607457
-            },
-            "Post-Monsoon": {
-              "n": 519,
-              "mae_ug_m3": 18.33782165726722,
-              "bias_ug_m3": 8.952968051726616,
-              "correlation": 0.24542032239133826,
-              "deseasonalized_correlation": 0.09879274482708192
-            }
+      "sensor_history_start": "2026-02-14T23:00:00+06:00",
+      "sensor_history_length_days": 297,
+      "sensor_history_latest": "2026-12-09T15:00:00+06:00",
+      "sensor_history_first": "2026-02-14T23:00:00+06:00",
+      "first_returned_hour": null,
+      "latest_measurement": null,
+      "hourly_values_in_query": 0,
+      "pagination": {
+        "requested_limit_per_page": 1000,
+        "pages_requested": 1,
+        "pages": [
+          {
+            "year": 2023,
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": null,
+            "returned": 0,
+            "total_found": null,
+            "error_type": "RetryError"
+          }
+        ],
+        "reported_total_found_by_year": {
+          "2023": {
+            "total_found": null,
+            "rows_received": 0,
+            "truncated": false,
+            "incomplete": true,
+            "error_type": "RetryError"
           }
         },
-        "48h": {
-          "n": 5595,
-          "model": {
-            "mae_ug_m3": 23.48751574287632,
-            "bias_ug_m3": 3.2475220155599978,
-            "correlation": 0.687552734173026,
-            "deseasonalized_correlation": 0.16901407350974437
-          },
-          "seasonal_mean_baseline": {
-            "mae_ug_m3": 24.579997656197524,
-            "bias_ug_m3": 5.170219897937828,
-            "correlation": 0.7021445130886426,
-            "deseasonalized_correlation": null
-          },
-          "paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae": [
-            -2.4987246854595484,
-            0.24208785857968038
-          ],
-          "hours_per_month": {
-            "1": 0,
-            "2": 333,
-            "3": 608,
-            "4": 703,
-            "5": 730,
-            "6": 669,
-            "7": 684,
-            "8": 287,
-            "9": 142,
-            "10": 519,
-            "11": 716,
-            "12": 204
-          },
-          "by_season": {
-            "Winter": {
-              "n": 1253,
-              "mae_ug_m3": 45.771640374516885,
-              "bias_ug_m3": 12.21162256303973,
-              "correlation": 0.443117956863105,
-              "deseasonalized_correlation": 0.16624728511032402
-            },
-            "Pre-Monsoon": {
-              "n": 2041,
-              "mae_ug_m3": 23.189683072123294,
-              "bias_ug_m3": 3.5022047514705332,
-              "correlation": 0.5222824431199901,
-              "deseasonalized_correlation": 0.1840485501327371
-            },
-            "Monsoon": {
-              "n": 1782,
-              "mae_ug_m3": 9.836886041648794,
-              "bias_ug_m3": -4.297141766515042,
-              "correlation": 0.3840068852530617,
-              "deseasonalized_correlation": 0.22766723711651687
-            },
-            "Post-Monsoon": {
-              "n": 519,
-              "mae_ug_m3": 17.72892315164078,
-              "bias_ug_m3": 6.509112400284873,
-              "correlation": 0.16759622559450396,
-              "deseasonalized_correlation": -0.03905515792477933
-            }
+        "reported_total_found": null,
+        "rows_received_before_deduplication": 0,
+        "unique_timestamp_rows": 0,
+        "truncated": false,
+        "page_cap_reached": false,
+        "incomplete": true,
+        "incomplete_years": [
+          {
+            "year": 2023,
+            "error_type": "RetryError"
           }
-        }
+        ],
+        "unattempted_years": [
+          2024,
+          2025,
+          2026
+        ],
+        "failure_reason": "RetryError on first hourly request; prior builder stopped before later years were attempted"
       },
-      "pagination_audit_status": "not captured in this legacy snapshot; fresh builder will record every page and meta.found",
-      "sensor_datetime_metadata_status": "not captured in this legacy snapshot; do not interpret as absent OpenAQ history"
+      "query_window": "2023-01-01 through 2026-12-09",
+      "fetch_error": "RetryError",
+      "eligible_for_model_comparison": false,
+      "comparison": {},
+      "sensor_history_first_reason": null,
+      "sensor_history_latest_reason": null,
+      "pagination_incomplete": true,
+      "hours_per_month": {
+        "2023-01": null,
+        "2023-02": null,
+        "2023-03": null,
+        "2023-04": null,
+        "2023-05": null,
+        "2023-06": null,
+        "2023-07": null,
+        "2023-08": null,
+        "2023-09": null,
+        "2023-10": null,
+        "2023-11": null,
+        "2023-12": null,
+        "2024-01": null,
+        "2024-02": null,
+        "2024-03": null,
+        "2024-04": null,
+        "2024-05": null,
+        "2024-06": null,
+        "2024-07": null,
+        "2024-08": null,
+        "2024-09": null,
+        "2024-10": null,
+        "2024-11": null,
+        "2024-12": null,
+        "2025-01": null,
+        "2025-02": null,
+        "2025-03": null,
+        "2025-04": null,
+        "2025-05": null,
+        "2025-06": null,
+        "2025-07": null,
+        "2025-08": null,
+        "2025-09": null,
+        "2025-10": null,
+        "2025-11": null,
+        "2025-12": null,
+        "2026-01": null,
+        "2026-02": null,
+        "2026-03": null,
+        "2026-04": null,
+        "2026-05": null,
+        "2026-06": null,
+        "2026-07": null,
+        "2026-08": null,
+        "2026-09": null,
+        "2026-10": null,
+        "2026-11": null,
+        "2026-12": null
+      }
     }
   ],
   "status": "ok",
@@ -1173,32 +2363,547 @@
   "minimum_comparison_hours": 500,
   "locations_inspected": 12,
   "weather_source": "https://historical-forecast-api.open-meteo.com/v1/forecast",
-  "source_note": "OpenAQ monitors are different locations from Darussalam; comparisons use retrospective Historical Forecast weather, not as-issued forecast runs. These are external comparisons, not Darussalam validation or model inputs.",
-  "generated_at_utc": "2026-12-09T05:27:20.629921+00:00",
-  "source": "OpenAQ API v3",
-  "snapshot_audit_status": "refresh_required",
-  "snapshot_audit_note": "This checked-in snapshot predates the OpenAQ coverage audit. Its per-monitor results contain valid returned hourly values and their first/last timestamps, but not sensor datetimeFirst/datetimeLast or API pagination meta.found. It cannot prove whether additional historical sensor records exist. The fixed builder now fetches sensor metadata and paginates year-by-year to OpenAQ meta.found; regenerate locally with OPENAQ_API_KEY. Pooled day-clustered and shared-hour spatial statistics require the fresh hourly series and are not in this snapshot.",
+  "coverage_audit": {
+    "window_start": "2023-01-01",
+    "window_end": "2026-12-09",
+    "pagination_limit": 1000,
+    "query_strategy": "Split into calendar-year requests, page until OpenAQ meta.found is exhausted; if found is absent, continue until an empty/short page.",
+    "first_returned_measurement": "2026-02-25T00:00:00",
+    "last_returned_measurement": "2026-12-09T15:00:00",
+    "any_monitor_truncated": false,
+    "any_monitor_incomplete": true,
+    "incomplete_locations": [
+      "Hazaribagh, Jigatola | Dhaka | Smart Air Bangladesh",
+      "Dhanmondi, Road No. 7 | Dhaka l Smart Air Bangladesh"
+    ],
+    "snapshot_note": "Two hourly-history requests exhausted retries on the first annual page; the previous builder aborted those sensors before later years. The builder now records the failure and continues by year. Rerun locally to complete those histories."
+  },
+  "pooled_results": {
+    "24h": {
+      "n_monitor_hours": 5062,
+      "n_monitors": 7,
+      "months_covered": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        11,
+        12
+      ],
+      "model": {
+        "mae_ug_m3": 44.839727894556376,
+        "bias_ug_m3": -5.621497655338944,
+        "correlation": 0.6259903782751582,
+        "deseasonalized_correlation": 0.41953964123822
+      },
+      "seasonal_mean_baseline": {
+        "mae_ug_m3": 51.34379801651704,
+        "bias_ug_m3": 1.7552991449321693,
+        "correlation": 0.5187170137955132,
+        "deseasonalized_correlation": null
+      },
+      "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": [
+        -10.769026097090908,
+        -2.87603911720225
+      ]
+    },
+    "48h": {
+      "n_monitor_hours": 5062,
+      "n_monitors": 7,
+      "months_covered": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        11,
+        12
+      ],
+      "model": {
+        "mae_ug_m3": 49.15489337220381,
+        "bias_ug_m3": -3.7821324220815615,
+        "correlation": 0.5492874116409364,
+        "deseasonalized_correlation": 0.23381366091618425
+      },
+      "seasonal_mean_baseline": {
+        "mae_ug_m3": 51.34379801651704,
+        "bias_ug_m3": 1.7552991449321693,
+        "correlation": 0.5187170137955132,
+        "deseasonalized_correlation": null
+      },
+      "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": [
+        -5.710368791894727,
+        1.3560163127238085
+      ]
+    }
+  },
+  "spatial_offset_analysis": {
+    "24h": {
+      "monitor_pairs": [
+        {
+          "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
+          "monitor_b": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
+          "shared_hours": 616,
+          "first_shared_hour": "2026-11-09T21:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": 2.978246753246754,
+          "mae_difference_ug_m3": 48.85746753246753,
+          "correlation": 0.6604082070351459,
+          "model_bias_a_minus_model_bias_b_ug_m3": -2.9782467532467507
+        },
+        {
+          "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
+          "monitor_b": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
+          "shared_hours": 701,
+          "first_shared_hour": "2026-11-08T21:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": 20.68074179743224,
+          "mae_difference_ug_m3": 31.965477888730383,
+          "correlation": 0.8718478150665484,
+          "model_bias_a_minus_model_bias_b_ug_m3": -20.68074179743224
+        },
+        {
+          "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
+          "monitor_b": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
+          "shared_hours": 675,
+          "first_shared_hour": "2026-11-08T21:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": 32.888592592592595,
+          "mae_difference_ug_m3": 36.89037037037037,
+          "correlation": 0.8947032744157929,
+          "model_bias_a_minus_model_bias_b_ug_m3": -32.88859259259259
+        },
+        {
+          "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
+          "monitor_b": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
+          "shared_hours": 1,
+          "first_shared_hour": "2026-12-09T15:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": 62.0,
+          "mae_difference_ug_m3": 62.0,
+          "correlation": null,
+          "model_bias_a_minus_model_bias_b_ug_m3": -62.0
+        },
+        {
+          "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
+          "monitor_b": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
+          "shared_hours": 668,
+          "first_shared_hour": "2026-11-08T21:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": 3.5499999999999994,
+          "mae_difference_ug_m3": 25.010479041916167,
+          "correlation": 0.8966200690116752,
+          "model_bias_a_minus_model_bias_b_ug_m3": -3.549999999999997
+        },
+        {
+          "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
+          "monitor_b": "Mirpur-Kafrul [DPHI-C2AHR Unit, JU (s4)]",
+          "shared_hours": 658,
+          "first_shared_hour": "2026-11-08T21:00:00",
+          "last_shared_hour": "2026-12-08T19:00:00",
+          "mean_difference_a_minus_b_ug_m3": 24.501671732522798,
+          "mae_difference_ug_m3": 31.831458966565346,
+          "correlation": 0.8807085149799159,
+          "model_bias_a_minus_model_bias_b_ug_m3": -24.5016717325228
+        },
+        {
+          "monitor_a": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
+          "monitor_b": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
+          "shared_hours": 630,
+          "first_shared_hour": "2026-11-09T21:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": 18.533333333333335,
+          "mae_difference_ug_m3": 42.10666666666667,
+          "correlation": 0.6376310744024136,
+          "model_bias_a_minus_model_bias_b_ug_m3": -18.53333333333333
+        },
+        {
+          "monitor_a": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
+          "monitor_b": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
+          "shared_hours": 626,
+          "first_shared_hour": "2026-11-11T16:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": 30.558785942492012,
+          "mae_difference_ug_m3": 43.8335463258786,
+          "correlation": 0.6604609853305713,
+          "model_bias_a_minus_model_bias_b_ug_m3": -30.558785942492012
+        },
+        {
+          "monitor_a": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
+          "monitor_b": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
+          "shared_hours": 1,
+          "first_shared_hour": "2026-12-09T15:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": 36.9,
+          "mae_difference_ug_m3": 36.9,
+          "correlation": null,
+          "model_bias_a_minus_model_bias_b_ug_m3": -36.9
+        },
+        {
+          "monitor_a": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
+          "monitor_b": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
+          "shared_hours": 599,
+          "first_shared_hour": "2026-11-11T13:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": -0.546076794657762,
+          "mae_difference_ug_m3": 50.98714524207011,
+          "correlation": 0.6163242657347009,
+          "model_bias_a_minus_model_bias_b_ug_m3": 0.5460767946577683
+        },
+        {
+          "monitor_a": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
+          "monitor_b": "Mirpur-Kafrul [DPHI-C2AHR Unit, JU (s4)]",
+          "shared_hours": 587,
+          "first_shared_hour": "2026-11-06T18:00:00",
+          "last_shared_hour": "2026-12-08T23:00:00",
+          "mean_difference_a_minus_b_ug_m3": 22.87580919931857,
+          "mae_difference_ug_m3": 42.595059625212954,
+          "correlation": 0.6435237857755643,
+          "model_bias_a_minus_model_bias_b_ug_m3": -22.87580919931857
+        },
+        {
+          "monitor_a": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
+          "monitor_b": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
+          "shared_hours": 687,
+          "first_shared_hour": "2026-11-08T21:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": 11.03187772925764,
+          "mae_difference_ug_m3": 25.359097525473068,
+          "correlation": 0.8341910035162244,
+          "model_bias_a_minus_model_bias_b_ug_m3": -11.031877729257644
+        },
+        {
+          "monitor_a": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
+          "monitor_b": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
+          "shared_hours": 1,
+          "first_shared_hour": "2026-12-09T15:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": 43.1,
+          "mae_difference_ug_m3": 43.1,
+          "correlation": null,
+          "model_bias_a_minus_model_bias_b_ug_m3": -43.1
+        },
+        {
+          "monitor_a": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
+          "monitor_b": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
+          "shared_hours": 676,
+          "first_shared_hour": "2026-11-08T21:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": -19.13698224852071,
+          "mae_difference_ug_m3": 27.95828402366864,
+          "correlation": 0.8842487746441013,
+          "model_bias_a_minus_model_bias_b_ug_m3": 19.13698224852071
+        },
+        {
+          "monitor_a": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
+          "monitor_b": "Mirpur-Kafrul [DPHI-C2AHR Unit, JU (s4)]",
+          "shared_hours": 664,
+          "first_shared_hour": "2026-11-08T21:00:00",
+          "last_shared_hour": "2026-12-08T23:00:00",
+          "mean_difference_a_minus_b_ug_m3": 5.842469879518072,
+          "mae_difference_ug_m3": 25.970180722891566,
+          "correlation": 0.8193438905048108,
+          "model_bias_a_minus_model_bias_b_ug_m3": -5.842469879518076
+        },
+        {
+          "monitor_a": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
+          "monitor_b": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
+          "shared_hours": 1,
+          "first_shared_hour": "2026-12-09T15:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": 47.0,
+          "mae_difference_ug_m3": 47.0,
+          "correlation": null,
+          "model_bias_a_minus_model_bias_b_ug_m3": -47.0
+        },
+        {
+          "monitor_a": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
+          "monitor_b": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
+          "shared_hours": 673,
+          "first_shared_hour": "2026-11-08T00:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": -30.01188707280832,
+          "mae_difference_ug_m3": 33.81426448736998,
+          "correlation": 0.8706281684290385,
+          "model_bias_a_minus_model_bias_b_ug_m3": 30.011887072808324
+        },
+        {
+          "monitor_a": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
+          "monitor_b": "Mirpur-Kafrul [DPHI-C2AHR Unit, JU (s4)]",
+          "shared_hours": 655,
+          "first_shared_hour": "2026-11-08T00:00:00",
+          "last_shared_hour": "2026-12-08T23:00:00",
+          "mean_difference_a_minus_b_ug_m3": -5.109160305343512,
+          "mae_difference_ug_m3": 22.703664122137404,
+          "correlation": 0.8762523422328432,
+          "model_bias_a_minus_model_bias_b_ug_m3": 5.1091603053435115
+        },
+        {
+          "monitor_a": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
+          "monitor_b": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
+          "shared_hours": 1,
+          "first_shared_hour": "2026-12-09T15:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": -41.0,
+          "mae_difference_ug_m3": 41.0,
+          "correlation": null,
+          "model_bias_a_minus_model_bias_b_ug_m3": 41.0
+        },
+        {
+          "monitor_a": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
+          "monitor_b": "Mirpur-Kafrul [DPHI-C2AHR Unit, JU (s4)]",
+          "shared_hours": 654,
+          "first_shared_hour": "2026-11-07T17:00:00",
+          "last_shared_hour": "2026-12-08T23:00:00",
+          "mean_difference_a_minus_b_ug_m3": 25.17645259938838,
+          "mae_difference_ug_m3": 31.05779816513762,
+          "correlation": 0.8791247872303475,
+          "model_bias_a_minus_model_bias_b_ug_m3": -25.176452599388384
+        }
+      ],
+      "common_all_monitor_hours": 0,
+      "common_window_model_biases_ug_m3": {},
+      "model_bias_spread_across_monitors_ug_m3": null,
+      "common_window_pooled_model_bias_ug_m3": null,
+      "bias_spread_as_percent_of_common_window_pooled_model_bias_magnitude": null,
+      "interpretation": "The bias spread is calculated on hours shared by every compared monitor, using the same model prediction at each hour. It quantifies how different monitor concentrations shift model-minus-monitor bias; it does not separate sensor bias from real spatial gradients."
+    },
+    "48h": {
+      "monitor_pairs": [
+        {
+          "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
+          "monitor_b": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
+          "shared_hours": 616,
+          "first_shared_hour": "2026-11-09T21:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": 2.978246753246754,
+          "mae_difference_ug_m3": 48.85746753246753,
+          "correlation": 0.6604082070351459,
+          "model_bias_a_minus_model_bias_b_ug_m3": -2.9782467532467525
+        },
+        {
+          "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
+          "monitor_b": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
+          "shared_hours": 701,
+          "first_shared_hour": "2026-11-08T21:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": 20.68074179743224,
+          "mae_difference_ug_m3": 31.965477888730383,
+          "correlation": 0.8718478150665484,
+          "model_bias_a_minus_model_bias_b_ug_m3": -20.68074179743224
+        },
+        {
+          "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
+          "monitor_b": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
+          "shared_hours": 675,
+          "first_shared_hour": "2026-11-08T21:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": 32.888592592592595,
+          "mae_difference_ug_m3": 36.89037037037037,
+          "correlation": 0.8947032744157929,
+          "model_bias_a_minus_model_bias_b_ug_m3": -32.888592592592595
+        },
+        {
+          "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
+          "monitor_b": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
+          "shared_hours": 1,
+          "first_shared_hour": "2026-12-09T15:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": 62.0,
+          "mae_difference_ug_m3": 62.0,
+          "correlation": null,
+          "model_bias_a_minus_model_bias_b_ug_m3": -62.0
+        },
+        {
+          "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
+          "monitor_b": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
+          "shared_hours": 668,
+          "first_shared_hour": "2026-11-08T21:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": 3.5499999999999994,
+          "mae_difference_ug_m3": 25.010479041916167,
+          "correlation": 0.8966200690116752,
+          "model_bias_a_minus_model_bias_b_ug_m3": -3.5500000000000025
+        },
+        {
+          "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
+          "monitor_b": "Mirpur-Kafrul [DPHI-C2AHR Unit, JU (s4)]",
+          "shared_hours": 658,
+          "first_shared_hour": "2026-11-08T21:00:00",
+          "last_shared_hour": "2026-12-08T19:00:00",
+          "mean_difference_a_minus_b_ug_m3": 24.501671732522798,
+          "mae_difference_ug_m3": 31.831458966565346,
+          "correlation": 0.8807085149799159,
+          "model_bias_a_minus_model_bias_b_ug_m3": -24.501671732522794
+        },
+        {
+          "monitor_a": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
+          "monitor_b": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
+          "shared_hours": 630,
+          "first_shared_hour": "2026-11-09T21:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": 18.533333333333335,
+          "mae_difference_ug_m3": 42.10666666666667,
+          "correlation": 0.6376310744024136,
+          "model_bias_a_minus_model_bias_b_ug_m3": -18.53333333333333
+        },
+        {
+          "monitor_a": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
+          "monitor_b": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
+          "shared_hours": 626,
+          "first_shared_hour": "2026-11-11T16:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": 30.558785942492012,
+          "mae_difference_ug_m3": 43.8335463258786,
+          "correlation": 0.6604609853305713,
+          "model_bias_a_minus_model_bias_b_ug_m3": -30.55878594249201
+        },
+        {
+          "monitor_a": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
+          "monitor_b": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
+          "shared_hours": 1,
+          "first_shared_hour": "2026-12-09T15:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": 36.9,
+          "mae_difference_ug_m3": 36.9,
+          "correlation": null,
+          "model_bias_a_minus_model_bias_b_ug_m3": -36.900000000000006
+        },
+        {
+          "monitor_a": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
+          "monitor_b": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
+          "shared_hours": 599,
+          "first_shared_hour": "2026-11-11T13:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": -0.546076794657762,
+          "mae_difference_ug_m3": 50.98714524207011,
+          "correlation": 0.6163242657347009,
+          "model_bias_a_minus_model_bias_b_ug_m3": 0.5460767946577647
+        },
+        {
+          "monitor_a": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
+          "monitor_b": "Mirpur-Kafrul [DPHI-C2AHR Unit, JU (s4)]",
+          "shared_hours": 587,
+          "first_shared_hour": "2026-11-06T18:00:00",
+          "last_shared_hour": "2026-12-08T23:00:00",
+          "mean_difference_a_minus_b_ug_m3": 22.87580919931857,
+          "mae_difference_ug_m3": 42.595059625212954,
+          "correlation": 0.6435237857755643,
+          "model_bias_a_minus_model_bias_b_ug_m3": -22.875809199318567
+        },
+        {
+          "monitor_a": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
+          "monitor_b": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
+          "shared_hours": 687,
+          "first_shared_hour": "2026-11-08T21:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": 11.03187772925764,
+          "mae_difference_ug_m3": 25.359097525473068,
+          "correlation": 0.8341910035162244,
+          "model_bias_a_minus_model_bias_b_ug_m3": -11.03187772925764
+        },
+        {
+          "monitor_a": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
+          "monitor_b": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
+          "shared_hours": 1,
+          "first_shared_hour": "2026-12-09T15:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": 43.1,
+          "mae_difference_ug_m3": 43.1,
+          "correlation": null,
+          "model_bias_a_minus_model_bias_b_ug_m3": -43.099999999999994
+        },
+        {
+          "monitor_a": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
+          "monitor_b": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
+          "shared_hours": 676,
+          "first_shared_hour": "2026-11-08T21:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": -19.13698224852071,
+          "mae_difference_ug_m3": 27.95828402366864,
+          "correlation": 0.8842487746441013,
+          "model_bias_a_minus_model_bias_b_ug_m3": 19.13698224852071
+        },
+        {
+          "monitor_a": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
+          "monitor_b": "Mirpur-Kafrul [DPHI-C2AHR Unit, JU (s4)]",
+          "shared_hours": 664,
+          "first_shared_hour": "2026-11-08T21:00:00",
+          "last_shared_hour": "2026-12-08T23:00:00",
+          "mean_difference_a_minus_b_ug_m3": 5.842469879518072,
+          "mae_difference_ug_m3": 25.970180722891566,
+          "correlation": 0.8193438905048108,
+          "model_bias_a_minus_model_bias_b_ug_m3": -5.842469879518072
+        },
+        {
+          "monitor_a": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
+          "monitor_b": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
+          "shared_hours": 1,
+          "first_shared_hour": "2026-12-09T15:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": 47.0,
+          "mae_difference_ug_m3": 47.0,
+          "correlation": null,
+          "model_bias_a_minus_model_bias_b_ug_m3": -47.0
+        },
+        {
+          "monitor_a": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
+          "monitor_b": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
+          "shared_hours": 673,
+          "first_shared_hour": "2026-11-08T00:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": -30.01188707280832,
+          "mae_difference_ug_m3": 33.81426448736998,
+          "correlation": 0.8706281684290385,
+          "model_bias_a_minus_model_bias_b_ug_m3": 30.01188707280832
+        },
+        {
+          "monitor_a": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
+          "monitor_b": "Mirpur-Kafrul [DPHI-C2AHR Unit, JU (s4)]",
+          "shared_hours": 655,
+          "first_shared_hour": "2026-11-08T00:00:00",
+          "last_shared_hour": "2026-12-08T23:00:00",
+          "mean_difference_a_minus_b_ug_m3": -5.109160305343512,
+          "mae_difference_ug_m3": 22.703664122137404,
+          "correlation": 0.8762523422328432,
+          "model_bias_a_minus_model_bias_b_ug_m3": 5.109160305343519
+        },
+        {
+          "monitor_a": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
+          "monitor_b": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
+          "shared_hours": 1,
+          "first_shared_hour": "2026-12-09T15:00:00",
+          "last_shared_hour": "2026-12-09T15:00:00",
+          "mean_difference_a_minus_b_ug_m3": -41.0,
+          "mae_difference_ug_m3": 41.0,
+          "correlation": null,
+          "model_bias_a_minus_model_bias_b_ug_m3": 41.0
+        },
+        {
+          "monitor_a": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
+          "monitor_b": "Mirpur-Kafrul [DPHI-C2AHR Unit, JU (s4)]",
+          "shared_hours": 654,
+          "first_shared_hour": "2026-11-07T17:00:00",
+          "last_shared_hour": "2026-12-08T23:00:00",
+          "mean_difference_a_minus_b_ug_m3": 25.17645259938838,
+          "mae_difference_ug_m3": 31.05779816513762,
+          "correlation": 0.8791247872303475,
+          "model_bias_a_minus_model_bias_b_ug_m3": -25.176452599388384
+        }
+      ],
+      "common_all_monitor_hours": 0,
+      "common_window_model_biases_ug_m3": {},
+      "model_bias_spread_across_monitors_ug_m3": null,
+      "common_window_pooled_model_bias_ug_m3": null,
+      "bias_spread_as_percent_of_common_window_pooled_model_bias_magnitude": null,
+      "interpretation": "The bias spread is calculated on hours shared by every compared monitor, using the same model prediction at each hour. It quantifies how different monitor concentrations shift model-minus-monitor bias; it does not separate sensor bias from real spatial gradients."
+    }
+  },
   "direct_darussalam_2023_2024_available": false,
-  "seasonal_count_row_identification": {
-    "monitor": "Dhanmondi, Road No. 7 | Dhaka l Smart Air Bangladesh",
-    "horizons": [
-      "24h",
-      "48h"
-    ],
-    "counts_in_season_order": [
-      "Winter",
-      "Pre-Monsoon",
-      "Monsoon",
-      "Post-Monsoon"
-    ],
-    "counts": [
-      1253,
-      2041,
-      1782,
-      519
-    ],
-    "first_returned_measurement": "2026-02-14T23:00:00",
-    "last_returned_measurement": "2026-12-09T11:00:00",
-    "note": "Both horizons use the same target-hour coverage; counts sum to 5,595."
-  }
+  "source_note": "OpenAQ monitors are different locations from Darussalam; comparisons use retrospective Historical Forecast weather, not as-issued forecast runs. These are external comparisons, not Darussalam validation or model inputs. Dates and per-year pages are audited from OpenAQ sensor metadata and response meta.found.",
+  "generated_at_utc": "2026-12-09T09:27:59.005756+00:00",
+  "source": "OpenAQ API v3"
 }
