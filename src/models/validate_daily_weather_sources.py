@@ -25,6 +25,7 @@ from src.models.evaluate_daily_outlook import (
     _calibration_delta,
     _hourly_predictions,
     _split_metrics,
+    _evaluate_source,
 )
 
 RAW = Path("data/raw/openmeteo")
@@ -345,6 +346,10 @@ def _make_report() -> dict:
         }
 
     prev_results = _previous_run_source_results(previous_runs, actual, bundles)
+    explicit_era5_features = _feature_rows(explicit_era5, feature_columns)
+    historical_forecast_features = _feature_rows(historical_forecast, feature_columns)
+    explicit_era5_scores = _evaluate_source("explicit_era5", explicit_era5_features, train_features, actual, bundles)
+    historical_forecast_scores = _evaluate_source("historical_forecast", historical_forecast_features, train_features, actual, bundles)
     mixed_results = _mixed_source_results(train_features, previous_runs[1], actual, bundles)
     mix_gate = {}
     for horizon in ("24h", "48h"):
@@ -416,6 +421,21 @@ def _make_report() -> dict:
             "live_feature_parity_training_best_match_vs_historical_forecast": parity,
         },
         "previous_runs_backtest": prev_results,
+        "weather_source_scorecard_2024": {
+            "explicit_era5": explicit_era5_scores,
+            "historical_forecast": historical_forecast_scores,
+            "previous_runs_day1_24h": prev_results["previous_day1"]["24h"],
+            "previous_runs_day2_48h": prev_results["previous_day2"]["48h"],
+            "forecast_past_mixes": {
+                visit: {horizon: mixed_results[visit]["horizons"][horizon]["daily_mean"]["2024_test"] for horizon in ("24h", "48h")}
+                for visit in ("visit_01:00", "visit_15:00")
+            },
+            "interpretation": {
+                "standalone_previous_runs": "Standalone day-1 is used for the 24h table row and day-2 for 48h; each lead's series supplies every issue-time weather feature and its 24h lag. In the 2023 calibration period, the saved Previous Runs series contains temperature only, so humidity, wind, precipitation and pressure are missing across both current and lag rows. This creates missing inputs and the paired CI includes zero.",
+                "forecast_past_mix": "At 01:00, only issue rows 02-23 use previous_day1; at 15:00, only issue rows 16-23 do. Other issue rows and every t-24h lag use the training Archive API default Best Match historical series (past-side). On 2023 calibration rows, the forecast subset has temperature only and other forecast variables are NaN; the calibration deltas are calibrated on this exact mixed source in 2023, not imported from 2024.",
+                "real_forecast_lead_times": "At a 01:00 visit, app forecast values for future issue hours 02-23 have weather lead times 1-22h; at 15:00, issue hours 16-23 have lead times 1-8h. These differ from Previous Runs day-1/day-2 proxies, whose valid weather was forecast about 24/48h ahead. The app's 48h day-after-tomorrow forecast hours have 1-22h or 1-8h weather leads at the tested visits as well; target horizon does not change weather API lead time for a given issue hour.",
+            },
+        },
         "forecast_vs_past_mix": mixed_results,
         "adoption_decision": {
             "use_daily_outlook": mix_gate["24h"]["passes"],
@@ -513,6 +533,24 @@ def _report_markdown(report: dict) -> str:
     lines.extend(["", "The table `deployed_model_f1` in the JSON gives 2023/2024 daily F1 and weekly-block CIs for each live horizon. The full interval results target 80%; deltas use only the 2023 calibration split.", ""])
     for horizon in ("24h", "48h"):
         lines.append(f"- **{horizon} gate:** {'passes' if report['adoption_decision']['horizons'][horizon]['passes'] else 'does not pass'} the two-clock 2024 daily-mean CI rule. 48h remains low confidence because its interval includes zero.")
+    lines.extend(["", "## 2024 daily-mean weather-source comparison", "", "Each source's 80% delta is calibrated on its 2023 validation rows. Previous Runs uses the 24h day-1 proxy for the 24h model and 48h day-2 proxy for the 48h model. Forecast/past mix deltas are calibrated on the corresponding 2023 mix.", "", "| Weather input | Horizon | Days | MAE (µg/m³) | Paired CI vs seasonal MAE | 80% coverage |", "|---|---:|---:|---:|---|---:|"])
+    scorecard = report["weather_source_scorecard_2024"]
+    for label, key, horizon in (("Explicit ERA5", "explicit_era5", "24h"), ("Explicit ERA5", "explicit_era5", "48h"),
+                                ("Historical Forecast", "historical_forecast", "24h"), ("Historical Forecast", "historical_forecast", "48h"),
+                                ("Previous Runs day-1", "previous_runs_day1_24h", "24h"), ("Previous Runs day-2", "previous_runs_day2_48h", "48h")):
+        if key.startswith("previous_runs"):
+            metric = scorecard[key]["daily_mean"]["2024_test"]
+        else:
+            metric = scorecard[key]["horizons"][horizon]["aggregates"]["daily_mean"]["2024_test"]
+        ci = metric["paired_weekly_block_bootstrap_95pct_ci_live_minus_seasonal_mae"]
+        lines.append(f"| {label} | {horizon} | {metric['n_days']} | {metric['live_model']['mae_ug_m3']:.2f} | [{ci[0]:.2f}, {ci[1]:.2f}] | {metric['interval']['coverage_pct']:.1f}% |")
+    for visit in ("visit_01:00", "visit_15:00"):
+        for horizon in ("24h", "48h"):
+            metric = scorecard["forecast_past_mixes"][visit][horizon]
+            ci = metric["paired_weekly_block_bootstrap_95pct_ci_live_minus_seasonal_mae"]
+            lines.append(f"| Past / forecast mix {visit[6:]} | {horizon} | {metric['n_days']} | {metric['live_model']['mae_ug_m3']:.2f} | [{ci[0]:.2f}, {ci[1]:.2f}] | {metric['interval']['coverage_pct']:.1f}% |")
+    interp = scorecard["interpretation"]
+    lines.extend(["", interp["standalone_previous_runs"], "", interp["forecast_past_mix"], "", interp["real_forecast_lead_times"]])
     return "\n".join(lines) + "\n"
 
 

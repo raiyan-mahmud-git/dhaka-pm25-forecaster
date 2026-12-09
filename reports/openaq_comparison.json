@@ -1,0 +1,7 @@
+{
+  "status": "needs_api_key",
+  "generated_at_utc": null,
+  "source": "OpenAQ API v3",
+  "message": "OPENAQ_API_KEY is not configured. Set it locally and rerun python -m src.models.build_openaq_comparison.",
+  "locations": []
+}

@@ -306,3 +306,26 @@ The table `deployed_model_f1` in the JSON gives 2023/2024 daily F1 and weekly-bl
 
 - **24h gate:** passes the two-clock 2024 daily-mean CI rule. 48h remains low confidence because its interval includes zero.
 - **48h gate:** does not pass the two-clock 2024 daily-mean CI rule. 48h remains low confidence because its interval includes zero.
+
+## 2024 daily-mean weather-source comparison
+
+Each source's 80% delta is calibrated on its 2023 validation rows. Previous Runs uses the 24h day-1 proxy for the 24h model and 48h day-2 proxy for the 48h model. Forecast/past mix deltas are calibrated on the corresponding 2023 mix.
+
+| Weather input | Horizon | Days | MAE (µg/m³) | Paired CI vs seasonal MAE | 80% coverage |
+|---|---:|---:|---:|---|---:|
+| Explicit ERA5 | 24h | 235 | 21.01 | [-5.96, -0.04] | 85.1% |
+| Explicit ERA5 | 48h | 234 | 21.77 | [-4.75, 0.17] | 84.6% |
+| Historical Forecast | 24h | 235 | 20.52 | [-6.40, -0.36] | 86.0% |
+| Historical Forecast | 48h | 234 | 21.80 | [-4.33, 0.03] | 84.6% |
+| Previous Runs day-1 | 24h | 235 | 24.36 | [-5.46, 7.58] | 89.4% |
+| Previous Runs day-2 | 48h | 234 | 27.76 | [-2.89, 11.85] | 95.7% |
+| Past / forecast mix 01:00 | 24h | 235 | 19.86 | [-6.81, -1.14] | 88.5% |
+| Past / forecast mix 01:00 | 48h | 234 | 23.53 | [-4.15, 3.84] | 90.2% |
+| Past / forecast mix 15:00 | 24h | 235 | 20.13 | [-6.73, -0.81] | 88.5% |
+| Past / forecast mix 15:00 | 48h | 234 | 21.97 | [-4.43, 0.62] | 86.3% |
+
+Standalone day-1 is used for the 24h table row and day-2 for 48h; each lead's series supplies every issue-time weather feature and its 24h lag. In the 2023 calibration period, the saved Previous Runs series contains temperature only, so humidity, wind, precipitation and pressure are missing across both current and lag rows. This creates missing inputs and the paired CI includes zero.
+
+At 01:00, only issue rows 02-23 use previous_day1; at 15:00, only issue rows 16-23 do. Other issue rows and every t-24h lag use the training Archive API default Best Match historical series (past-side). On 2023 calibration rows, the forecast subset has temperature only and other forecast variables are NaN; the calibration deltas are calibrated on this exact mixed source in 2023, not imported from 2024.
+
+At a 01:00 visit, app forecast values for future issue hours 02-23 have weather lead times 1-22h; at 15:00, issue hours 16-23 have lead times 1-8h. These differ from Previous Runs day-1/day-2 proxies, whose valid weather was forecast about 24/48h ahead. The app's 48h day-after-tomorrow forecast hours have 1-22h or 1-8h weather leads at the tested visits as well; target horizon does not change weather API lead time for a given issue hour.
