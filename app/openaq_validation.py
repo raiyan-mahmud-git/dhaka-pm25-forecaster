@@ -6,14 +6,20 @@ from __future__ import annotations
 
 import math
 import os
+import hashlib
+import json
+import random
+import threading
+import time
 from datetime import date
+from email.utils import parsedate_to_datetime
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
 import requests
 from requests.adapters import HTTPAdapter
-from urllib3.util.retry import Retry
 
 from app.data_sources import parse_openmeteo_payload
 from app.inference import load_live_models
@@ -21,9 +27,16 @@ from src.data.fetch_openmeteo import DARUSSALAM_LAT, DARUSSALAM_LON, HOURLY_VARS
 from src.features.build_features import build_features, get_season_name
 
 OPENAQ_API = "https://api.openaq.org/v3"
+OPENAQ_CACHE_DIR = Path(__file__).resolve().parents[1] / "data" / "cache" / "openaq"
 HISTORICAL_FORECAST_API = "https://historical-forecast-api.open-meteo.com/v1/forecast"
 OPENAQ_RADIUS_M = 25_000  # OpenAQ's documented maximum radius.
 OPENAQ_LIMIT = 1000
+OPENAQ_TIMEOUT_SECONDS = (5, 20)
+OPENAQ_MAX_RETRIES = 4
+OPENAQ_MIN_INTERVAL_SECONDS = 0.25
+OPENAQ_RETRY_BACKOFF_SECONDS = 1.0
+OPENAQ_RETRY_BACKOFF_CAP_SECONDS = 30.0
+OPENAQ_RETRY_JITTER_SECONDS = 0.5
 COMPARISON_START = "2023-01-01"
 MAX_LOCATIONS_TO_INSPECT = 12
 MIN_HOURLY_VALUES_TO_COMPARE = 500
@@ -43,27 +56,162 @@ def get_openaq_api_key() -> str | None:
         return None
 
 
-def _json_get(session: requests.Session, path: str, api_key: str, params: dict | None = None) -> dict:
-    response = session.get(
-        f"{OPENAQ_API}/{path.lstrip('/')}",
-        headers={"X-API-Key": api_key, "Accept": "application/json"},
-        params=params,
-        timeout=25,
+class _RequestPacer:
+    """Serialize OpenAQ calls and leave a small gap between request starts."""
+
+    def __init__(self, minimum_interval: float):
+        self.minimum_interval = max(0.0, float(minimum_interval))
+        self._lock = threading.Lock()
+        self._last_request_at: float | None = None
+
+    def wait(self) -> None:
+        with self._lock:
+            now = time.monotonic()
+            if self._last_request_at is not None:
+                delay = max(0.0, self._last_request_at + self.minimum_interval - now)
+                if delay:
+                    time.sleep(delay)
+            self._last_request_at = time.monotonic()
+
+
+_OPENAQ_PACER = _RequestPacer(OPENAQ_MIN_INTERVAL_SECONDS)
+
+
+def _retry_after_seconds(value: str | None) -> float | None:
+    if not value:
+        return None
+    try:
+        return max(0.0, float(value))
+    except (TypeError, ValueError):
+        try:
+            parsed = parsedate_to_datetime(value)
+            now = pd.Timestamp.now(tz="UTC").to_pydatetime()
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=now.tzinfo)
+            return max(0.0, (parsed - now).total_seconds())
+        except (TypeError, ValueError, OverflowError):
+            return None
+
+
+def _response_from_exception(exc: requests.RequestException):
+    response = getattr(exc, "response", None)
+    if response is not None:
+        return response
+    cause = getattr(exc, "__cause__", None)
+    return getattr(cause, "response", None)
+
+
+def _log_request_failure(*, location: str, window: str, page: int | None,
+                         status: int | None, exception_type: str | None,
+                         retry_after: float | None, attempt: int, retry_cap: int) -> None:
+    if status == 429:
+        likely_cause = "rate_limit"
+    elif status is not None and status >= 500:
+        likely_cause = "server_error"
+    elif exception_type and "timeout" in exception_type.lower():
+        likely_cause = "timeout"
+    elif exception_type and "retryerror" in exception_type.lower():
+        likely_cause = "retry_exhaustion (underlying status unavailable)"
+    else:
+        likely_cause = "network_or_http_error"
+    print(
+        "[OpenAQ request failed] "
+        f"location={location!r} window={window!r} page={page if page is not None else 'n/a'} "
+        f"status={status if status is not None else 'n/a'} "
+        f"exception={exception_type or 'n/a'} "
+        f"retry_after_seconds={retry_after if retry_after is not None else 'n/a'} "
+        f"likely_cause={likely_cause} attempt={attempt}/{retry_cap + 1}",
+        flush=True,
     )
-    response.raise_for_status()
-    payload = response.json()
-    if not isinstance(payload, dict):
-        raise ValueError("OpenAQ returned an unexpected response")
-    return payload
+
+
+def _cache_file(path: str, params: dict | None) -> Path:
+    cache_key = json.dumps({"path": path.lstrip("/"), "params": params or {}},
+                           sort_keys=True, separators=(",", ":"), default=str).encode("utf-8")
+    digest = hashlib.sha256(cache_key).hexdigest()
+    return OPENAQ_CACHE_DIR / f"{digest}.json"
+
+
+def _write_cached_payload(cache_path: Path, payload: dict, api_key: str) -> None:
+    serialized = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    # Treat any reflected credential as unsafe: never persist that response.
+    if api_key and api_key in serialized:
+        return
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    temp_path = cache_path.with_suffix(".tmp")
+    temp_path.write_text(serialized, encoding="utf-8")
+    temp_path.replace(cache_path)
+
+
+def _retry_delay(attempt: int, retry_after: float | None) -> float:
+    exponential = min(OPENAQ_RETRY_BACKOFF_CAP_SECONDS,
+                      OPENAQ_RETRY_BACKOFF_SECONDS * (2 ** max(0, attempt - 1)))
+    backoff = exponential + random.uniform(0.0, OPENAQ_RETRY_JITTER_SECONDS)
+    return max(backoff, retry_after or 0.0)
+
+
+def _json_get(session: requests.Session, path: str, api_key: str, params: dict | None = None,
+              *, location: str = "OpenAQ request", window: str = "metadata",
+              page: int | None = None) -> dict:
+    cache_path = _cache_file(path, params)
+    try:
+        cached = json.loads(cache_path.read_text(encoding="utf-8"))
+        if isinstance(cached, dict):
+            return cached
+    except (OSError, ValueError, TypeError):
+        pass
+
+    url = f"{OPENAQ_API}/{path.lstrip('/')}"
+    headers = {"X-API-Key": api_key, "Accept": "application/json"}
+    for attempt in range(1, OPENAQ_MAX_RETRIES + 2):
+        _OPENAQ_PACER.wait()
+        try:
+            response = session.get(url, headers=headers, params=params, timeout=OPENAQ_TIMEOUT_SECONDS)
+        except requests.RequestException as exc:
+            response = _response_from_exception(exc)
+            status = getattr(response, "status_code", None)
+            retry_after = _retry_after_seconds(getattr(response, "headers", {}).get("Retry-After")) if response else None
+            _log_request_failure(location=location, window=window, page=page, status=status,
+                                 exception_type=type(exc).__name__, retry_after=retry_after,
+                                 attempt=attempt, retry_cap=OPENAQ_MAX_RETRIES)
+            if attempt > OPENAQ_MAX_RETRIES:
+                raise
+            time.sleep(_retry_delay(attempt, retry_after))
+            continue
+
+        status = int(response.status_code)
+        if status >= 400:
+            retry_after = _retry_after_seconds(response.headers.get("Retry-After"))
+            retryable = status == 429 or status == 408 or status >= 500
+            _log_request_failure(location=location, window=window, page=page, status=status,
+                                 exception_type=None, retry_after=retry_after,
+                                 attempt=attempt, retry_cap=OPENAQ_MAX_RETRIES)
+            if retryable and attempt <= OPENAQ_MAX_RETRIES:
+                time.sleep(_retry_delay(attempt, retry_after))
+                continue
+            response.raise_for_status()
+
+        try:
+            payload = response.json()
+        except ValueError as exc:
+            _log_request_failure(location=location, window=window, page=page, status=status,
+                                 exception_type=type(exc).__name__, retry_after=None,
+                                 attempt=attempt, retry_cap=OPENAQ_MAX_RETRIES)
+            raise ValueError("OpenAQ returned invalid JSON") from None
+        if not isinstance(payload, dict):
+            raise ValueError("OpenAQ returned an unexpected response")
+        try:
+            _write_cached_payload(cache_path, payload, api_key)
+        except OSError as exc:
+            print(f"[OpenAQ cache warning] exception={type(exc).__name__}; response was not cached", flush=True)
+        return payload
+    raise RuntimeError("OpenAQ retry loop ended unexpectedly")
 
 
 def _new_session() -> requests.Session:
-    """Create a small retrying session for OpenAQ and Open-Meteo GET requests."""
+    """Create a pooled session; OpenAQ retries are managed in _json_get for safe logging."""
     session = requests.Session()
-    retry = Retry(total=3, connect=3, read=3, status=3, backoff_factor=1,
-                  status_forcelist=(429, 500, 502, 503, 504),
-                  allowed_methods=frozenset({"GET"}), respect_retry_after_header=True)
-    adapter = HTTPAdapter(max_retries=retry)
+    adapter = HTTPAdapter(max_retries=0, pool_connections=4, pool_maxsize=4)
     session.mount("https://", adapter)
     session.mount("http://", adapter)
     session.headers.update({"User-Agent": "DhakaPM25Forecaster/1.0 (optional validation)"})
@@ -96,8 +244,10 @@ def _sensor_datetime(sensor: dict, field: str) -> str | None:
     return str(value) if value else None
 
 
-def _sensor_detail(session: requests.Session, api_key: str, sensor_id: int) -> dict:
-    payload = _json_get(session, f"sensors/{sensor_id}", api_key)
+def _sensor_detail(session: requests.Session, api_key: str, sensor_id: int,
+                   *, location: str = "OpenAQ sensor") -> dict:
+    payload = _json_get(session, f"sensors/{sensor_id}", api_key,
+                        location=location, window="sensor metadata")
     results = payload.get("results") or []
     if isinstance(results, list) and results and isinstance(results[0], dict):
         return results[0]
@@ -159,7 +309,9 @@ def _location_sensors(session: requests.Session, api_key: str, location: dict) -
     sensors = location.get("sensors")
     if isinstance(sensors, list) and sensors:
         return sensors
-    payload = _json_get(session, f"locations/{location['id']}/sensors", api_key, {"limit": 100})
+    payload = _json_get(session, f"locations/{location['id']}/sensors", api_key, {"limit": 100},
+                        location=str(location.get("name") or location.get("id")),
+                        window="sensor discovery")
     return payload.get("results", [])
 
 
@@ -167,13 +319,18 @@ def _find_locations(session: requests.Session, api_key: str) -> list[dict]:
     found: list[dict] = []
     page = 1
     while page <= 10:
-        payload = _json_get(
-            session,
-            "locations",
-            api_key,
-            {"coordinates": f"{DARUSSALAM_LAT},{DARUSSALAM_LON}", "radius": OPENAQ_RADIUS_M,
-             "limit": 100, "page": page, "mobile": False},
-        )
+        try:
+            payload = _json_get(
+                session,
+                "locations",
+                api_key,
+                {"coordinates": f"{DARUSSALAM_LAT},{DARUSSALAM_LON}", "radius": OPENAQ_RADIUS_M,
+                 "limit": 100, "page": page, "mobile": False},
+                location="nearby-location search", window="within 25 km", page=page,
+            )
+        except (requests.RequestException, ValueError):
+            # Continue with any locations already found; one failed discovery page is local failure.
+            break
         rows = payload.get("results", [])
         found.extend(row for row in rows if isinstance(row, dict))
         if not rows or len(rows) < 100:
@@ -212,62 +369,129 @@ def _hourly_series(records: list[dict], unit: str) -> pd.Series:
     return pd.Series(values, dtype=float, name="pm25").sort_index().rename_axis("timestamp")
 
 
-def _fetch_sensor_hours(session: requests.Session, api_key: str, sensor_id: int, date_to: str) -> tuple[list[dict], dict]:
+def _fetch_sensor_hours(session: requests.Session, api_key: str, sensor_id: int, date_to: str,
+                        *, location: str = "OpenAQ monitor", location_number: int = 0,
+                        location_total: int = 0, started_at: float | None = None,
+                        unit: str = "µg/m³") -> tuple[list[dict], dict]:
     rows: list[dict] = []
-    requested_pages = 0
     page_audits = []
     found_by_year = {}
+    fallback_years = []
+    run_started = started_at if started_at is not None else time.monotonic()
     start_year = int(COMPARISON_START[:4])
     end_year = int(date_to[:4])
-    for year in range(start_year, end_year + 1):
-        year_from = f"{year}-01-01T00:00:00Z"
-        year_to = f"{year}-12-31T23:59:59Z" if year < end_year else date_to
+    location_label = " ".join(str(location).split())[:120]
+
+    def fetch_window(start: str, end: str, year: int, kind: str,
+                     prior_rows: list[dict] | None = None) -> tuple[list[dict], int | None, int, str | None, bool]:
+        window_rows: list[dict] = []
+        cumulative_rows = rows if prior_rows is None else prior_rows
+        raw_found: int | None = None
+        raw_count = 0
+        error_type: str | None = None
+        timed_out = False
         page = 1
-        year_rows = 0
-        year_found = None
-        year_error = None
+        window_label = f"{start[:10]}..{end[:10]} ({kind})"
         while True:
-            requested_pages += 1
+            requested_limit = OPENAQ_LIMIT
+            current_hours = len(_hourly_series(cumulative_rows + window_rows, unit))
+            print(
+                f"[OpenAQ progress] location {location_number}/{location_total} {location_label!r} "
+                f"window={window_label!r} page={page} cumulative_hours={current_hours} "
+                f"elapsed_seconds={time.monotonic() - run_started:.1f}", flush=True,
+            )
+            payload = None
             try:
                 payload = _json_get(
                     session,
                     f"sensors/{sensor_id}/hours",
                     api_key,
-                    {"datetime_from": year_from, "datetime_to": year_to,
-                     "limit": OPENAQ_LIMIT, "page": page},
+                    {"datetime_from": start, "datetime_to": end,
+                     "limit": requested_limit, "page": page},
+                    location=location_label, window=window_label, page=page,
                 )
-            except requests.RequestException as exc:
-                year_error = type(exc).__name__
-                page_audits.append({"year": year, "page": page, "requested_limit": OPENAQ_LIMIT,
+            except (requests.RequestException, ValueError) as exc:
+                error_type = type(exc).__name__
+                timed_out = isinstance(exc, requests.Timeout)
+                page_audits.append({"year": year, "window": window_label, "window_kind": kind,
+                                    "page": page, "requested_limit": requested_limit,
                                     "response_limit": None, "returned": 0, "total_found": None,
-                                    "error_type": year_error})
-                break  # Preserve the audit and continue with the next calendar year.
-            batch = [row for row in payload.get("results", []) if isinstance(row, dict)]
+                                    "error_type": error_type})
+                break
+            batch = [item for item in payload.get("results", []) if isinstance(item, dict)]
             meta = payload.get("meta") or {}
-            raw_found = meta.get("found")
+            raw_total = meta.get("found")
             try:
-                reported_found = int(raw_found) if raw_found is not None else None
+                found = int(raw_total) if raw_total is not None else None
             except (TypeError, ValueError):
-                reported_found = None
-            if reported_found is not None:
-                year_found = reported_found
-            year_rows += len(batch)
-            rows.extend(batch)
-            page_audits.append({"year": year, "page": page, "requested_limit": OPENAQ_LIMIT,
+                found = None
+            if found is not None:
+                raw_found = found
+            raw_count += len(batch)
+            window_rows.extend(batch)
+            page_audits.append({"year": year, "window": window_label, "window_kind": kind,
+                                "page": page, "requested_limit": requested_limit,
                                 "response_limit": meta.get("limit"), "returned": len(batch),
-                                "total_found": reported_found})
+                                "total_found": found})
+            current_hours = len(_hourly_series(cumulative_rows + window_rows, unit))
+            print(
+                f"[OpenAQ progress] location {location_number}/{location_total} {location_label!r} "
+                f"window={window_label!r} page={page} cumulative_hours={current_hours} "
+                f"elapsed_seconds={time.monotonic() - run_started:.1f} received={len(batch)}",
+                flush=True,
+            )
             if not batch:
                 break
-            if reported_found is not None:
-                if page * OPENAQ_LIMIT >= reported_found:
+            if raw_found is not None:
+                if page * requested_limit >= raw_found:
                     break
-            elif len(batch) < OPENAQ_LIMIT:
+            elif len(batch) < requested_limit:
                 break
             page += 1
-        found_by_year[str(year)] = {"total_found": year_found, "rows_received": year_rows,
-                                    "truncated": year_found is not None and year_rows < year_found,
-                                    "incomplete": year_error is not None,
-                                    "error_type": year_error}
+        return window_rows, raw_found, raw_count, error_type, timed_out
+
+    for year in range(start_year, end_year + 1):
+        year_from = f"{year}-01-01T00:00:00Z"
+        year_to = f"{year}-12-31T23:59:59Z" if year < end_year else date_to
+        annual_rows, annual_found, annual_count, annual_error, annual_timeout = fetch_window(
+            year_from, year_to, year, "annual", prior_rows=rows)
+        year_rows = annual_count
+        year_found = annual_found
+        year_error = annual_error
+        fallback_used = False
+
+        if annual_timeout:
+            # A timed-out year can still be usefully retrieved in smaller date ranges.
+            fallback_used = True
+            fallback_years.append(year)
+            annual_rows = []
+            year_rows = 0
+            month_found_values = []
+            year_error = None
+            start_period = pd.Period(f"{year}-01", freq="M")
+            end_period = pd.Period(f"{year}-12", freq="M") if year < end_year else pd.Timestamp(date_to[:10]).to_period("M")
+            for month in pd.period_range(start_period, end_period, freq="M"):
+                month_start = f"{month.start_time.strftime('%Y-%m-%d')}T00:00:00Z"
+                month_end_date = min(month.end_time.date(), pd.Timestamp(date_to[:10]).date()) if year == end_year else month.end_time.date()
+                month_end = f"{month_end_date.isoformat()}T23:59:59Z"
+                month_rows, month_found, month_count, month_error, _ = fetch_window(
+                    month_start, month_end, year, "monthly-fallback", prior_rows=rows + annual_rows)
+                annual_rows.extend(month_rows)
+                year_rows += month_count
+                month_found_values.append(month_found)
+                if month_error:
+                    year_error = month_error
+            year_found = sum(month_found_values) if all(value is not None for value in month_found_values) else None
+
+        rows.extend(annual_rows)
+        found_by_year[str(year)] = {
+            "total_found": year_found,
+            "rows_received": year_rows,
+            "truncated": year_found is not None and year_rows < year_found,
+            "incomplete": year_error is not None,
+            "error_type": year_error,
+            "monthly_fallback_used": fallback_used,
+        }
     # Don't silently discard rows if an upstream overlap occurs at year edges.
     unique = {}
     for row in rows:
@@ -280,7 +504,7 @@ def _fetch_sensor_hours(session: requests.Session, api_key: str, sensor_id: int,
     truncated = any(value["truncated"] for value in found_by_year.values())
     return rows, {
         "requested_limit_per_page": OPENAQ_LIMIT,
-        "pages_requested": requested_pages,
+        "pages_requested": len(page_audits),
         "pages": page_audits,
         "reported_total_found_by_year": found_by_year,
         "reported_total_found": sum(v["total_found"] or 0 for v in found_by_year.values()) if all(v["total_found"] is not None for v in found_by_year.values()) else None,
@@ -292,6 +516,7 @@ def _fetch_sensor_hours(session: requests.Session, api_key: str, sensor_id: int,
             {"year": year, "error_type": value["error_type"]}
             for year, value in found_by_year.items() if value["incomplete"]
         ],
+        "monthly_fallback_years": fallback_years,
         "page_cap_reached": False,
     }
 
@@ -359,7 +584,7 @@ def _clustered_day_ci(frame: pd.DataFrame, *, seed: int = 42, draws: int = 2000)
 def _pooled_and_spatial(locations: list[dict]) -> tuple[dict, dict]:
     pooled, pairwise = {}, {}
     for horizon in ("24h", "48h"):
-        frames, series_by_name, paired_by_name = [], {}, {}
+        frames, series_by_name = [], {}
         for location in locations:
             comparison = location.get("comparison", {}).get(horizon)
             paired = comparison.get("_paired_rows") if comparison else None
@@ -368,7 +593,6 @@ def _pooled_and_spatial(locations: list[dict]) -> tuple[dict, dict]:
                 part = paired.copy()
                 part["monitor"] = location["location"]
                 frames.append(part)
-                paired_by_name[location["location"]] = part
             if series is not None and not series.empty:
                 series_by_name[location["location"]] = series
         if frames:
@@ -382,54 +606,53 @@ def _pooled_and_spatial(locations: list[dict]) -> tuple[dict, dict]:
                 "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": _clustered_day_ci(combined),
             }
         comparisons = []
+        shared_window_means = []
         names = list(series_by_name)
         for i, left_name in enumerate(names):
             for right_name in names[i + 1:]:
                 pair = pd.concat([series_by_name[left_name].rename("left"), series_by_name[right_name].rename("right")], axis=1).dropna()
-                if pair.empty:
+                if len(pair) < 100:
                     continue
                 a, b = pair.left.to_numpy(dtype=float), pair.right.to_numpy(dtype=float)
                 correlations = _correlation(a, b)
-                left_rows = paired_by_name.get(left_name)
-                right_rows = paired_by_name.get(right_name)
-                common = (left_rows[["model", "actual"]].merge(
-                    right_rows[["actual"]], left_index=True, right_index=True, how="inner", suffixes=("_a", "_b"))
-                    if left_rows is not None and right_rows is not None else pd.DataFrame())
-                left_bias = float((common["model"] - common["actual_a"]).mean()) if len(common) else None
-                right_bias = float((common["model"] - common["actual_b"]).mean()) if len(common) else None
+                left_mean, right_mean = float(np.mean(a)), float(np.mean(b))
+                shared_window_means.extend([
+                    {"monitor": left_name, "paired_with": right_name,
+                     "shared_hours": int(len(pair)), "mean_pm25_ug_m3": left_mean},
+                    {"monitor": right_name, "paired_with": left_name,
+                     "shared_hours": int(len(pair)), "mean_pm25_ug_m3": right_mean},
+                ])
                 comparisons.append({
                     "monitor_a": left_name, "monitor_b": right_name,
                     "shared_hours": int(len(pair)),
                     "first_shared_hour": pair.index.min().isoformat(), "last_shared_hour": pair.index.max().isoformat(),
+                    "monitor_a_mean_on_shared_hours_ug_m3": left_mean,
+                    "monitor_b_mean_on_shared_hours_ug_m3": right_mean,
                     "mean_difference_a_minus_b_ug_m3": float(np.mean(a - b)),
                     "mae_difference_ug_m3": float(np.mean(np.abs(a - b))),
                     "correlation": correlations,
-                    "model_bias_a_minus_model_bias_b_ug_m3": (float(left_bias - right_bias) if left_bias is not None and right_bias is not None else None),
                 })
-        common_indices = [set(frame.index) for frame in paired_by_name.values()]
-        shared_all = sorted(set.intersection(*common_indices)) if common_indices else []
-        common_biases = {}
-        common_pooled_bias = None
-        if len(paired_by_name) >= 2 and shared_all:
-            common_prediction = None
-            for name, part in paired_by_name.items():
-                shared_part = part.reindex(shared_all)
-                if common_prediction is None:
-                    common_prediction = shared_part["model"].to_numpy(dtype=float)
-                common_biases[name] = float(np.mean(common_prediction - shared_part["actual"].to_numpy(dtype=float)))
-            common_pooled_bias = float(np.mean(np.concatenate([
-                common_prediction - paired_by_name[name].reindex(shared_all)["actual"].to_numpy(dtype=float)
-                for name in paired_by_name
-            ])))
-        spread = (max(common_biases.values()) - min(common_biases.values())) if len(common_biases) >= 2 else None
+        compared_names = {row[name_key] for row in comparisons for name_key in ("monitor_a", "monitor_b")}
+        all_monitor_indices = [set(series_by_name[name].index) for name in compared_names]
+        shared_all = sorted(set.intersection(*all_monitor_indices)) if all_monitor_indices else []
+        common_monitor_means = {
+            name: float(series_by_name[name].reindex(shared_all).mean()) for name in sorted(compared_names)
+        } if len(shared_all) >= 100 else {}
+        paired_mean_values = list(common_monitor_means.values()) or [row["mean_pm25_ug_m3"] for row in shared_window_means]
+        shared_mean_spread = ({
+            "basis": "hours shared by every compared monitor" if shared_all else "pair-specific shared-hour windows",
+            "minimum_monitor_mean_ug_m3": float(min(paired_mean_values)),
+            "maximum_monitor_mean_ug_m3": float(max(paired_mean_values)),
+            "range_ug_m3": float(max(paired_mean_values) - min(paired_mean_values)),
+            "monitor_means_on_common_hours_ug_m3": common_monitor_means,
+            "pairwise_monitor_means": shared_window_means,
+        } if paired_mean_values else None)
         pairwise[horizon] = {
             "monitor_pairs": comparisons,
             "common_all_monitor_hours": len(shared_all),
-            "common_window_model_biases_ug_m3": common_biases,
-            "model_bias_spread_across_monitors_ug_m3": spread,
-            "common_window_pooled_model_bias_ug_m3": common_pooled_bias,
-            "bias_spread_as_percent_of_common_window_pooled_model_bias_magnitude": (100.0 * spread / abs(common_pooled_bias) if spread is not None and common_pooled_bias not in (None, 0) else None),
-            "interpretation": "The bias spread is calculated on hours shared by every compared monitor, using the same model prediction at each hour. It quantifies how different monitor concentrations shift model-minus-monitor bias; it does not separate sensor bias from real spatial gradients.",
+            "minimum_shared_hours_for_pair": 100,
+            "pairwise_monitor_mean_spread": shared_mean_spread,
+            "interpretation": "Monitors with no pair sharing at least 100 hours are excluded. When possible, monitor means and their spread use hours shared by all included monitors; otherwise the displayed range spans pair-specific shared-hour windows. A single-monitor absolute model bias is not informative because each monitor is a different site and the model is not fitted to that site's measurements.",
         }
     return pooled, pairwise
 
@@ -521,6 +744,7 @@ def run_openaq_comparison(api_key: str) -> dict[str, Any]:
         seasonal_means, darussalam = {}, None
     if not seasonal_means:
         raise RuntimeError("Train-fitted month/hour seasonal means are unavailable")
+    run_started = time.monotonic()
     with _new_session() as session:
         locations = _find_locations(session, api_key)
         nearby_locations = []
@@ -536,7 +760,11 @@ def run_openaq_comparison(api_key: str) -> dict[str, Any]:
 
         candidates = []
         for distance, location in nearby_locations:
-            sensors = _location_sensors(session, api_key, location)
+            try:
+                sensors = _location_sensors(session, api_key, location)
+            except (requests.RequestException, ValueError) as exc:
+                candidates.append((distance, location, {"_request_error": type(exc).__name__}))
+                continue
             pm_sensors = [sensor for sensor in sensors if _pm25_sensor(sensor)]
             if pm_sensors:
                 candidates.extend((distance, location, sensor) for sensor in pm_sensors)
@@ -544,33 +772,44 @@ def run_openaq_comparison(api_key: str) -> dict[str, Any]:
                 candidates.append((distance, location, None))
 
         output: list[dict[str, Any]] = []
-        def fetch_candidate(candidate):
+        def fetch_candidate(candidate_with_index):
+            candidate_index, candidate = candidate_with_index
             distance, location, sensor = candidate
             series = pd.Series(dtype=float, index=pd.DatetimeIndex([], name="timestamp"))
-            fetch_error = None
+            fetch_error = sensor.get("_request_error") if sensor else None
             pagination = {"requested_limit_per_page": OPENAQ_LIMIT, "pages_requested": 0,
                          "pages": [], "reported_total_found_by_year": {},
                          "reported_total_found": None, "rows_received_before_deduplication": 0,
                          "unique_timestamp_rows": 0, "truncated": False, "incomplete": False,
                          "incomplete_years": [], "page_cap_reached": False}
             sensor_detail = {}
+            if fetch_error:
+                pagination.update({"incomplete": True, "failure_reason": f"sensor discovery request failed: {fetch_error}"})
             if sensor and sensor.get("id") is not None:
                 try:
                     with _new_session() as sensor_session:
-                        sensor_detail = _sensor_detail(sensor_session, api_key, int(sensor["id"]))
+                        location_name = str(location.get("name") or location.get("id"))
+                        sensor_detail = _sensor_detail(sensor_session, api_key, int(sensor["id"]), location=location_name)
                         # Prefer the complete sensor record for date coverage, type and instrument metadata.
                         enriched_sensor = dict(sensor_detail)
                         enriched_sensor.update({k: v for k, v in sensor.items() if v not in (None, "", [], {})})
                         sensor = enriched_sensor
-                        rows, pagination = _fetch_sensor_hours(sensor_session, api_key, int(sensor["id"]), f"{today.isoformat()}T23:59:59Z")
+                        rows, pagination = _fetch_sensor_hours(
+                            sensor_session, api_key, int(sensor["id"]), f"{today.isoformat()}T23:59:59Z",
+                            location=location_name, location_number=candidate_index,
+                            location_total=len(candidates), started_at=run_started,
+                            unit=_sensor_unit(sensor),
+                        )
                     series = _hourly_series(rows, _sensor_unit(sensor))
-                except requests.RequestException as exc:
+                except (requests.RequestException, ValueError) as exc:
                     fetch_error = type(exc).__name__
                     pagination["incomplete"] = True
                     pagination["failure_reason"] = fetch_error
             elif not sensor:
                 pagination["failure_reason"] = "No PM2.5 sensor identified"
                 pagination["found_total_reason"] = "No PM2.5 sensor was identified, so no hourly endpoint was queried"
+            elif sensor.get("_request_error"):
+                pagination["found_total_reason"] = "Sensor discovery request failed; no hourly endpoint was queried"
             if pagination.get("incomplete"):
                 failed_years = pagination.get("incomplete_years", [])
                 fetch_error = "; ".join(
@@ -609,6 +848,8 @@ def run_openaq_comparison(api_key: str) -> dict[str, Any]:
             missing_latest_reason = None
             if not sensor:
                 missing_start_reason = missing_latest_reason = "No PM2.5 sensor identified"
+            elif sensor.get("_request_error"):
+                missing_start_reason = missing_latest_reason = f"Sensor discovery request failed: {sensor['_request_error']}"
             elif not history_start_value:
                 missing_start_reason = "OpenAQ sensor detail did not include datetimeFirst"
             if sensor and not history_latest_value:
@@ -648,7 +889,8 @@ def run_openaq_comparison(api_key: str) -> dict[str, Any]:
         from concurrent.futures import ThreadPoolExecutor
 
         with ThreadPoolExecutor(max_workers=2) as executor:
-            output = [item for item in executor.map(fetch_candidate, candidates) if item is not None]
+            indexed_candidates = enumerate(candidates, start=1)
+            output = [item for item in executor.map(fetch_candidate, indexed_candidates) if item is not None]
         if not output:
             return {"locations": [], "status": "no_locations", "radius_km": OPENAQ_RADIUS_M / 1000,
                     "source_note": "No nearby locations were returned by OpenAQ."}

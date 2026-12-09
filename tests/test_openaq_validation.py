@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import pytest
 
 from app import openaq_validation as openaq
 from src.models import build_openaq_comparison
@@ -71,7 +72,7 @@ def test_sensor_metadata_reads_nested_open_aq_datetimes():
 def test_fetch_sensor_hours_pages_until_meta_found_exhausted(monkeypatch):
     calls = []
 
-    def fake_get(session, path, key, params):
+    def fake_get(session, path, key, params, **kwargs):
         calls.append(params.copy())
         page = params["page"]
         count = 1000 if page == 1 else 2
@@ -95,7 +96,7 @@ def test_fetch_sensor_hours_pages_until_meta_found_exhausted(monkeypatch):
 def test_fetch_sensor_hours_marks_incomplete_page_sequence_as_truncated(monkeypatch):
     calls = []
 
-    def fake_get(session, path, key, params):
+    def fake_get(session, path, key, params, **kwargs):
         calls.append(params["page"])
         return {"meta": {"limit": 1000, "found": 1001},
                 "results": [{"period": {"datetimeTo": f"2023-01-01T{i % 24:02d}:00:00Z"}, "value": i}
@@ -113,7 +114,7 @@ def test_fetch_sensor_hours_continues_later_years_after_request_failure(monkeypa
 
     years = []
 
-    def fake_get(session, path, key, params):
+    def fake_get(session, path, key, params, **kwargs):
         year = params["datetime_from"][:4]
         years.append(year)
         if year == "2023":
@@ -131,6 +132,34 @@ def test_fetch_sensor_hours_continues_later_years_after_request_failure(monkeypa
     assert audit["pages"][-1]["year"] == 2024
 
 
+def test_annual_timeout_falls_back_to_monthly_windows(monkeypatch):
+    import requests
+
+    calls = []
+
+    def fake_get(session, path, key, params, **kwargs):
+        start = params["datetime_from"]
+        calls.append((start, params["datetime_to"], params["page"]))
+        if start.startswith("2023-01-01") and params["datetime_to"].startswith("2023-02-28"):
+            raise requests.Timeout()
+        if start.startswith("2023-02"):
+            rows, found = [{"period": {"datetimeTo": "2023-02-01T01:00:00Z"}, "value": 12}], 1
+        else:
+            rows, found = [], 0
+        return {"meta": {"limit": 1000, "found": found}, "results": rows}
+
+    monkeypatch.setattr(openaq, "_json_get", fake_get)
+    monkeypatch.setattr(openaq, "_OPENAQ_PACER", type("NoPace", (), {"wait": lambda self: None})())
+    rows, audit = openaq._fetch_sensor_hours(None, "auth-canary", 10, "2023-02-28T23:59:59Z",
+                                             location="Test monitor", location_number=1, location_total=1,
+                                             started_at=0)
+    assert len(rows) == 1
+    assert len(calls) == 3  # annual timeout, then January and February
+    assert audit["monthly_fallback_years"] == [2023]
+    assert audit["incomplete"] is False
+    assert audit["reported_total_found"] == 1
+
+
 def test_pooled_bootstrap_keeps_same_day_monitors_in_one_cluster():
     index = pd.DatetimeIndex([
         "2026-01-01 00:00", "2026-01-01 00:00",
@@ -143,23 +172,30 @@ def test_pooled_bootstrap_keeps_same_day_monitors_in_one_cluster():
 
 
 def test_spatial_bias_spread_uses_only_hours_shared_by_all_monitors():
-    index = pd.date_range("2026-01-01", periods=3, freq="h", name="timestamp")
+    index = pd.date_range("2026-01-01", periods=120, freq="h", name="timestamp")
     locations = []
     for name, values, series in (
-        ("A", [60, 65, 70], [20, 25, 30]),
-        ("B", [80, 85, 90], [40, 45, 50]),
+        ("A", np.arange(60, 180), np.arange(60, 180)),
+        ("B", np.arange(80, 200), np.arange(80, 200)),
     ):
-        paired_index = index[:2]
-        paired = pd.DataFrame({"actual": values[:2], "model": [100.0, 100.0],
-                               "baseline": [95.0, 95.0]}, index=paired_index)
+        paired = pd.DataFrame({"actual": values, "model": np.full(120, 200.0),
+                               "baseline": np.full(120, 190.0)}, index=index)
         locations.append({"location": name, "_series": pd.Series(series, index=index),
                           "comparison": {"24h": {"_paired_rows": paired}}})
+    short_index = index[10:60]
+    short = pd.DataFrame({"actual": np.arange(10, 60), "model": np.full(50, 200.0),
+                          "baseline": np.full(50, 190.0)}, index=short_index)
+    locations.append({"location": "C", "_series": pd.Series(np.arange(50), index=short_index),
+                      "comparison": {"24h": {"_paired_rows": short}}})
     _, spatial = openaq._pooled_and_spatial(locations)
     horizon = spatial["24h"]
-    assert horizon["common_all_monitor_hours"] == 2
-    assert horizon["model_bias_spread_across_monitors_ug_m3"] == 20.0
+    assert horizon["common_all_monitor_hours"] == 120
+    assert len(horizon["monitor_pairs"]) == 1  # pair C is dropped (<100 shared hours)
+    assert horizon["monitor_pairs"][0]["shared_hours"] == 120
     assert horizon["monitor_pairs"][0]["mean_difference_a_minus_b_ug_m3"] == -20.0
     assert horizon["monitor_pairs"][0]["correlation"] == 1.0
+    assert horizon["pairwise_monitor_mean_spread"]["range_ug_m3"] == 20.0
+    assert horizon["pairwise_monitor_mean_spread"]["minimum_monitor_mean_ug_m3"] == 119.5
 
 
 def test_seasonal_baseline_deseasonalized_correlation_is_undefined():
@@ -168,6 +204,131 @@ def test_seasonal_baseline_deseasonalized_correlation_is_undefined():
     seasonal = np.asarray([float(ts.month * 10 + ts.hour) for ts in index])
     result = openaq._metric_set(actual, seasonal, index)
     assert result["deseasonalized_correlation"] is None
+
+
+def test_openaq_json_cache_stores_only_successful_response_without_headers(monkeypatch, tmp_path):
+    class Response:
+        status_code = 200
+        headers = {}
+
+        @staticmethod
+        def json():
+            return {"results": [{"value": 23.4}]}
+
+        @staticmethod
+        def raise_for_status():
+            return None
+
+    class Session:
+        def __init__(self):
+            self.calls = []
+
+        def get(self, *args, **kwargs):
+            self.calls.append((args, kwargs))
+            return Response()
+
+    session = Session()
+    monkeypatch.setattr(openaq, "OPENAQ_CACHE_DIR", tmp_path)
+    monkeypatch.setattr(openaq, "_OPENAQ_PACER", type("NoPace", (), {"wait": lambda self: None})())
+    first = openaq._json_get(session, "sensors/77/hours", "auth-canary", {"page": 1},
+                             location="Test", window="2026-01", page=1)
+    second = openaq._json_get(session, "sensors/77/hours", "auth-canary", {"page": 1},
+                              location="Test", window="2026-01", page=1)
+    cache_files = list(tmp_path.glob("*.json"))
+    assert first == second == {"results": [{"value": 23.4}]}
+    assert len(session.calls) == 1
+    assert len(cache_files) == 1
+    cached_text = cache_files[0].read_text(encoding="utf-8")
+    assert "auth-canary" not in cached_text
+    assert "X-API-Key" not in cached_text
+    assert session.calls[0][1]["headers"]["X-API-Key"] == "auth-canary"
+
+
+def test_openaq_retry_logs_safe_context_and_honours_retry_after(monkeypatch, tmp_path, capsys):
+    class Response:
+        def __init__(self, status, payload=None, headers=None):
+            self.status_code = status
+            self._payload = payload or {"results": []}
+            self.headers = headers or {}
+
+        def json(self):
+            return self._payload
+
+        def raise_for_status(self):
+            import requests
+            raise requests.HTTPError(response=self)
+
+    class Session:
+        def __init__(self):
+            self.responses = [Response(429, headers={"Retry-After": "3"}), Response(200, {"results": [1]})]
+
+        def get(self, *args, **kwargs):
+            return self.responses.pop(0)
+
+    sleeps = []
+    monkeypatch.setattr(openaq, "OPENAQ_CACHE_DIR", tmp_path)
+    monkeypatch.setattr(openaq, "_OPENAQ_PACER", type("NoPace", (), {"wait": lambda self: None})())
+    monkeypatch.setattr(openaq.time, "sleep", lambda seconds: sleeps.append(seconds))
+    result = openaq._json_get(Session(), "locations", "auth-canary", {"page": 2},
+                              location="Monitor A", window="2026-01", page=2)
+    output = capsys.readouterr().out
+    assert result == {"results": [1]}
+    assert sleeps and sleeps[0] >= 3
+    assert "status=429" in output and "retry_after_seconds=3.0" in output
+    assert "likely_cause=rate_limit" in output
+    assert "Monitor A" in output and "page=2" in output
+    assert "auth-canary" not in output
+
+
+def test_openaq_retry_cap_is_bounded_and_failed_response_is_not_cached(monkeypatch, tmp_path, capsys):
+    import requests
+
+    class Response:
+        status_code = 503
+        headers = {}
+
+        @staticmethod
+        def raise_for_status():
+            raise requests.HTTPError(response=Response())
+
+    class Session:
+        def __init__(self):
+            self.calls = 0
+
+        def get(self, *args, **kwargs):
+            self.calls += 1
+            return Response()
+
+    session = Session()
+    monkeypatch.setattr(openaq, "OPENAQ_CACHE_DIR", tmp_path)
+    monkeypatch.setattr(openaq, "_OPENAQ_PACER", type("NoPace", (), {"wait": lambda self: None})())
+    monkeypatch.setattr(openaq.time, "sleep", lambda _seconds: None)
+    with pytest.raises(requests.HTTPError):
+        openaq._json_get(session, "sensors/77/hours", "auth-canary", {"page": 9},
+                         location="Monitor B", window="2026-01", page=9)
+    output = capsys.readouterr().out
+    assert session.calls == openaq.OPENAQ_MAX_RETRIES + 1
+    assert output.count("status=503") == openaq.OPENAQ_MAX_RETRIES + 1
+    assert "likely_cause=server_error" in output
+    assert "auth-canary" not in output
+    assert not list(tmp_path.glob("*.json"))
+
+
+def test_request_pacer_enforces_minimum_interval(monkeypatch):
+    clock = [10.0]
+    sleeps = []
+
+    def sleep(seconds):
+        sleeps.append(seconds)
+        clock[0] += seconds
+
+    monkeypatch.setattr(openaq.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(openaq.time, "sleep", sleep)
+    pacer = openaq._RequestPacer(0.4)
+    pacer.wait()
+    clock[0] += 0.1
+    pacer.wait()
+    assert sleeps == [pytest.approx(0.3)]
 
 
 def test_refreshed_openaq_snapshot_has_complete_audit_structure_and_no_key_strings():
@@ -194,6 +355,11 @@ def test_refreshed_openaq_snapshot_has_complete_audit_structure_and_no_key_strin
             assert any(page.get("error_type") for page in audit["pages"])
     assert set(report["pooled_results"]) == {"24h", "48h"}
     assert set(report["spatial_offset_analysis"]) == {"24h", "48h"}
+    assert all(pair["shared_hours"] >= 100
+               for analysis in report["spatial_offset_analysis"].values()
+               for pair in analysis["monitor_pairs"])
+    assert all(analysis["pairwise_monitor_mean_spread"]["status"] == "rerun_required"
+               for analysis in report["spatial_offset_analysis"].values())
     assert all("paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae" in result
                for result in report["pooled_results"].values())
     assert all("monitor_pairs" in result for result in report["spatial_offset_analysis"].values())
@@ -255,6 +421,48 @@ def test_precompute_without_key_writes_status_only_and_never_key(monkeypatch, tm
     assert '"status": "needs_api_key"' in report
     assert "OPENAQ_API_KEY" in report
     assert "secret" not in report.lower()
+
+
+def test_builder_does_not_overwrite_report_with_fewer_monitor_hours(monkeypatch, tmp_path, capsys):
+    import json
+
+    monkeypatch.setattr(build_openaq_comparison, "get_openaq_api_key", lambda: "auth-canary")
+    monkeypatch.setattr(build_openaq_comparison, "REPORTS_DIR", tmp_path)
+    existing = {"status": "ok", "locations": [
+        {"hourly_values_in_query": 500, "pagination": {"incomplete": False, "truncated": False}},
+        {"hourly_values_in_query": 300, "pagination": {"incomplete": False, "truncated": False}},
+    ]}
+    (tmp_path / "openaq_comparison.json").write_text(json.dumps(existing), encoding="utf-8")
+    candidate = {"status": "ok", "locations": [
+        {"hourly_values_in_query": 400, "pagination": {"incomplete": False, "truncated": False}},
+    ]}
+    monkeypatch.setattr(build_openaq_comparison, "run_openaq_comparison", lambda _key: candidate)
+    assert build_openaq_comparison.main() == 0
+    assert json.loads((tmp_path / "openaq_comparison.json").read_text(encoding="utf-8")) == existing
+    assert (tmp_path / "openaq_comparison.candidate.json").exists()
+    output = capsys.readouterr().out
+    assert "Kept existing report" in output
+    assert "auth-canary" not in output
+    assert "auth-canary" not in (tmp_path / "openaq_comparison.candidate.json").read_text(encoding="utf-8")
+
+
+def test_builder_promotes_candidate_with_equal_hours_and_fewer_incomplete_flags(monkeypatch, tmp_path):
+    import json
+
+    monkeypatch.setattr(build_openaq_comparison, "get_openaq_api_key", lambda: "auth-canary")
+    monkeypatch.setattr(build_openaq_comparison, "REPORTS_DIR", tmp_path)
+    existing = {"status": "ok", "locations": [
+        {"hourly_values_in_query": 300, "pagination": {"incomplete": True, "truncated": False}},
+    ]}
+    (tmp_path / "openaq_comparison.json").write_text(json.dumps(existing), encoding="utf-8")
+    candidate = {"status": "ok", "locations": [
+        {"hourly_values_in_query": 300, "pagination": {"incomplete": False, "truncated": False}},
+    ]}
+    monkeypatch.setattr(build_openaq_comparison, "run_openaq_comparison", lambda _key: candidate)
+    assert build_openaq_comparison.main() == 0
+    stored = json.loads((tmp_path / "openaq_comparison.json").read_text(encoding="utf-8"))
+    assert stored["locations"][0]["pagination"]["incomplete"] is False
+    assert not (tmp_path / "openaq_comparison.candidate.json").exists()
 
 
 def test_committed_weather_source_scorecard_has_all_requested_sources():

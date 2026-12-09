@@ -1,6 +1,8 @@
 # Raw and processed datasets (too large for git)
 data/raw/
 data/processed/
+data/cache/openaq/
+/reports/openaq_comparison.candidate.json
 *.zip
 *.xlsx
 *.xls

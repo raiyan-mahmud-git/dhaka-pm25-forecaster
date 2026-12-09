@@ -2376,7 +2376,8 @@
       "Hazaribagh, Jigatola | Dhaka | Smart Air Bangladesh",
       "Dhanmondi, Road No. 7 | Dhaka l Smart Air Bangladesh"
     ],
-    "snapshot_note": "Two hourly-history requests exhausted retries on the first annual page; the previous builder aborted those sensors before later years. The builder now records the failure and continues by year. Rerun locally to complete those histories."
+    "snapshot_note": "Two histories (Hazaribagh, Dhanmondi) failed with RetryError in the previous builder before page/year detail was retained. The hardened builder logs status/exception type and retries, continues later years, falls back to monthly windows on timeouts, and caches successful responses. Rerun locally.",
+    "spatial_report_status": "Pair list filtered to >=100 shared hours; pairwise means and filtered common-hour intersection require a fresh builder run."
   },
   "pooled_results": {
     "24h": {
@@ -2451,8 +2452,7 @@
           "last_shared_hour": "2026-12-09T15:00:00",
           "mean_difference_a_minus_b_ug_m3": 2.978246753246754,
           "mae_difference_ug_m3": 48.85746753246753,
-          "correlation": 0.6604082070351459,
-          "model_bias_a_minus_model_bias_b_ug_m3": -2.9782467532467507
+          "correlation": 0.6604082070351459
         },
         {
           "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
@@ -2462,8 +2462,7 @@
           "last_shared_hour": "2026-12-09T15:00:00",
           "mean_difference_a_minus_b_ug_m3": 20.68074179743224,
           "mae_difference_ug_m3": 31.965477888730383,
-          "correlation": 0.8718478150665484,
-          "model_bias_a_minus_model_bias_b_ug_m3": -20.68074179743224
+          "correlation": 0.8718478150665484
         },
         {
           "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
@@ -2473,19 +2472,7 @@
           "last_shared_hour": "2026-12-09T15:00:00",
           "mean_difference_a_minus_b_ug_m3": 32.888592592592595,
           "mae_difference_ug_m3": 36.89037037037037,
-          "correlation": 0.8947032744157929,
-          "model_bias_a_minus_model_bias_b_ug_m3": -32.88859259259259
-        },
-        {
-          "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
-          "monitor_b": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
-          "shared_hours": 1,
-          "first_shared_hour": "2026-12-09T15:00:00",
-          "last_shared_hour": "2026-12-09T15:00:00",
-          "mean_difference_a_minus_b_ug_m3": 62.0,
-          "mae_difference_ug_m3": 62.0,
-          "correlation": null,
-          "model_bias_a_minus_model_bias_b_ug_m3": -62.0
+          "correlation": 0.8947032744157929
         },
         {
           "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
@@ -2495,8 +2482,7 @@
           "last_shared_hour": "2026-12-09T15:00:00",
           "mean_difference_a_minus_b_ug_m3": 3.5499999999999994,
           "mae_difference_ug_m3": 25.010479041916167,
-          "correlation": 0.8966200690116752,
-          "model_bias_a_minus_model_bias_b_ug_m3": -3.549999999999997
+          "correlation": 0.8966200690116752
         },
         {
           "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
@@ -2506,8 +2492,7 @@
           "last_shared_hour": "2026-12-08T19:00:00",
           "mean_difference_a_minus_b_ug_m3": 24.501671732522798,
           "mae_difference_ug_m3": 31.831458966565346,
-          "correlation": 0.8807085149799159,
-          "model_bias_a_minus_model_bias_b_ug_m3": -24.5016717325228
+          "correlation": 0.8807085149799159
         },
         {
           "monitor_a": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
@@ -2517,8 +2502,7 @@
           "last_shared_hour": "2026-12-09T15:00:00",
           "mean_difference_a_minus_b_ug_m3": 18.533333333333335,
           "mae_difference_ug_m3": 42.10666666666667,
-          "correlation": 0.6376310744024136,
-          "model_bias_a_minus_model_bias_b_ug_m3": -18.53333333333333
+          "correlation": 0.6376310744024136
         },
         {
           "monitor_a": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
@@ -2528,19 +2512,7 @@
           "last_shared_hour": "2026-12-09T15:00:00",
           "mean_difference_a_minus_b_ug_m3": 30.558785942492012,
           "mae_difference_ug_m3": 43.8335463258786,
-          "correlation": 0.6604609853305713,
-          "model_bias_a_minus_model_bias_b_ug_m3": -30.558785942492012
-        },
-        {
-          "monitor_a": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
-          "monitor_b": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
-          "shared_hours": 1,
-          "first_shared_hour": "2026-12-09T15:00:00",
-          "last_shared_hour": "2026-12-09T15:00:00",
-          "mean_difference_a_minus_b_ug_m3": 36.9,
-          "mae_difference_ug_m3": 36.9,
-          "correlation": null,
-          "model_bias_a_minus_model_bias_b_ug_m3": -36.9
+          "correlation": 0.6604609853305713
         },
         {
           "monitor_a": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
@@ -2550,8 +2522,7 @@
           "last_shared_hour": "2026-12-09T15:00:00",
           "mean_difference_a_minus_b_ug_m3": -0.546076794657762,
           "mae_difference_ug_m3": 50.98714524207011,
-          "correlation": 0.6163242657347009,
-          "model_bias_a_minus_model_bias_b_ug_m3": 0.5460767946577683
+          "correlation": 0.6163242657347009
         },
         {
           "monitor_a": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
@@ -2561,8 +2532,7 @@
           "last_shared_hour": "2026-12-08T23:00:00",
           "mean_difference_a_minus_b_ug_m3": 22.87580919931857,
           "mae_difference_ug_m3": 42.595059625212954,
-          "correlation": 0.6435237857755643,
-          "model_bias_a_minus_model_bias_b_ug_m3": -22.87580919931857
+          "correlation": 0.6435237857755643
         },
         {
           "monitor_a": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
@@ -2572,19 +2542,7 @@
           "last_shared_hour": "2026-12-09T15:00:00",
           "mean_difference_a_minus_b_ug_m3": 11.03187772925764,
           "mae_difference_ug_m3": 25.359097525473068,
-          "correlation": 0.8341910035162244,
-          "model_bias_a_minus_model_bias_b_ug_m3": -11.031877729257644
-        },
-        {
-          "monitor_a": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
-          "monitor_b": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
-          "shared_hours": 1,
-          "first_shared_hour": "2026-12-09T15:00:00",
-          "last_shared_hour": "2026-12-09T15:00:00",
-          "mean_difference_a_minus_b_ug_m3": 43.1,
-          "mae_difference_ug_m3": 43.1,
-          "correlation": null,
-          "model_bias_a_minus_model_bias_b_ug_m3": -43.1
+          "correlation": 0.8341910035162244
         },
         {
           "monitor_a": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
@@ -2594,8 +2552,7 @@
           "last_shared_hour": "2026-12-09T15:00:00",
           "mean_difference_a_minus_b_ug_m3": -19.13698224852071,
           "mae_difference_ug_m3": 27.95828402366864,
-          "correlation": 0.8842487746441013,
-          "model_bias_a_minus_model_bias_b_ug_m3": 19.13698224852071
+          "correlation": 0.8842487746441013
         },
         {
           "monitor_a": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
@@ -2605,19 +2562,7 @@
           "last_shared_hour": "2026-12-08T23:00:00",
           "mean_difference_a_minus_b_ug_m3": 5.842469879518072,
           "mae_difference_ug_m3": 25.970180722891566,
-          "correlation": 0.8193438905048108,
-          "model_bias_a_minus_model_bias_b_ug_m3": -5.842469879518076
-        },
-        {
-          "monitor_a": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
-          "monitor_b": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
-          "shared_hours": 1,
-          "first_shared_hour": "2026-12-09T15:00:00",
-          "last_shared_hour": "2026-12-09T15:00:00",
-          "mean_difference_a_minus_b_ug_m3": 47.0,
-          "mae_difference_ug_m3": 47.0,
-          "correlation": null,
-          "model_bias_a_minus_model_bias_b_ug_m3": -47.0
+          "correlation": 0.8193438905048108
         },
         {
           "monitor_a": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
@@ -2627,8 +2572,7 @@
           "last_shared_hour": "2026-12-09T15:00:00",
           "mean_difference_a_minus_b_ug_m3": -30.01188707280832,
           "mae_difference_ug_m3": 33.81426448736998,
-          "correlation": 0.8706281684290385,
-          "model_bias_a_minus_model_bias_b_ug_m3": 30.011887072808324
+          "correlation": 0.8706281684290385
         },
         {
           "monitor_a": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
@@ -2638,19 +2582,7 @@
           "last_shared_hour": "2026-12-08T23:00:00",
           "mean_difference_a_minus_b_ug_m3": -5.109160305343512,
           "mae_difference_ug_m3": 22.703664122137404,
-          "correlation": 0.8762523422328432,
-          "model_bias_a_minus_model_bias_b_ug_m3": 5.1091603053435115
-        },
-        {
-          "monitor_a": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
-          "monitor_b": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
-          "shared_hours": 1,
-          "first_shared_hour": "2026-12-09T15:00:00",
-          "last_shared_hour": "2026-12-09T15:00:00",
-          "mean_difference_a_minus_b_ug_m3": -41.0,
-          "mae_difference_ug_m3": 41.0,
-          "correlation": null,
-          "model_bias_a_minus_model_bias_b_ug_m3": 41.0
+          "correlation": 0.8762523422328432
         },
         {
           "monitor_a": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
@@ -2660,16 +2592,20 @@
           "last_shared_hour": "2026-12-08T23:00:00",
           "mean_difference_a_minus_b_ug_m3": 25.17645259938838,
           "mae_difference_ug_m3": 31.05779816513762,
-          "correlation": 0.8791247872303475,
-          "model_bias_a_minus_model_bias_b_ug_m3": -25.176452599388384
+          "correlation": 0.8791247872303475
         }
       ],
-      "common_all_monitor_hours": 0,
+      "common_all_monitor_hours": null,
       "common_window_model_biases_ug_m3": {},
       "model_bias_spread_across_monitors_ug_m3": null,
       "common_window_pooled_model_bias_ug_m3": null,
       "bias_spread_as_percent_of_common_window_pooled_model_bias_magnitude": null,
-      "interpretation": "The bias spread is calculated on hours shared by every compared monitor, using the same model prediction at each hour. It quantifies how different monitor concentrations shift model-minus-monitor bias; it does not separate sensor bias from real spatial gradients."
+      "interpretation": "Pairs with fewer than 100 shared hours are omitted. Monitor means/spread for the filtered set require a fresh run. A single-monitor absolute model bias is not informative across different sites.",
+      "minimum_shared_hours_for_pair": 100,
+      "pairwise_monitor_mean_spread": {
+        "status": "rerun_required",
+        "reason": "This report contains pairwise offsets/correlations but does not store monitor means on the filtered common-hour windows."
+      }
     },
     "48h": {
       "monitor_pairs": [
@@ -2681,8 +2617,7 @@
           "last_shared_hour": "2026-12-09T15:00:00",
           "mean_difference_a_minus_b_ug_m3": 2.978246753246754,
           "mae_difference_ug_m3": 48.85746753246753,
-          "correlation": 0.6604082070351459,
-          "model_bias_a_minus_model_bias_b_ug_m3": -2.9782467532467525
+          "correlation": 0.6604082070351459
         },
         {
           "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
@@ -2692,8 +2627,7 @@
           "last_shared_hour": "2026-12-09T15:00:00",
           "mean_difference_a_minus_b_ug_m3": 20.68074179743224,
           "mae_difference_ug_m3": 31.965477888730383,
-          "correlation": 0.8718478150665484,
-          "model_bias_a_minus_model_bias_b_ug_m3": -20.68074179743224
+          "correlation": 0.8718478150665484
         },
         {
           "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
@@ -2703,19 +2637,7 @@
           "last_shared_hour": "2026-12-09T15:00:00",
           "mean_difference_a_minus_b_ug_m3": 32.888592592592595,
           "mae_difference_ug_m3": 36.89037037037037,
-          "correlation": 0.8947032744157929,
-          "model_bias_a_minus_model_bias_b_ug_m3": -32.888592592592595
-        },
-        {
-          "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
-          "monitor_b": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
-          "shared_hours": 1,
-          "first_shared_hour": "2026-12-09T15:00:00",
-          "last_shared_hour": "2026-12-09T15:00:00",
-          "mean_difference_a_minus_b_ug_m3": 62.0,
-          "mae_difference_ug_m3": 62.0,
-          "correlation": null,
-          "model_bias_a_minus_model_bias_b_ug_m3": -62.0
+          "correlation": 0.8947032744157929
         },
         {
           "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
@@ -2725,8 +2647,7 @@
           "last_shared_hour": "2026-12-09T15:00:00",
           "mean_difference_a_minus_b_ug_m3": 3.5499999999999994,
           "mae_difference_ug_m3": 25.010479041916167,
-          "correlation": 0.8966200690116752,
-          "model_bias_a_minus_model_bias_b_ug_m3": -3.5500000000000025
+          "correlation": 0.8966200690116752
         },
         {
           "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
@@ -2736,8 +2657,7 @@
           "last_shared_hour": "2026-12-08T19:00:00",
           "mean_difference_a_minus_b_ug_m3": 24.501671732522798,
           "mae_difference_ug_m3": 31.831458966565346,
-          "correlation": 0.8807085149799159,
-          "model_bias_a_minus_model_bias_b_ug_m3": -24.501671732522794
+          "correlation": 0.8807085149799159
         },
         {
           "monitor_a": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
@@ -2747,8 +2667,7 @@
           "last_shared_hour": "2026-12-09T15:00:00",
           "mean_difference_a_minus_b_ug_m3": 18.533333333333335,
           "mae_difference_ug_m3": 42.10666666666667,
-          "correlation": 0.6376310744024136,
-          "model_bias_a_minus_model_bias_b_ug_m3": -18.53333333333333
+          "correlation": 0.6376310744024136
         },
         {
           "monitor_a": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
@@ -2758,19 +2677,7 @@
           "last_shared_hour": "2026-12-09T15:00:00",
           "mean_difference_a_minus_b_ug_m3": 30.558785942492012,
           "mae_difference_ug_m3": 43.8335463258786,
-          "correlation": 0.6604609853305713,
-          "model_bias_a_minus_model_bias_b_ug_m3": -30.55878594249201
-        },
-        {
-          "monitor_a": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
-          "monitor_b": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
-          "shared_hours": 1,
-          "first_shared_hour": "2026-12-09T15:00:00",
-          "last_shared_hour": "2026-12-09T15:00:00",
-          "mean_difference_a_minus_b_ug_m3": 36.9,
-          "mae_difference_ug_m3": 36.9,
-          "correlation": null,
-          "model_bias_a_minus_model_bias_b_ug_m3": -36.900000000000006
+          "correlation": 0.6604609853305713
         },
         {
           "monitor_a": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
@@ -2780,8 +2687,7 @@
           "last_shared_hour": "2026-12-09T15:00:00",
           "mean_difference_a_minus_b_ug_m3": -0.546076794657762,
           "mae_difference_ug_m3": 50.98714524207011,
-          "correlation": 0.6163242657347009,
-          "model_bias_a_minus_model_bias_b_ug_m3": 0.5460767946577647
+          "correlation": 0.6163242657347009
         },
         {
           "monitor_a": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
@@ -2791,8 +2697,7 @@
           "last_shared_hour": "2026-12-08T23:00:00",
           "mean_difference_a_minus_b_ug_m3": 22.87580919931857,
           "mae_difference_ug_m3": 42.595059625212954,
-          "correlation": 0.6435237857755643,
-          "model_bias_a_minus_model_bias_b_ug_m3": -22.875809199318567
+          "correlation": 0.6435237857755643
         },
         {
           "monitor_a": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
@@ -2802,19 +2707,7 @@
           "last_shared_hour": "2026-12-09T15:00:00",
           "mean_difference_a_minus_b_ug_m3": 11.03187772925764,
           "mae_difference_ug_m3": 25.359097525473068,
-          "correlation": 0.8341910035162244,
-          "model_bias_a_minus_model_bias_b_ug_m3": -11.03187772925764
-        },
-        {
-          "monitor_a": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
-          "monitor_b": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
-          "shared_hours": 1,
-          "first_shared_hour": "2026-12-09T15:00:00",
-          "last_shared_hour": "2026-12-09T15:00:00",
-          "mean_difference_a_minus_b_ug_m3": 43.1,
-          "mae_difference_ug_m3": 43.1,
-          "correlation": null,
-          "model_bias_a_minus_model_bias_b_ug_m3": -43.099999999999994
+          "correlation": 0.8341910035162244
         },
         {
           "monitor_a": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
@@ -2824,8 +2717,7 @@
           "last_shared_hour": "2026-12-09T15:00:00",
           "mean_difference_a_minus_b_ug_m3": -19.13698224852071,
           "mae_difference_ug_m3": 27.95828402366864,
-          "correlation": 0.8842487746441013,
-          "model_bias_a_minus_model_bias_b_ug_m3": 19.13698224852071
+          "correlation": 0.8842487746441013
         },
         {
           "monitor_a": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
@@ -2835,19 +2727,7 @@
           "last_shared_hour": "2026-12-08T23:00:00",
           "mean_difference_a_minus_b_ug_m3": 5.842469879518072,
           "mae_difference_ug_m3": 25.970180722891566,
-          "correlation": 0.8193438905048108,
-          "model_bias_a_minus_model_bias_b_ug_m3": -5.842469879518072
-        },
-        {
-          "monitor_a": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
-          "monitor_b": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
-          "shared_hours": 1,
-          "first_shared_hour": "2026-12-09T15:00:00",
-          "last_shared_hour": "2026-12-09T15:00:00",
-          "mean_difference_a_minus_b_ug_m3": 47.0,
-          "mae_difference_ug_m3": 47.0,
-          "correlation": null,
-          "model_bias_a_minus_model_bias_b_ug_m3": -47.0
+          "correlation": 0.8193438905048108
         },
         {
           "monitor_a": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
@@ -2857,8 +2737,7 @@
           "last_shared_hour": "2026-12-09T15:00:00",
           "mean_difference_a_minus_b_ug_m3": -30.01188707280832,
           "mae_difference_ug_m3": 33.81426448736998,
-          "correlation": 0.8706281684290385,
-          "model_bias_a_minus_model_bias_b_ug_m3": 30.01188707280832
+          "correlation": 0.8706281684290385
         },
         {
           "monitor_a": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
@@ -2868,19 +2747,7 @@
           "last_shared_hour": "2026-12-08T23:00:00",
           "mean_difference_a_minus_b_ug_m3": -5.109160305343512,
           "mae_difference_ug_m3": 22.703664122137404,
-          "correlation": 0.8762523422328432,
-          "model_bias_a_minus_model_bias_b_ug_m3": 5.109160305343519
-        },
-        {
-          "monitor_a": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
-          "monitor_b": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
-          "shared_hours": 1,
-          "first_shared_hour": "2026-12-09T15:00:00",
-          "last_shared_hour": "2026-12-09T15:00:00",
-          "mean_difference_a_minus_b_ug_m3": -41.0,
-          "mae_difference_ug_m3": 41.0,
-          "correlation": null,
-          "model_bias_a_minus_model_bias_b_ug_m3": 41.0
+          "correlation": 0.8762523422328432
         },
         {
           "monitor_a": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
@@ -2890,16 +2757,20 @@
           "last_shared_hour": "2026-12-08T23:00:00",
           "mean_difference_a_minus_b_ug_m3": 25.17645259938838,
           "mae_difference_ug_m3": 31.05779816513762,
-          "correlation": 0.8791247872303475,
-          "model_bias_a_minus_model_bias_b_ug_m3": -25.176452599388384
+          "correlation": 0.8791247872303475
         }
       ],
-      "common_all_monitor_hours": 0,
+      "common_all_monitor_hours": null,
       "common_window_model_biases_ug_m3": {},
       "model_bias_spread_across_monitors_ug_m3": null,
       "common_window_pooled_model_bias_ug_m3": null,
       "bias_spread_as_percent_of_common_window_pooled_model_bias_magnitude": null,
-      "interpretation": "The bias spread is calculated on hours shared by every compared monitor, using the same model prediction at each hour. It quantifies how different monitor concentrations shift model-minus-monitor bias; it does not separate sensor bias from real spatial gradients."
+      "interpretation": "Pairs with fewer than 100 shared hours are omitted. Monitor means/spread for the filtered set require a fresh run. A single-monitor absolute model bias is not informative across different sites.",
+      "minimum_shared_hours_for_pair": 100,
+      "pairwise_monitor_mean_spread": {
+        "status": "rerun_required",
+        "reason": "This report contains pairwise offsets/correlations but does not store monitor means on the filtered common-hour windows."
+      }
     }
   },
   "direct_darussalam_2023_2024_available": false,

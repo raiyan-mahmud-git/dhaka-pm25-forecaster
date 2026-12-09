@@ -13,6 +13,30 @@ from app.openaq_validation import get_openaq_api_key, run_openaq_comparison
 from src.config import REPORTS_DIR
 
 
+def report_quality(report: dict) -> dict[str, int]:
+    locations = report.get("locations", [])
+    return {
+        "monitors_with_data": sum(int(location.get("hourly_values_in_query", 0) or 0) > 0 for location in locations),
+        "total_monitor_hours": sum(int(location.get("hourly_values_in_query", 0) or 0) for location in locations),
+        "incomplete_flags": sum(
+            bool((location.get("pagination") or {}).get("incomplete")
+                 or (location.get("pagination") or {}).get("truncated"))
+            for location in locations
+        ),
+    }
+
+
+def _candidate_is_at_least_as_good(candidate: dict, existing: dict) -> bool:
+    if candidate.get("status") not in {"ok", "no_hourly_pm25"}:
+        return False
+    new_quality, old_quality = report_quality(candidate), report_quality(existing)
+    return (
+        new_quality["monitors_with_data"] >= old_quality["monitors_with_data"]
+        and new_quality["total_monitor_hours"] >= old_quality["total_monitor_hours"]
+        and new_quality["incomplete_flags"] <= old_quality["incomplete_flags"]
+    )
+
+
 def main() -> int:
     key = get_openaq_api_key()
     if not key:
@@ -45,8 +69,32 @@ def main() -> int:
             key = None
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     path = REPORTS_DIR / "openaq_comparison.json"
-    path.write_text(json.dumps(result, indent=2, allow_nan=False), encoding="utf-8")
-    print(f"Wrote {path} (status={result['status']}, locations={len(result.get('locations', []))})")
+    candidate_path = REPORTS_DIR / "openaq_comparison.candidate.json"
+    candidate_path.write_text(json.dumps(result, indent=2, allow_nan=False), encoding="utf-8")
+    print(f"Wrote candidate {candidate_path} (status={result['status']}, locations={len(result.get('locations', []))})")
+
+    if path.exists():
+        try:
+            existing = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, TypeError):
+            existing = None
+        if existing is None:
+            print("Kept existing report: it could not be parsed safely; candidate remains available for review.")
+        elif not _candidate_is_at_least_as_good(result, existing):
+            old_quality, new_quality = report_quality(existing), report_quality(result)
+            print(
+                "Kept existing report: candidate coverage is not better or equal "
+                f"(monitors {new_quality['monitors_with_data']}/{old_quality['monitors_with_data']}, "
+                f"hours {new_quality['total_monitor_hours']}/{old_quality['total_monitor_hours']}, "
+                f"incomplete {new_quality['incomplete_flags']}/{old_quality['incomplete_flags']}); "
+                "candidate remains available for review."
+            )
+        else:
+            candidate_path.replace(path)
+            print(f"Promoted candidate report to {path} (coverage is better or equal).")
+    else:
+        candidate_path.replace(path)
+        print(f"Promoted candidate report to {path} (no prior report existed).")
     return code
 
 
