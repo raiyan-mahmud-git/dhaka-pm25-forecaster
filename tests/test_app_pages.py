@@ -108,6 +108,7 @@ def test_weather_fallback_workflow_is_restricted_and_replaces_one_commit():
     assert "workflow_dispatch:" in workflow
     assert "push:" not in workflow and "pull_request:" not in workflow
     assert "github.repository == 'raiyan-mahmud-git/dhaka-pm25-forecaster'" in workflow
+    assert "runs-on: ubuntu-24.04" in workflow
     assert "permissions:\n  contents: write" in workflow
     assert "timeout-minutes: 10" in workflow
     assert "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683" in workflow

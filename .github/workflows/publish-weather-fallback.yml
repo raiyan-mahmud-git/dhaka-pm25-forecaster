@@ -15,7 +15,8 @@ concurrency:
 jobs:
   publish:
     if: github.repository == 'raiyan-mahmud-git/dhaka-pm25-forecaster'
-    runs-on: ubuntu-latest
+    # Keep this on a runner image supported by setup-python's pinned 3.14 toolchain.
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: Check out application code
