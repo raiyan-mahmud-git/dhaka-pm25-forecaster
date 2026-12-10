@@ -102,10 +102,26 @@ def test_live_range_explains_category_span():
     assert pages._category_span_text(140, 60, 240) == "Most likely Very Unhealthy; the range spans Unhealthy to Hazardous."
 
 
+def test_weather_fallback_workflow_is_restricted_and_replaces_one_commit():
+    workflow = (Path(__file__).parents[1] / ".github" / "workflows" / "publish-weather-fallback.yml").read_text(encoding="utf-8")
+    assert 'cron: "7 * * * *"' in workflow
+    assert "workflow_dispatch:" in workflow
+    assert "push:" not in workflow and "pull_request:" not in workflow
+    assert "github.repository == 'raiyan-mahmud-git/dhaka-pm25-forecaster'" in workflow
+    assert "permissions:\n  contents: write" in workflow
+    assert "timeout-minutes: 10" in workflow
+    assert "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683" in workflow
+    assert "actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065" in workflow
+    assert "concurrency:" in workflow and "--force origin HEAD:refs/heads/live-data" in workflow
+    assert "--orphan" in workflow
+    assert "secrets." not in workflow
+
+
 def test_all_page_tables_and_charts_convert_to_arrow(monkeypatch):
     """Smoke all four pages against checked-in reports using Streamlit's Arrow input contract."""
     from contextlib import nullcontext
     import datetime
+    import warnings
     import pyarrow as pa
 
     class ColumnConfig:
@@ -146,12 +162,14 @@ def test_all_page_tables_and_charts_convert_to_arrow(monkeypatch):
             return lambda *args, **kwargs: None
 
     monkeypatch.setattr(pages, "st", FakeStreamlit())
-    pages.render_page("Forecast", {
-        "now": __import__("pandas").Timestamp("2026-12-09 10:00"),
-        "is_demo": True,
-        "baseline_fallback": False,
-        "source": "historical demo",
-    })
-    pages.render_page("History Explorer", {})
-    pages.render_page("Model Performance", {})
-    pages.render_page("About / Data", {"now": datetime.datetime(2026, 12, 9, 10, 0)})
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        pages.render_page("Forecast", {
+            "now": __import__("pandas").Timestamp("2026-12-09 10:00"),
+            "is_demo": True,
+            "baseline_fallback": False,
+            "source": "historical demo",
+        })
+        pages.render_page("History Explorer", {})
+        pages.render_page("Model Performance", {})
+        pages.render_page("About / Data", {"now": datetime.datetime(2026, 12, 9, 10, 0)})

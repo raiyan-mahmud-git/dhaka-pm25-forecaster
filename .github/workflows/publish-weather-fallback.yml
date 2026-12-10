@@ -16,14 +16,15 @@ jobs:
   publish:
     if: github.repository == 'raiyan-mahmud-git/dhaka-pm25-forecaster'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check out application code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # actions/checkout v4.2.2
         with:
           fetch-depth: 0
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # actions/setup-python v5.6.0
         with:
           python-version-file: .python-version
 
@@ -33,23 +34,15 @@ jobs:
       - name: Fetch compact hourly weather snapshot
         run: python -m src.data.publish_weather_snapshot --output "$RUNNER_TEMP/weather.json"
 
-      - name: Publish snapshot to live-data
+      - name: Replace live-data with a fresh orphan snapshot commit
         shell: bash
         run: |
           publish_dir="$RUNNER_TEMP/live-data"
-          if git ls-remote --exit-code --heads origin live-data >/dev/null 2>&1; then
-            git fetch --depth=1 origin live-data
-            git worktree add --detach "$publish_dir" origin/live-data
-          else
-            git worktree add --orphan -b live-data "$publish_dir"
-          fi
+          publish_branch="weather-snapshot-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git worktree add --orphan -b "$publish_branch" "$publish_dir"
           cp "$RUNNER_TEMP/weather.json" "$publish_dir/weather.json"
           git -C "$publish_dir" config user.name "github-actions[bot]"
           git -C "$publish_dir" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git -C "$publish_dir" add -f weather.json
-          if git -C "$publish_dir" diff --cached --quiet; then
-            echo "Snapshot is unchanged; nothing to publish."
-            exit 0
-          fi
           git -C "$publish_dir" commit -m "Update Open-Meteo weather fallback"
-          git -C "$publish_dir" push origin HEAD:refs/heads/live-data
+          git -C "$publish_dir" push --force origin HEAD:refs/heads/live-data

@@ -50,7 +50,8 @@ def test_openmeteo_response_uses_hour_ending_plus_one_alignment():
 def test_openmeteo_parameters_match_training_units_and_include_history():
     params = openmeteo_request_params()
     assert OPENMETEO_FORECAST_URL.endswith("/v1/forecast")
-    assert params["past_days"] >= 2
+    assert params["past_days"] >= 3
+    assert params["forecast_days"] >= 4
     assert params["timezone"] == "Asia/Dhaka"
     assert params["wind_speed_unit"] == "ms"
     assert set(params["hourly"].split(",")) == {
@@ -190,13 +191,18 @@ def test_weather_failure_cache_is_limited_to_five_minutes(monkeypatch):
 
 def test_weather_snapshot_build_and_parse_roundtrip():
     now = pd.Timestamp("2024-07-15 12:00")
-    weather = _weather_at(pd.date_range(now - pd.Timedelta(hours=72), periods=145, freq="h", name="timestamp"))
+    weather = _weather_at(pd.date_range(now - pd.Timedelta(hours=72), periods=169, freq="h", name="timestamp"))
     generated = pd.Timestamp("2024-07-15T06:00:00Z").to_pydatetime()
     payload = build_weather_snapshot(weather, generated)
     parsed, age = parse_snapshot_for_test(payload, now)
-    assert len(payload["hours"]) == 97
+    expected = pd.date_range(now - pd.Timedelta(hours=48), now + pd.Timedelta(hours=72), freq="h")
+    assert len(payload["hours"]) == 121
+    assert payload["coverage_start"] == expected[0].strftime("%Y-%m-%dT%H:%M:%S")
+    assert payload["coverage_end"] == expected[-1].strftime("%Y-%m-%dT%H:%M:%S")
+    assert all(set(row) == {"timestamp", "era5_temp", "era5_rh", "era5_ws", "era5_wd", "era5_precip", "era5_pressure"}
+               for row in payload["hours"])
     assert age == 0
-    assert len(parsed) == 97
+    assert len(parsed) == 121
     assert parsed.index.name == "timestamp"
 
 

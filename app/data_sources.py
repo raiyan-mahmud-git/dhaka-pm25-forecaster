@@ -97,8 +97,8 @@ def openmeteo_request_params() -> dict[str, Any]:
         "hourly": ",".join(HOURLY_VARS),
         "timezone": "Asia/Dhaka",
         "wind_speed_unit": "ms",
-        "past_days": 2,
-        "forecast_days": 3,
+        "past_days": 3,
+        "forecast_days": 4,
     }
 
 
