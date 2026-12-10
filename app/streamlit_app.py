@@ -59,6 +59,17 @@ def main() -> None:
       [data-testid="stMain"] label { color: var(--app-text); }
       [data-testid="stMain"] [data-testid="stCaptionContainer"],
       [data-testid="stMain"] [data-testid="stCaptionContainer"] * { color: var(--app-muted); }
+      [data-testid="stMain"] [data-testid="stExpander"] details > summary {
+        color: var(--app-text) !important; background-color: var(--app-surface) !important;
+      }
+      [data-testid="stMain"] [data-testid="stExpander"] details > summary * {
+        color: var(--app-text) !important; fill: currentColor;
+      }
+      [data-testid="stMain"] [data-testid="stExpander"] details > summary:hover,
+      [data-testid="stMain"] [data-testid="stExpander"] details > summary:focus,
+      [data-testid="stMain"] [data-testid="stExpander"] details > summary:focus-visible {
+        color: var(--app-text) !important; background-color: var(--app-surface-alt) !important;
+      }
       [data-testid="stMain"] button[data-testid^="stBaseButton-"],
       [data-testid="stMain"] button[kind="secondary"],
       [data-testid="stMain"] button[kind="primary"] {
