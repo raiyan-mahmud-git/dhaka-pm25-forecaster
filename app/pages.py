@@ -324,9 +324,12 @@ def _render_openaq_comparison() -> None:
                 st.caption("Pagination totals were not retained in this older report snapshot; regenerate with the builder to audit complete coverage.")
             month_counts = location.get("hours_per_month")
             if month_counts:
-                monthly_rows = [{"Month": month, "Valid hours": count if count is not None else "not fetched"}
+                monthly_rows = [{"Month": month, "Valid hours (blank = not fetched)": count}
                                 for month, count in month_counts.items()]
-                st.dataframe(pd.DataFrame(monthly_rows), hide_index=True, width="stretch")
+                monthly_frame = pd.DataFrame(monthly_rows)
+                monthly_column = "Valid hours (blank = not fetched)"
+                monthly_frame[monthly_column] = pd.to_numeric(monthly_frame[monthly_column], errors="coerce")
+                st.dataframe(monthly_frame, hide_index=True, width="stretch")
             if location.get("hourly_values_in_query", 0) == 0:
                 if audit.get("incomplete"):
                     st.info("The hourly history request failed before values were retrieved. A displayed total of zero means not fetched, not that the monitor had no readings.")
@@ -341,12 +344,15 @@ def _render_openaq_comparison() -> None:
                 ci = comparison["paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae"]
                 st.dataframe(pd.DataFrame([
                     {"Series": "Weather/calendar model", "MAE": model["mae_ug_m3"], "Bias": model["bias_ug_m3"], "Correlation": model["correlation"], "Deseasonalized correlation": model.get("deseasonalized_correlation")},
-                    {"Series": "Seasonal mean (month/hour)", "MAE": baseline["mae_ug_m3"], "Bias": baseline["bias_ug_m3"], "Correlation": baseline["correlation"], "Deseasonalized correlation": baseline.get("deseasonalized_correlation") if baseline.get("deseasonalized_correlation") is not None else "n/a"},
+                    {"Series": "Seasonal mean (month/hour)", "MAE": baseline["mae_ug_m3"], "Bias": baseline["bias_ug_m3"], "Correlation": baseline["correlation"], "Deseasonalized correlation": baseline.get("deseasonalized_correlation")},
                 ]).round(2), hide_index=True, width="stretch")
                 st.caption(f"Paired day-block 95% CI for model − seasonal baseline MAE: [{ci[0]:.2f}, {ci[1]:.2f}] µg/m³.")
                 if not month_counts:
-                    monthly_rows = [{"Month": month, "Valid hours": count} for month, count in comparison["hours_per_month"].items()]
-                    st.dataframe(pd.DataFrame(monthly_rows), hide_index=True, width="stretch")
+                    monthly_rows = [{"Month": month, "Valid hours (blank = not fetched)": count} for month, count in comparison["hours_per_month"].items()]
+                    monthly_frame = pd.DataFrame(monthly_rows)
+                    monthly_column = "Valid hours (blank = not fetched)"
+                    monthly_frame[monthly_column] = pd.to_numeric(monthly_frame[monthly_column], errors="coerce")
+                    st.dataframe(monthly_frame, hide_index=True, width="stretch")
                 if comparison.get("by_season"):
                     st.markdown(f"Seasonal detail · {location['location']} · {horizon}")
                     st.dataframe(pd.DataFrame([{"Season": season, **values} for season, values in comparison["by_season"].items()]).round(2), hide_index=True, width="stretch")

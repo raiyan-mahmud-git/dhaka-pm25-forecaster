@@ -100,3 +100,58 @@ def test_seasonal_fallback_page_shows_one_card_without_48h_warning(monkeypatch):
 
 def test_live_range_explains_category_span():
     assert pages._category_span_text(140, 60, 240) == "Most likely Very Unhealthy; the range spans Unhealthy to Hazardous."
+
+
+def test_all_page_tables_and_charts_convert_to_arrow(monkeypatch):
+    """Smoke all four pages against checked-in reports using Streamlit's Arrow input contract."""
+    from contextlib import nullcontext
+    import datetime
+    import pyarrow as pa
+
+    class ColumnConfig:
+        @staticmethod
+        def NumberColumn(*args, **kwargs):
+            return {"args": args, "kwargs": kwargs}
+
+    class FakeColumn:
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+        def container(self, *args, **kwargs):
+            return nullcontext()
+
+    class FakeStreamlit:
+        column_config = ColumnConfig
+        def __getattr__(self, name):
+            if name in {"columns", "tabs"}:
+                factory = FakeColumn if name == "columns" else lambda: nullcontext()
+                return lambda count, *args, **kwargs: [factory() for _ in range(count if isinstance(count, int) else len(count))]
+            if name in {"expander", "container"}:
+                return lambda *args, **kwargs: nullcontext()
+            if name == "date_input":
+                return lambda *args, **kwargs: kwargs.get("value")
+            if name in {"dataframe", "table", "data_editor"}:
+                def check_frame(data, *args, **kwargs):
+                    frame = data if hasattr(data, "columns") else data.to_frame()
+                    pa.Table.from_pandas(frame, preserve_index=False)
+                return check_frame
+            if name in {"line_chart", "bar_chart"}:
+                def check_chart(data, *args, **kwargs):
+                    if hasattr(data, "to_frame") and not hasattr(data, "columns"):
+                        data = data.to_frame()
+                    if hasattr(data, "columns"):
+                        pa.Table.from_pandas(data, preserve_index=False)
+                return check_chart
+            return lambda *args, **kwargs: None
+
+    monkeypatch.setattr(pages, "st", FakeStreamlit())
+    pages.render_page("Forecast", {
+        "now": __import__("pandas").Timestamp("2026-12-09 10:00"),
+        "is_demo": True,
+        "baseline_fallback": False,
+        "source": "historical demo",
+    })
+    pages.render_page("History Explorer", {})
+    pages.render_page("Model Performance", {})
+    pages.render_page("About / Data", {"now": datetime.datetime(2026, 12, 9, 10, 0)})
