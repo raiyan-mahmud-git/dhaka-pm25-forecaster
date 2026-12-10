@@ -1,0 +1,5 @@
+# Optional packages for data cleaning, model analysis, and report generation.
+-r requirements.txt
+openpyxl==3.1.5
+shap==0.54.1
+matplotlib==3.11.2

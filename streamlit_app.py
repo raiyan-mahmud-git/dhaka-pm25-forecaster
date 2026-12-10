@@ -1,4 +1,4 @@
-"""Local development entry point; Cloud uses app/streamlit_app.py."""
+"""Streamlit entry point for local runs and Streamlit Community Cloud."""
 
 from app.streamlit_app import main
 

@@ -32,11 +32,13 @@ The project code is licensed under the [MIT License](LICENSE). Raw source data i
 ## 2. Setup & Reproducing Each Phase
 
 - **Python version:** `3.14.0` (pinned in `.python-version` and selected for the Streamlit Community Cloud app).
-- **Development and test dependencies:** `pip install -r requirements-dev.txt` (includes `requirements.txt` and `pytest`). Run the suite with `python -m pytest`.
+- **Runtime dependencies:** `pip install -r requirements.txt` installs the minimal root Streamlit app stack. Saved-model compatibility pins are kept exact for NumPy, scikit-learn, LightGBM and joblib.
+- **Training and data dependencies:** `pip install -r requirements-train.txt` adds openpyxl, SHAP and Matplotlib.
+- **Development and tests:** `pip install -r requirements-dev.txt` includes the training stack and pytest. Run `python -m pytest -q`; local CI/checkouts should use the same command and dev requirements.
 
 ```bash
-# 1. Install pinned dependencies
-pip install -r requirements.txt
+# 1. Install the full training/data stack (for training and reproducing reports)
+pip install -r requirements-train.txt
 
 # 2. Phase 1: Clean raw CAMS-BD Darussalam data -> data/processed/darussalam_hourly_clean.parquet
 python -m src.data.clean_cams
@@ -183,14 +185,14 @@ The app has four pages: **Forecast**, **History Explorer**, **Model Performance*
 
 ### Run locally
 
-From the repository root, install the full development stack and start the local entry point:
+From the repository root, install the full development stack and start the local app:
 
 ```bash
 python -m pip install -r requirements-dev.txt
 python -m streamlit run streamlit_app.py
 ```
 
-The Streamlit Community Cloud entry point is `app/streamlit_app.py`. Its pinned, lighter dependency file is `app/requirements.txt` (the entry point and dependency file are together so Cloud selects the app stack instead of the training stack). `.streamlit/config.toml` contains the shared theme and server settings.
+The Streamlit Community Cloud entry point is the root `streamlit_app.py`; Cloud installs the minimal runtime stack from the root `requirements.txt`. The fuller `requirements-train.txt` and `requirements-dev.txt` are for local data work and testing. `app/streamlit_app.py` is a secondary entry point retained for deployments configured to use that path. `.streamlit/config.toml` contains shared theme and server settings.
 
 The forecast does not require a token or CSV secret for its public, non-commercial Open-Meteo weather and CAMS Global requests. The app requests weather from Open-Meteo once per uncached page load; on the About / Data page it makes one additional optional CAMS Global request. If the weather endpoint fails, the app tries the latest published weather snapshot on `live-data`. Do not set `LIVE_PM25_CSV_URL`; the old CSV integration is retained for compatibility but is not used by the forecast page. Commercial use requires an appropriate Open-Meteo subscription.
 
@@ -222,8 +224,8 @@ To initialize the fallback, push this workflow to `main`, confirm GitHub Actions
 
 ### Streamlit Community Cloud
 
-1. Push the `streamlit-app` branch to the owner's fork and choose **Create app** in Streamlit Community Cloud.
-2. Select repository `raiyan-mahmud-git/dhaka-pm25-forecaster`, branch `streamlit-app`, and entry point `app/streamlit_app.py`.
+1. Choose **Create app** in Streamlit Community Cloud.
+2. Select repository `raiyan-mahmud-git/dhaka-pm25-forecaster`, the branch containing the app, and entry point `streamlit_app.py` at the repository root.
 3. In Advanced settings, choose Python `3.14` for this app; it matches `.python-version` and the version selected for deployment.
 4. Leave `LIVE_PM25_CSV_URL` and `OPENMETEO_FALLBACK_URL` unset for the default setup. The live model uses Open-Meteo weather forecast variables and needs no API key for non-commercial use. Optional current CAMS PM display also needs no token. Confirm the deployment complies with Open-Meteo's terms and displays attribution.
 5. Do not re-enable the retired AirNow workflow; it does not update the app's live input.
