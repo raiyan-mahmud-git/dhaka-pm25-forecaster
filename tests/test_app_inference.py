@@ -10,7 +10,10 @@ from app.data_sources import (
     OPENMETEO_FORECAST_URL,
     OPENMETEO_AIR_QUALITY_URL,
     empty_weather,
+    describe_openmeteo_error,
     fetch_openmeteo_cams_pm25,
+    fetch_openmeteo_weather,
+    fetch_weather_snapshot,
     freshness_state,
     latest_valid_reading,
     load_pm25_with_fallbacks,
@@ -22,6 +25,7 @@ from app.data_sources import (
 from app.inference import ModelBundle, forecast_at, hourly_input_grid, load_live_models, seasonal_baseline_forecast
 from src.config import EPA_PM25_CATEGORIES
 from src.features.build_features import FEATURE_COLS_A, pm25_to_epa_category
+from src.data.publish_weather_snapshot import build_weather_snapshot
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -107,6 +111,122 @@ def test_openmeteo_429_retries_after_server_delay(monkeypatch):
     assert parse_openmeteo_cams_payload(payload, pd.Timestamp("2026-12-01 10:00")).index.max() <= pd.Timestamp("2026-12-01 10:00")
 
 
+def test_weather_http_400_reports_status_and_api_reason_without_retry(monkeypatch):
+    calls = []
+    class Response:
+        status_code = 400
+        headers = {}
+        def json(self):
+            return {"reason": "Invalid latitude parameter"}
+        def raise_for_status(self):
+            raise requests.HTTPError("bad request", response=self)
+    monkeypatch.setattr("app.data_sources.requests.get", lambda *a, **k: (calls.append(1) or Response()))
+    monkeypatch.setattr("app.data_sources._weather_failure_until", 0.0)
+    with pytest.raises(requests.HTTPError, match="HTTP 400: Invalid latitude parameter"):
+        fetch_openmeteo_weather(retries=2)
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("status", [429, 503])
+def test_weather_retries_429_and_5xx_then_succeeds(monkeypatch, status):
+    payload = json.loads((FIXTURES / "openmeteo_forecast_sample.json").read_text(encoding="utf-8"))
+    calls = []
+    class Response:
+        def __init__(self, code):
+            self.status_code = code
+            self.headers = {"Retry-After": "0"} if code == status else {}
+        def json(self):
+            if self.status_code != 200:
+                return {"reason": "temporary shared-IP limit"}
+            return payload
+        def raise_for_status(self):
+            if self.status_code != 200:
+                raise requests.HTTPError("temporary", response=self)
+    def fake_get(*args, **kwargs):
+        calls.append(1)
+        return Response(status if len(calls) == 1 else 200)
+    monkeypatch.setattr("app.data_sources.requests.get", fake_get)
+    monkeypatch.setattr("app.data_sources.time.sleep", lambda _: None)
+    monkeypatch.setattr("app.data_sources._weather_failure_until", 0.0)
+    result = fetch_openmeteo_weather(retries=2)
+    assert len(calls) == 2
+    assert len(result) == 3
+
+
+def test_weather_timeout_retries_and_failure_cache_expires_after_five_minutes(monkeypatch):
+    calls = []
+    monkeypatch.setattr("app.data_sources.requests.get", lambda *a, **k: (calls.append(1) or (_ for _ in ()).throw(requests.Timeout("slow"))))
+    monkeypatch.setattr("app.data_sources.time.sleep", lambda _: None)
+    monkeypatch.setattr("app.data_sources.time.monotonic", lambda: 100.0)
+    monkeypatch.setattr("app.data_sources._weather_failure_until", 0.0)
+    with pytest.raises(requests.HTTPError, match="request timed out"):
+        fetch_openmeteo_weather(retries=1)
+    assert len(calls) == 2
+    with pytest.raises(requests.HTTPError, match="request timed out"):
+        fetch_openmeteo_weather(retries=1)
+    assert len(calls) == 2
+    assert describe_openmeteo_error(requests.Timeout("x")) == "request timed out"
+
+
+def test_weather_failure_cache_is_limited_to_five_minutes(monkeypatch):
+    calls, current = [], [50.0]
+    def fail(*args, **kwargs):
+        calls.append(1)
+        response = type("Response", (), {"status_code": 400, "headers": {}, "json": lambda self: {"reason": "bad field"}})()
+        raise requests.HTTPError("bad", response=response)
+    monkeypatch.setattr("app.data_sources.requests.get", fail)
+    monkeypatch.setattr("app.data_sources.time.monotonic", lambda: current[0])
+    monkeypatch.setattr("app.data_sources._weather_failure_until", 0.0)
+    with pytest.raises(requests.HTTPError):
+        fetch_openmeteo_weather(retries=0)
+    with pytest.raises(requests.HTTPError):
+        fetch_openmeteo_weather(retries=0)
+    assert len(calls) == 1
+    current[0] += 301
+    with pytest.raises(requests.HTTPError):
+        fetch_openmeteo_weather(retries=0)
+    assert len(calls) == 2
+
+
+def test_weather_snapshot_build_and_parse_roundtrip():
+    now = pd.Timestamp("2024-07-15 12:00")
+    weather = _weather_at(pd.date_range(now - pd.Timedelta(hours=72), periods=145, freq="h", name="timestamp"))
+    generated = pd.Timestamp("2024-07-15T06:00:00Z").to_pydatetime()
+    payload = build_weather_snapshot(weather, generated)
+    parsed, age = parse_snapshot_for_test(payload, now)
+    assert len(payload["hours"]) == 97
+    assert age == 0
+    assert len(parsed) == 97
+    assert parsed.index.name == "timestamp"
+
+
+def test_fetch_weather_snapshot_uses_configured_raw_url_and_mocked_json(monkeypatch):
+    from app.data_sources import fetch_weather_snapshot
+    now = pd.Timestamp("2024-07-15 12:00")
+    payload = json.loads((FIXTURES / "weather_snapshot_sample.json").read_text(encoding="utf-8"))
+    seen = {}
+    class Response:
+        def raise_for_status(self):
+            pass
+        def json(self):
+            return payload
+    def fake_get(url, timeout):
+        seen.update(url=url, timeout=timeout)
+        return Response()
+    monkeypatch.setattr("app.data_sources.requests.get", fake_get)
+    monkeypatch.setattr("app.data_sources.weather_snapshot_url", lambda: "https://example.test/weather.json")
+    parsed, age = fetch_weather_snapshot(now)
+    assert seen["url"] == "https://example.test/weather.json"
+    assert len(parsed) == 3
+    assert parsed.loc["2024-07-15 12:00", "era5_temp"] == 31.0
+    assert age == 0
+
+
+def parse_snapshot_for_test(payload, now):
+    from app.data_sources import parse_weather_snapshot
+    return parse_weather_snapshot(payload, now)
+
+
 @pytest.mark.parametrize(
     ("value", "expected"),
     [(9.0, "Good"), (9.1, "Moderate"), (35.5, "Unhealthy for Sensitive Groups"),
@@ -166,7 +286,7 @@ def test_weather_older_than_two_hours_uses_seasonal_baseline(monkeypatch):
     context = pages.get_forecast_context()
     assert context["baseline_fallback"] is True
     assert context["freshness"] == "baseline"
-    assert "weather is 3.0 hours old" in context["source_warnings"][0]
+    assert "3.0 hours old" in context["source_warnings"][0]
     assert context["baseline_forecasts"]["24h"]["target_timestamp"] == now+pd.Timedelta(hours=24)
 
 
@@ -190,7 +310,27 @@ def test_weather_api_failure_uses_seasonal_baseline(monkeypatch):
     monkeypatch.setattr(pages, "_cached_weather", lambda: (_ for _ in ()).throw(requests.HTTPError("rate limited")))
     context = pages.get_forecast_context()
     assert context["baseline_fallback"] is True
-    assert "weather input unavailable" in context["source_warnings"][0]
+    assert "Weather unavailable" in context["source_warnings"][0]
+
+
+def test_weather_api_429_uses_fresh_published_snapshot_and_reports_source(monkeypatch):
+    from app import pages
+    now = pd.Timestamp("2024-07-15 12:00")
+    response = type("Response", (), {
+        "status_code": 429,
+        "headers": {},
+        "json": lambda self: {"reason": "Shared IP rate limit exceeded"},
+    })()
+    error = requests.HTTPError("Too Many Requests", response=response)
+    monkeypatch.setattr(pages, "_now_label", lambda: now)
+    monkeypatch.setattr(pages, "live_models_gate_passed", lambda: True)
+    monkeypatch.setattr(pages, "_cached_weather", lambda: (_ for _ in ()).throw(error))
+    monkeypatch.setattr(pages, "_cached_weather_snapshot", lambda timestamp: (_weather_at(pd.DatetimeIndex([now], name="timestamp")), 0.0))
+    context = pages.get_forecast_context()
+    assert context["baseline_fallback"] is False
+    assert context["weather_source"] == "GitHub live-data weather snapshot (Open-Meteo)"
+    assert context["weather_error"] == "HTTP 429: Shared IP rate limit exceeded"
+    assert "published GitHub weather snapshot" in context["source_warnings"][0]
 
 
 def test_cams_api_failure_does_not_fallback_weather_only_model(monkeypatch):

@@ -69,3 +69,34 @@ def test_openaq_page_handles_legacy_rerun_required_spread_marker(monkeypatch, tm
         }},
     }), encoding="utf-8")
     pages._render_openaq_comparison()
+
+
+def test_seasonal_fallback_page_shows_one_card_without_48h_warning(monkeypatch):
+    from contextlib import nullcontext
+
+    calls = []
+    class FakeStreamlit:
+        def __getattr__(self, name):
+            if name == "container":
+                return lambda *args, **kwargs: nullcontext()
+            def record(*args, **kwargs):
+                calls.append((name, args, kwargs))
+            return record
+    monkeypatch.setattr(pages, "st", FakeStreamlit())
+    pages._render_forecast({
+        "now": __import__("pandas").Timestamp("2026-12-09 10:00"),
+        "is_demo": False,
+        "baseline_fallback": True,
+        "source_warnings": ["Weather unavailable; HTTP 429: shared IP limit; using seasonal averages."],
+    })
+    headers = [args[0] for name, args, _ in calls if name == "subheader"]
+    warnings = [args[0] for name, args, _ in calls if name == "warning"]
+    markdown = " ".join(str(args[0]) for name, args, _ in calls if name == "markdown")
+    assert headers == ["Seasonal average for December"]
+    assert len(warnings) == 1
+    assert "Low confidence" not in markdown
+    assert "Night 00–05" in markdown and "Evening 18–23" in markdown
+
+
+def test_live_range_explains_category_span():
+    assert pages._category_span_text(140, 60, 240) == "Most likely Very Unhealthy; the range spans Unhealthy to Hazardous."

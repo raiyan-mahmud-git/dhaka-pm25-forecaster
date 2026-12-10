@@ -14,13 +14,16 @@ import streamlit as st
 
 from app.data_sources import (
     empty_weather,
+    describe_openmeteo_error,
     fetch_openmeteo_cams_pm25,
     fetch_openmeteo_weather,
+    fetch_weather_snapshot,
     freshness_state,
     latest_valid_reading,
     load_bundled_demo_pm25,
     load_bundled_demo_weather,
     placeholder_demo_pm25,
+    WEATHER_CACHE_TTL_SECONDS,
 )
 from app.inference import (
     daily_outlook_at,
@@ -41,7 +44,7 @@ ANALYSIS_PATH = ROOT_DIR / "models" / "phase3_analysis.json"
 README_PATH = ROOT_DIR / "README.md"
 
 
-@st.cache_data(ttl=1800, show_spinner=False)
+@st.cache_data(ttl=WEATHER_CACHE_TTL_SECONDS, show_spinner=False)
 def _cached_cams_pm25(now_label: pd.Timestamp) -> pd.DataFrame:
     return fetch_openmeteo_cams_pm25(now_label)
 
@@ -51,12 +54,17 @@ def _cached_weather() -> pd.DataFrame:
     return fetch_openmeteo_weather()
 
 
+@st.cache_data(ttl=300, show_spinner=False)
+def _cached_weather_snapshot(now_label: pd.Timestamp) -> tuple[pd.DataFrame, float]:
+    return fetch_weather_snapshot(now_label)
+
+
 def _now_label() -> pd.Timestamp:
     """Return the current naive Asia/Dhaka hour-ending label used by training."""
     return pd.Timestamp(datetime.now(ZoneInfo("Asia/Dhaka")).replace(tzinfo=None)).floor("h")
 
 
-def _seasonal_fallback_context(now_label: pd.Timestamp, pm: pd.DataFrame, latest_ts, latest_value, age_hours, warning: str) -> dict:
+def _seasonal_fallback_context(now_label: pd.Timestamp, pm: pd.DataFrame, latest_ts, latest_value, age_hours, warning: str, *, weather_error: str | None = None) -> dict:
     return {
         "pm": pm,
         "weather": empty_weather(),
@@ -68,8 +76,8 @@ def _seasonal_fallback_context(now_label: pd.Timestamp, pm: pd.DataFrame, latest
         "source": "train-fitted seasonal mean baseline",
         "is_demo": False,
         "baseline_fallback": True,
-        "source_warnings": [warning, "Forecasts below use train-fitted month/hour seasonal averages, not the live model."],
-        "weather_error": None,
+        "source_warnings": [warning],
+        "weather_error": weather_error,
         "baseline_forecasts": {f"{h}h": seasonal_baseline_forecast(now_label, h) for h in (24, 48)},
     }
 
@@ -98,6 +106,8 @@ def get_forecast_context(*, include_current_cams: bool = False) -> dict:
                 "weather_error": None if not weather.empty else "Weather for the historical demo is unavailable."}
 
     empty_pm = pd.DataFrame(columns=["pm25", "status"], index=pd.DatetimeIndex([], name="timestamp"))
+    direct_error = None
+    weather_source = "Open-Meteo Weather Forecast API"
     try:
         weather = _cached_weather()
         usable = weather.loc[weather.index <= now_label]
@@ -105,13 +115,31 @@ def get_forecast_context(*, include_current_cams: bool = False) -> dict:
         newest_weather = usable.index.max() if not usable.empty else None
         if newest_weather is None:
             raise ValueError("No usable weather forecast values at or before the current hour")
+        weather_age = max(0.0, (now_label - newest_weather).total_seconds() / 3600)
+        if weather_age > 2:
+            raise ValueError(f"newest Open-Meteo weather hour is {weather_age:.1f} hours old; limit is 2 hours")
     except Exception as exc:
-        return _seasonal_fallback_context(
-            now_label, empty_pm, None, None, None,
-            f"Open-Meteo weather input unavailable ({type(exc).__name__}); showing the seasonal baseline.",
-        )
+        direct_error = describe_openmeteo_error(exc)
+        try:
+            weather, snapshot_age = _cached_weather_snapshot(now_label)
+            usable = weather.loc[weather.index <= now_label]
+            usable = usable.loc[pd.to_numeric(usable.get("era5_temp", pd.Series(index=usable.index, dtype=float)), errors="coerce").notna()]
+            newest_weather = usable.index.max() if not usable.empty else None
+            if newest_weather is None:
+                raise ValueError("snapshot has no usable weather through the current hour")
+            weather_age = max(snapshot_age, max(0.0, (now_label - newest_weather).total_seconds() / 3600))
+            if weather_age > 2:
+                raise ValueError(f"snapshot is {weather_age:.1f} hours old; limit is 2 hours")
+            weather_source = "GitHub live-data weather snapshot (Open-Meteo)"
+        except Exception as snapshot_exc:
+            snapshot_error = describe_openmeteo_error(snapshot_exc)
+            detail = f"Open-Meteo API: {direct_error}; published snapshot: {snapshot_error}"
+            return _seasonal_fallback_context(
+                now_label, empty_pm, None, None, None,
+                f"Weather unavailable; showing the seasonal baseline. Diagnostics: {detail}",
+                weather_error=detail,
+            )
 
-    weather_age = max(0.0, (now_label - newest_weather).total_seconds() / 3600)
     latest_pm_ts = latest_pm_value = None
     pm = empty_pm
     if include_current_cams:
@@ -123,17 +151,20 @@ def get_forecast_context(*, include_current_cams: bool = False) -> dict:
     if weather_age > 2:
         return _seasonal_fallback_context(
             now_label, pm, latest_pm_ts, latest_pm_value, weather_age,
-            f"Newest model weather is {weather_age:.1f} hours old, over the 2-hour limit; showing the seasonal baseline.",
+            f"Weather is {weather_age:.1f} hours old, over the 2-hour limit; showing the seasonal baseline.",
+            weather_error=direct_error,
         )
     warnings = []
+    if direct_error:
+        warnings.append(f"Using the published GitHub weather snapshot; direct Open-Meteo request failed ({direct_error}).")
     if include_current_cams and latest_pm_value is None:
         warnings.append("Optional current CAMS PM₂.₅ estimate is unavailable; forecasts do not use it.")
     return {"pm": pm, "weather": weather, "now": now_label,
             "latest_timestamp": latest_pm_ts, "current_pm25": latest_pm_value,
             "age_hours": weather_age, "weather_age_hours": weather_age,
-            "freshness": "fresh", "source": "Open-Meteo weather forecast + calendar; PM₂.₅ not used",
+            "freshness": "fresh", "source": f"{weather_source} + calendar; PM₂.₅ not used",
             "is_demo": False, "baseline_fallback": False, "source_warnings": warnings,
-            "weather_error": None}
+            "weather_error": direct_error, "weather_source": weather_source}
 
 def _read_json(path: Path) -> dict:
     with path.open(encoding="utf-8") as f:
@@ -327,13 +358,16 @@ def _render_forecast(context: dict) -> None:
     st.caption("Expected PM₂.₅ outlook for tomorrow and the day after tomorrow. It does not use today's measured readings.")
     ts = context["now"]
     if context.get("baseline_fallback"):
-        st.warning("SEASONAL BASELINE MODE · Weather data is unavailable or more than two hours old. These are seasonal averages, not model forecasts.")
+        st.warning(context.get("source_warnings", ["Weather is unavailable or more than two hours old; showing seasonal averages, not model forecasts."])[0])
     elif context["is_demo"]:
         st.warning(f"DEMO MODE · {context['source']}. Sample timestamp: {ts.strftime('%d %b %Y, %H:%M')} Asia/Dhaka. This is not a current outlook.")
     else:
-        st.caption(f"Weather data age: {context.get('weather_age_hours', context['age_hours']):.1f} hours · PM₂.₅ readings are not model inputs.")
-    for warning in context.get("source_warnings", []):
-        st.info(warning)
+        source = context.get("weather_source", "Open-Meteo Weather Forecast API")
+        st.caption(f"Weather source: {source} · data age: {context.get('weather_age_hours', context['age_hours']):.1f} hours · PM₂.₅ readings are not model inputs.")
+        if context.get("weather_error"):
+            st.caption(f"Weather diagnostics: direct Open-Meteo request failed ({context['weather_error']}); fallback source is shown above.")
+        for warning in context.get("source_warnings", []):
+            st.info(warning)
 
     tomorrow = ts.normalize() + pd.Timedelta(days=1)
     day_after = ts.normalize() + pd.Timedelta(days=2)
@@ -343,7 +377,25 @@ def _render_forecast(context: dict) -> None:
     except (OSError, ValueError, KeyError, TypeError):
         daily_report, daily_adopted = {}, False
 
-    if context.get("baseline_fallback") or context["is_demo"]:
+    if context.get("baseline_fallback"):
+        aggregates = seasonal_daily_outlook(tomorrow)
+        with st.container(key="forecast_baseline"):
+            st.subheader(f"Seasonal average for {tomorrow:%B}")
+            st.caption(f"Valid for {tomorrow:%A, %d %B %Y} · Asia/Dhaka · train-fitted month/hour averages")
+            st.metric("Expected daily mean PM₂.₅", f"{aggregates['daily_mean']['point']:.1f} µg/m³")
+            st.markdown(f"<span style='color:{aggregates['daily_mean']['color']};font-weight:700'>● {aggregates['daily_mean']['category']}</span>", unsafe_allow_html=True)
+            part_rows = []
+            for name, label in (("night_00_05", "Night 00–05"), ("morning_06_11", "Morning 06–11"), ("afternoon_12_17", "Afternoon 12–17"), ("evening_18_23", "Evening 18–23")):
+                part = aggregates[name]
+                part_rows.append(
+                    "<div style='display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:.6rem;padding:.45rem 0;border-bottom:1px solid var(--app-border);align-items:center'>"
+                    f"<span>{label}</span><span>{part['point']:.1f} µg/m³</span>"
+                    f"<span style='color:{part['color']};font-weight:650'>● {part['category']}</span></div>"
+                )
+            st.markdown("<div style='font-weight:650;margin:.65rem 0 .15rem'>Day-part means · Asia/Dhaka</div>" + "".join(part_rows), unsafe_allow_html=True)
+        return
+
+    if context["is_demo"]:
         outlooks = {
             "24h": {"target_date": tomorrow, "aggregates": seasonal_daily_outlook(tomorrow), "baseline": True},
             "48h": {"target_date": day_after, "aggregates": seasonal_daily_outlook(day_after), "baseline": True},
@@ -379,6 +431,7 @@ def _render_forecast(context: dict) -> None:
                         st.metric("Expected PM₂.₅", f"{forecast['point']:.1f} µg/m³")
                         st.markdown(f"<span style='color:{category_color};font-weight:700'>● {forecast['category']}</span>", unsafe_allow_html=True)
                         st.write(f"Likely range (about 80%): **{forecast['q10']:.1f}–{forecast['q90']:.1f} µg/m³**")
+                        st.caption(_category_span_text(forecast["point"], forecast["q10"], forecast["q90"]))
                         st.caption(f"Train-period seasonal mean for this month/hour: {seasonal_value:.1f} µg/m³ · {pct:+.1f}%")
                 st.info("This outlook uses modeled weather and calendar patterns, not today's measured PM₂.₅ readings.")
                 return
@@ -411,6 +464,7 @@ def _render_forecast(context: dict) -> None:
             st.markdown(f"<span style='color:{daily['color']};font-weight:700'>● {daily['category']}</span>", unsafe_allow_html=True)
             if not outlook.get("baseline"):
                 st.write(f"Likely range (about 80%): **{daily['lower']:.1f}–{daily['upper']:.1f} µg/m³**")
+                st.caption(_category_span_text(daily["point"], daily["lower"], daily["upper"]))
                 seasonal = outlook["seasonal"]["daily_mean"]["point"]
                 pct = (daily["point"] / seasonal - 1) * 100 if seasonal else 0.0
                 st.caption(f"Train-period seasonal mean for this date: {seasonal:.1f} µg/m³ · {pct:+.1f}%")
@@ -430,6 +484,15 @@ def _render_forecast(context: dict) -> None:
             st.markdown("""<div style='font-weight:650;margin:.65rem 0 .15rem'>Day-part means · Asia/Dhaka</div>""" + "".join(part_rows), unsafe_allow_html=True)
 
     st.info("This outlook uses modeled weather and calendar patterns. It does not use today's measured PM₂.₅ readings or give a safe/unsafe verdict. Conditions at a monitor or your location may differ.")
+
+
+def _category_span_text(point: float, lower: float, upper: float) -> str:
+    likely = pm25_to_epa_category(point)[0]
+    low = pm25_to_epa_category(lower)[0]
+    high = pm25_to_epa_category(upper)[0]
+    if low == high:
+        return f"Most likely {likely}; the range stays within {low}."
+    return f"Most likely {likely}; the range spans {low} to {high}."
 
 
 def _render_history() -> None:
@@ -586,7 +649,7 @@ def _render_about(context: dict) -> None:
         st.metric("Current CAMS PM₂.₅ modeled estimate (may differ from local readings)", f"{context['current_pm25']:.1f} µg/m³")
         st.caption(f"Display only; not used by the forecast model · valid {reading_ts:%d %b %Y, %H:%M} Asia/Dhaka.")
     st.subheader("Measured and modeled inputs")
-    st.markdown("- **Measured training target and demo sample:** CAMS-BD Darussalam station, Mirpur, Dhaka. Attribution: Ansari and Rafi, [Mendeley Data DOI 10.17632/hwmzyh5w4w/1](https://data.mendeley.com/datasets/hwmzyh5w4w/1), CC BY 4.0. The bundled sample is historical, not live.\n- **Live outlook inputs:** Open-Meteo weather forecast variables and calendar features. PM₂.₅ inputs are not used by the deployed live model. An optional current CAMS PM₂.₅ value may be shown as a modeled estimate, may differ from what you see, and is display-only. Attribution: Open-Meteo and CAMS [API documentation](https://open-meteo.com/en/docs/air-quality-api). The separate Dhaka-district CAMS source used only for PM feature experiments is Rahman et al., [Mendeley Data](https://data.mendeley.com/datasets/htz4fhttr4/1), CC BY 4.0.\n- **Weather during training:** Open-Meteo Archive API default Best Match. The cache was incorrectly named and documented as ERA5 because the request omitted `models=era5`; it is not an explicit ERA5-only series. The app uses Open-Meteo forecast weather, with past-side and forecast values aligned to local hour-ending rows.\n- **Historical measured input:** AirNowTech Embassy Dhaka `DK1010001` is retired; transmission stopped in March 2025.")
+    st.markdown("- **Measured training target and demo sample:** CAMS-BD Darussalam station, Mirpur, Dhaka. Attribution: Ansari and Rafi, [Mendeley Data DOI 10.17632/hwmzyh5w4w/1](https://data.mendeley.com/datasets/hwmzyh5w4w/1), CC BY 4.0. The bundled sample is historical, not live.\n- **Live outlook inputs:** Open-Meteo weather forecast variables and calendar features. The app makes one weather request per uncached page load. If that fails, it tries the latest timestamped `weather.json` from the GitHub `live-data` branch and checks the same two-hour freshness limit; the page labels which source supplied weather. Failures show sanitized HTTP status/reason diagnostics. PM₂.₅ inputs are not used by the deployed live model. An optional current CAMS PM₂.₅ value may be shown as a modeled estimate, may differ from what you see, and is display-only. Attribution: Open-Meteo and CAMS [API documentation](https://open-meteo.com/en/docs/air-quality-api). The separate Dhaka-district CAMS source used only for PM feature experiments is Rahman et al., [Mendeley Data](https://data.mendeley.com/datasets/htz4fhttr4/1), CC BY 4.0.\n- **Weather during training:** Open-Meteo Archive API default Best Match. The cache was incorrectly named and documented as ERA5 because the request omitted `models=era5`; it is not an explicit ERA5-only series. The app uses Open-Meteo forecast weather, with past-side and forecast values aligned to local hour-ending rows.\n- **Historical measured input:** AirNowTech Embassy Dhaka `DK1010001` is retired; transmission stopped in March 2025.")
     st.subheader("Forecast and interval method")
     st.markdown("The app builds each calendar-day outlook by averaging the 24 hourly predictions for that day; the 24-hour live model predicts tomorrow's hours, while the 48-hour model predicts the day after tomorrow. It also shows night (00–05), morning (06–11), afternoon (12–17), and evening (18–23) means in Asia/Dhaka time. Daily MAE is not comparable with hourly MAE because averaging 24 hours makes the target smoother. The 24h daily-mean hindcast beats the train-period month/hour seasonal-mean baseline under the 2024 paired weekly-block CI using a tested mix of past-side weather and archived Previous Runs forecasts; at 48h, the CI includes zero, so the card is marked low confidence. Daily 80% ranges are calibrated on 2023 validation aggregates. At visit hours other than 01:00 and 15:00, the app applies the nearer tested calibration; those intermediate times were not separately scored. The earlier zero feature difference with Historical Forecast was caused by both caches using default Best Match, not explicit ERA5; details are in `reports/operational_daily_weather_validation.md`. The winter 24h interval covered about 93% of 2024 cases, wider than its 80% target. October coverage was lower in 2024, a single-year observation. This remains a hindcast: there is no measured check for 2025–2026 and no comparison with CAMS's own forecast.")
     st.caption("The typical 2024 likely range is about 100 µg/m³ wide and spans about 3 EPA categories.")

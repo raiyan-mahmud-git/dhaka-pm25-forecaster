@@ -1,0 +1,55 @@
+name: Publish Open-Meteo weather fallback
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-live-data
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'raiyan-mahmud-git/dhaka-pm25-forecaster'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out application code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+
+      - name: Install fetch dependencies
+        run: python -m pip install pandas==3.1.0 numpy==2.5.4 requests==2.32.3
+
+      - name: Fetch compact hourly weather snapshot
+        run: python -m src.data.publish_weather_snapshot --output "$RUNNER_TEMP/weather.json"
+
+      - name: Publish snapshot to live-data
+        shell: bash
+        run: |
+          publish_dir="$RUNNER_TEMP/live-data"
+          if git ls-remote --exit-code --heads origin live-data >/dev/null 2>&1; then
+            git fetch --depth=1 origin live-data
+            git worktree add --detach "$publish_dir" origin/live-data
+          else
+            git worktree add --orphan -b live-data "$publish_dir"
+          fi
+          cp "$RUNNER_TEMP/weather.json" "$publish_dir/weather.json"
+          git -C "$publish_dir" config user.name "github-actions[bot]"
+          git -C "$publish_dir" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$publish_dir" add -f weather.json
+          if git -C "$publish_dir" diff --cached --quiet; then
+            echo "Snapshot is unchanged; nothing to publish."
+            exit 0
+          fi
+          git -C "$publish_dir" commit -m "Update Open-Meteo weather fallback"
+          git -C "$publish_dir" push origin HEAD:refs/heads/live-data

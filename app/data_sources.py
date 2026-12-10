@@ -7,6 +7,7 @@ from email.utils import parsedate_to_datetime
 from datetime import datetime, timezone
 import os
 import time
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +26,12 @@ WEATHER_API_COLUMNS = [
     "temperature_2m", "relative_humidity_2m", "wind_speed_10m",
     "wind_direction_10m", "precipitation", "surface_pressure",
 ]
+WEATHER_SNAPSHOT_URL = "https://raw.githubusercontent.com/raiyan-mahmud-git/dhaka-pm25-forecaster/live-data/weather.json"
+WEATHER_FAILURE_TTL_SECONDS = 300
+WEATHER_CACHE_TTL_SECONDS = 1800
+_weather_failure_until = 0.0
+_weather_failure_message: str | None = None
+_logger = logging.getLogger(__name__)
 
 
 def live_csv_url() -> str | None:
@@ -95,19 +102,112 @@ def openmeteo_request_params() -> dict[str, Any]:
     }
 
 
-def fetch_openmeteo_weather(timeout: float = 12.0, retries: int = 1) -> pd.DataFrame:
+def fetch_openmeteo_weather(timeout: float = 12.0, retries: int = 2) -> pd.DataFrame:
+    """Fetch weather, retry transient errors, and briefly suppress repeat failures."""
+    global _weather_failure_until, _weather_failure_message
+    if _weather_failure_until > time.monotonic() and _weather_failure_message:
+        raise requests.HTTPError(_weather_failure_message)
     last_error: Exception | None = None
     for attempt in range(retries + 1):
         try:
             response = requests.get(OPENMETEO_FORECAST_URL, params=openmeteo_request_params(), timeout=timeout)
             response.raise_for_status()
-            return parse_openmeteo_payload(response.json())
+            result = parse_openmeteo_payload(response.json())
+            _weather_failure_until = 0.0
+            _weather_failure_message = None
+            return result
         except (requests.RequestException, ValueError) as exc:
             last_error = exc
             if attempt < retries and _should_retry_openmeteo(exc):
                 time.sleep(_openmeteo_retry_delay(exc, attempt))
+            else:
+                break
     assert last_error is not None
-    raise last_error
+    message = describe_openmeteo_error(last_error)
+    _weather_failure_message = message
+    _weather_failure_until = time.monotonic() + WEATHER_FAILURE_TTL_SECONDS
+    _logger.error("Open-Meteo weather request failed: %s", message)
+    raise requests.HTTPError(message, response=getattr(last_error, "response", None)) from last_error
+
+
+def describe_openmeteo_error(exc: Exception) -> str:
+    """Return a short, safe diagnostic with HTTP status and API reason when present."""
+    response = getattr(exc, "response", None)
+    status = getattr(response, "status_code", None)
+    reason = None
+    if response is not None:
+        try:
+            body = response.json()
+            if isinstance(body, dict):
+                reason = body.get("reason") or body.get("message")
+        except (ValueError, TypeError, AttributeError):
+            reason = None
+        reason = _safe_diagnostic_text(reason)
+    if status is not None:
+        return f"HTTP {status}" + (f": {reason}" if reason else "")
+    if isinstance(exc, requests.HTTPError):
+        cached_message = _safe_diagnostic_text(str(exc).split(" for url:", 1)[0])
+        if cached_message:
+            return cached_message
+    if isinstance(exc, requests.Timeout):
+        return "request timed out"
+    if isinstance(exc, requests.RequestException):
+        return f"network error ({type(exc).__name__})"
+    return _safe_diagnostic_text(str(exc)) or type(exc).__name__
+
+
+def _safe_diagnostic_text(value: Any, limit: int = 240) -> str:
+    if value is None:
+        return ""
+    text = " ".join(str(value).split())
+    text = "".join(char for char in text if char.isprintable())
+    return text[:limit]
+
+
+def weather_snapshot_url() -> str:
+    """Read an optional snapshot URL from environment or Streamlit secrets."""
+    override = os.getenv("OPENMETEO_FALLBACK_URL")
+    if not override:
+        try:
+            import streamlit as st
+            override = st.secrets.get("OPENMETEO_FALLBACK_URL")
+        except (FileNotFoundError, KeyError):
+            override = None
+    return str(override or WEATHER_SNAPSHOT_URL)
+
+
+def parse_weather_snapshot(payload: dict[str, Any], now_label: pd.Timestamp) -> tuple[pd.DataFrame, float]:
+    """Parse a published hourly snapshot and return its age in hours."""
+    generated = pd.Timestamp(payload.get("generated_at"))
+    if generated.tzinfo is None:
+        raise ValueError("Weather snapshot generated_at must include a timezone")
+    now = pd.Timestamp(now_label)
+    if now.tzinfo is None:
+        now = now.tz_localize("Asia/Dhaka")
+    age = max(0.0, (now.tz_convert("UTC") - generated.tz_convert("UTC")).total_seconds() / 3600)
+    rows = payload.get("hours")
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("Weather snapshot has no hourly rows")
+    frame = pd.DataFrame(rows)
+    if "timestamp" not in frame:
+        raise ValueError("Weather snapshot rows are missing timestamps")
+    frame["timestamp"] = pd.to_datetime(frame["timestamp"], errors="coerce")
+    frame = frame.dropna(subset=["timestamp"]).set_index("timestamp").sort_index()
+    frame.index.name = "timestamp"
+    required = set(WEATHER_COLUMNS)
+    if not required.issubset(frame.columns):
+        raise ValueError("Weather snapshot is missing required weather variables")
+    frame = frame[WEATHER_COLUMNS].apply(pd.to_numeric, errors="coerce")
+    frame["weather_data_type"] = "MODELED_OPENMETEO_GITHUB_SNAPSHOT"
+    if frame.empty:
+        raise ValueError("Weather snapshot has no valid timestamps")
+    return frame, age
+
+
+def fetch_weather_snapshot(now_label: pd.Timestamp, timeout: float = 8.0) -> tuple[pd.DataFrame, float]:
+    response = requests.get(weather_snapshot_url(), timeout=timeout)
+    response.raise_for_status()
+    return parse_weather_snapshot(response.json(), now_label)
 
 
 def fetch_openmeteo_cams_pm25(
@@ -158,13 +258,13 @@ def _openmeteo_retry_delay(exc: Exception, attempt: int) -> float:
     retry_after = getattr(response, "headers", {}).get("Retry-After") if response is not None else None
     if retry_after is not None:
         try:
-            return min(10.0, max(0.0, float(retry_after)))
+            return max(0.0, float(retry_after))
         except (TypeError, ValueError):
             try:
                 retry_at = parsedate_to_datetime(retry_after)
                 if retry_at.tzinfo is None:
                     retry_at = retry_at.replace(tzinfo=timezone.utc)
-                return min(10.0, max(0.0, (retry_at - datetime.now(timezone.utc)).total_seconds()))
+                return max(0.0, (retry_at - datetime.now(timezone.utc)).total_seconds())
             except (TypeError, ValueError, OverflowError):
                 pass
     return min(4.0, 0.5 * (2**attempt))
