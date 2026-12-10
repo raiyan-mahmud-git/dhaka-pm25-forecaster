@@ -1,4 +1,4 @@
-# Dhaka PM2.5 Forecaster — Phase 3 Honest Error Analysis & Findings
+# Dhaka PM2.5 Forecaster — Phase 3 Error Analysis & Findings
 
 ## 1. What the Deployable Model Does
 The deployable model (`LightGBM Set A`, separate models for **24h** and **48h** ahead) predicts hourly **measured** PM2.5 at **Darussalam (Mirpur, Dhaka)** using:
