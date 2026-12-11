@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 
 from app import openaq_validation as openaq
+from src.models import audit_openaq_local_cache as local_openaq_audit
 from src.models import build_openaq_comparison
 
 
@@ -56,6 +57,54 @@ def test_network_group_results_cluster_shared_days_and_calculate_matched_levels(
         assert levels["network_a_to_b_mean_ratio"] == 2
         assert levels["network_a_minus_b_mean_gap_ug_m3"] == 50
         assert len(levels["pairwise_monitor_means_on_shared_hours"]) == 1
+
+
+def test_local_cache_robustness_summary_has_only_aggregates_and_keeps_day_counts():
+    index = pd.DatetimeIndex(["2026-12-01 00:00", "2026-12-01 01:00", "2026-12-02 00:00", "2026-12-02 01:00"], name="timestamp")
+    names = [
+        "Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
+        "Kafrul [DPHI-C2AHR Unit, JU (s4)]",
+        "Dhanmondi | Smart Air Bangladesh",
+        "Hazaribagh | Smart Air Bangladesh",
+    ]
+    series = {
+        names[0]: pd.Series([20.0, 21.0, 22.0, 23.0], index=index),
+        names[1]: pd.Series([21.0, 22.0, 23.0, 24.0], index=index),
+        names[2]: pd.Series([10.0, 11.0, 12.0, 13.0], index=index),
+        names[3]: pd.Series([11.0, 12.0, 13.0, 14.0], index=index),
+    }
+    locs = []
+    for i, name in enumerate(names):
+        base = 10.0 if "Smart Air" in name else 20.0
+        comparison = {}
+        for horizon in ("24h", "48h"):
+            comparison[horizon] = {
+                "n": 4,
+                "model": {"mae_ug_m3": 2.0 + i},
+                "seasonal_mean_baseline": {"mae_ug_m3": 4.0 + i},
+                "by_season": {"Winter": {"n": 4, "mae_ug_m3": 2.0 + i}},
+            }
+        locs.append({"location": name, "hourly_values_in_query": 4, "comparison": comparison})
+    report = {"locations": locs, "pooled_results": {}}
+    summary = local_openaq_audit.build_local_cache_robustness(
+        report, {f"12-{hour}": 10.0 for hour in range(24)}, series,
+    )
+    assert summary["common_window"]["n_distinct_days"] == 2
+    assert summary["common_window"]["n_shared_hour_timestamps"] == 4
+    assert summary["common_window"]["networks"]["Smart Air Bangladesh"]["n_monitors"] == 2
+    winter = summary["smart_air_by_season"]["24h"]["Winter"]
+    assert winter["n_monitor_hours"] == 8
+    assert winter["n_days"] == 2
+    assert winter["n_monitors"] == 2
+    assert winter["seasonal_mean_mae_ug_m3"] == 2.0
+    assert summary["bias_controlled"]["status"] == "not_computable_offline"
+
+
+def test_local_cache_session_blocks_all_network_requests():
+    import requests
+    with local_openaq_audit._OfflineSession() as session:
+        with pytest.raises(requests.ConnectionError, match="Network disabled"):
+            session.get("https://api.openaq.org/v3/locations")
 
 
 def test_compare_sensor_reports_identical_hours_month_counts_baseline_and_site_overlap():
@@ -516,6 +565,15 @@ def test_refreshed_openaq_snapshot_has_complete_audit_structure_and_no_key_strin
         assert levels["cross_network_pair_count"] == 12
         assert levels["network_a_to_b_mean_ratio"] > 1
         assert len(levels["pairwise_monitor_means_on_shared_hours"]) == 12
+    robustness = report["local_cache_robustness"]
+    assert robustness["common_window"]["n_distinct_days"] == 35
+    assert robustness["common_window"]["n_shared_hour_timestamps"] == 809
+    assert robustness["common_window"]["forecast_scores_status"] == "not_computable_offline"
+    assert robustness["bias_controlled"]["status"] == "not_computable_offline"
+    assert robustness["pooled_snapshot_reproduction"]["earlier_snapshot_commit"] == "9602095"
+    assert robustness["pooled_snapshot_reproduction"]["earlier_7_monitor_snapshot"]["24h"]["n_monitor_hours"] == 5062
+    assert len(robustness["leave_one_monitor_out"]["24h"]["Smart Air Bangladesh"]) == 3
+    assert set(robustness["smart_air_by_season"]["24h"]) == {"Winter", "Pre-Monsoon", "Monsoon", "Post-Monsoon"}
     assert set(report["spatial_offset_analysis"]) == {"24h", "48h"}
     assert all(pair["shared_hours"] >= 100
                for analysis in report["spatial_offset_analysis"].values()

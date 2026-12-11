@@ -856,6 +856,86 @@ def _render_about(context: dict) -> None:
                 "95% CI upper": st.column_config.NumberColumn("95% CI upper", format="%.1f", width="small"),
             })
             st.caption("Both networks support lower model MAE than the seasonal baseline at 24h; both 48h intervals include zero. Paired calendar-day bootstrap resamples days while keeping all monitor rows on a sampled day together.")
+        robustness = openaq_report.get("local_cache_robustness", {})
+        reproduction = robustness.get("pooled_snapshot_reproduction", {})
+        reproduction_rows = []
+        for label, snapshot in (("Current 9-monitor report", reproduction.get("current_9_monitor_snapshot", {})),
+                                ("Earlier 7-monitor report", reproduction.get("earlier_7_monitor_snapshot", {}))):
+            for horizon, metric in snapshot.items():
+                ci = metric["paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae"]
+                reproduction_rows.append({
+                    "Snapshot": label, "Horizon": horizon,
+                    "Hours": metric["n_monitor_hours"], "Monitors": metric["n_monitors"],
+                    "Model − seasonal MAE (µg/m³)": metric["mae_difference_model_minus_baseline_ug_m3"],
+                    "95% CI lower": ci[0], "95% CI upper": ci[1],
+                })
+        if reproduction_rows:
+            st.subheader("Pooled snapshot reproduction check")
+            st.dataframe(pd.DataFrame(reproduction_rows), hide_index=True, width="stretch", column_config={
+                "Hours": st.column_config.NumberColumn("Hours", format="%d", width="small"),
+                "Monitors": st.column_config.NumberColumn("Monitors", format="%d", width="small"),
+                "Model − seasonal MAE (µg/m³)": st.column_config.NumberColumn("Model − seasonal MAE (µg/m³)", format="%.1f", width="medium"),
+                "95% CI lower": st.column_config.NumberColumn("95% CI lower", format="%.1f", width="small"),
+                "95% CI upper": st.column_config.NumberColumn("95% CI upper", format="%.1f", width="small"),
+            })
+            st.caption(f"The 7-monitor values match the historical report at commit {reproduction.get('earlier_snapshot_commit')}; this is snapshot verification, not a fresh historical weather-model rerun.")
+        common = robustness.get("common_window", {})
+        if common:
+            dphi = common.get("networks", {}).get("AirGradient · DPHI-C2AHR", {})
+            smart = common.get("networks", {}).get("Smart Air Bangladesh", {})
+            common_start = common.get("window_start") or "n/a"
+            common_end = common.get("window_end") or "n/a"
+            st.write(
+                f"Cache-only common window: {common_start[:10]} to {common_end[:10]} "
+                f"({common.get('n_distinct_days', 0)} days; {common.get('n_shared_hour_timestamps', 0):,} shared hourly timestamps). "
+                f"DPHI-C2AHR: {dphi.get('n_monitors', 0)} monitors / {dphi.get('n_monitor_hours', 0):,} monitor-hours; "
+                f"Smart Air Bangladesh: {smart.get('n_monitors', 0)} / {smart.get('n_monitor_hours', 0):,}."
+            )
+            st.caption("No forecast comparison was calculated for this window: the local cache has no matching hourly 2026 weather or per-hour predictions. The bias-controlled check also needs hourly errors, so it is uncomputed rather than inferred from aggregate bias/MAE.")
+        loo24 = robustness.get("leave_one_monitor_out", {}).get("24h", {})
+        loo48 = robustness.get("leave_one_monitor_out", {}).get("48h", {})
+        loo_rows = []
+        for network, entries in loo24.items():
+            other = {row["omitted_monitor"]: row for row in loo48.get(network, [])}
+            for row in entries:
+                counterpart = other.get(row["omitted_monitor"], {})
+                loo_rows.append({
+                    "Network": network, "Monitor left out": _openaq_display_monitor(row["omitted_monitor"]),
+                    "Hours removed (%)": row["omitted_hour_share_pct"],
+                    "Remaining hours": row["n_monitor_hours"],
+                    "24h ΔMAE (µg/m³)": row["mae_difference_model_minus_baseline_ug_m3"],
+                    "48h ΔMAE (µg/m³)": counterpart.get("mae_difference_model_minus_baseline_ug_m3"),
+                })
+        if loo_rows:
+            with st.expander("Leave-one-monitor-out point estimates"):
+                st.dataframe(pd.DataFrame(loo_rows), hide_index=True, width="stretch", column_config={
+                    "Hours removed (%)": st.column_config.NumberColumn("Hours removed (%)", format="%.1f", width="small"),
+                    "Remaining hours": st.column_config.NumberColumn("Remaining hours", format="%d", width="small"),
+                    "24h ΔMAE (µg/m³)": st.column_config.NumberColumn("24h ΔMAE (µg/m³)", format="%.1f", width="small"),
+                    "48h ΔMAE (µg/m³)": st.column_config.NumberColumn("48h ΔMAE (µg/m³)", format="%.1f", width="small"),
+                })
+                st.caption("All leave-one-out 24h point differences remain below zero in both networks. These are pooled point estimates; leave-one-out confidence intervals were not reconstructed from the aggregate report.")
+        season_rows = []
+        for horizon, seasons in robustness.get("smart_air_by_season", {}).items():
+            for season, metric in seasons.items():
+                season_rows.append({
+                    "Network": "Smart Air Bangladesh", "Horizon": horizon, "Season": season,
+                    "Hours": metric["n_monitor_hours"], "Days": metric["n_days"], "Monitors": metric["n_monitors"],
+                    "Model MAE (µg/m³)": metric["model_mae_ug_m3"],
+                    "Seasonal mean MAE (µg/m³)": metric["seasonal_mean_mae_ug_m3"],
+                    "ΔMAE (µg/m³)": metric["mae_difference_model_minus_baseline_ug_m3"],
+                })
+        if season_rows:
+            with st.expander("Smart Air Bangladesh results by season"):
+                st.dataframe(pd.DataFrame(season_rows), hide_index=True, width="stretch", column_config={
+                    "Hours": st.column_config.NumberColumn("Hours", format="%d", width="small"),
+                    "Days": st.column_config.NumberColumn("Days", format="%d", width="small"),
+                    "Monitors": st.column_config.NumberColumn("Monitors", format="%d", width="small"),
+                    "Model MAE (µg/m³)": st.column_config.NumberColumn("Model MAE (µg/m³)", format="%.1f", width="small"),
+                    "Seasonal mean MAE (µg/m³)": st.column_config.NumberColumn("Seasonal mean MAE (µg/m³)", format="%.1f", width="medium"),
+                    "ΔMAE (µg/m³)": st.column_config.NumberColumn("ΔMAE (µg/m³)", format="%.1f", width="small"),
+                })
+                st.caption("Seasonal baseline MAE is recomputed from cached readings and the train-fitted month/hour means. Seasonal and leave-one-out values are point estimates; no confidence intervals are available in the local hourly-weather cache.")
     except (OSError, ValueError, KeyError, TypeError):
         st.info("OpenAQ network-level results are unavailable in this report snapshot.")
 

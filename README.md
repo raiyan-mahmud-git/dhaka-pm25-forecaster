@@ -209,6 +209,48 @@ To refresh locally, run `python -m src.models.build_openaq_comparison` with `OPE
 
 The network conclusions do not differ: the model improves on the seasonal-mean baseline at 24h for both groups; at 48h both intervals include zero. Monitor means differ by tens of µg/m³ across sites, so absolute bias against any single monitor is not informative. Pair correlations and offsets describe cross-site variation, not sensor error.
 
+#### Cache-only robustness follow-up
+
+The current 9-monitor pooled snapshot and the earlier 7-monitor snapshot compare as follows:
+
+| Snapshot | Horizon | Monitor-hours | Model − seasonal MAE (µg/m³) | Paired day-clustered 95% CI |
+|---|---:|---:|---:|---:|
+| Current, 9 monitors | 24h | 17,770 | −3.36 | [−5.20, −1.54] |
+| Current, 9 monitors | 48h | 17,770 | −1.32 | [−2.81, +0.38] |
+| Earlier, 7 monitors | 24h | 5,062 | −6.50 | [−10.77, −2.88] |
+| Earlier, 7 monitors | 48h | 5,062 | −2.19 | [−5.71, +1.36] |
+
+The 7-monitor figures match the previously committed aggregate report (`9602095`). This verifies the historical snapshot values; it is not a fresh refit or rerun of the old hourly weather-model pipeline.
+
+The local cached measurements show both networks present from Nov 5 through Dec 9, 2026: 35 calendar days and 809 distinct hourly timestamps shared by the networks. The DPHI-C2AHR group contributes 4,261 monitor-hour rows from six monitors in that window; Smart Air Bangladesh contributes 1,659 rows from three monitors. The cache has no matching hourly 2026 Historical Forecast weather or saved predictions, so the window-specific forecast MAEs and the offset-removed (bias-controlled) MAEs cannot be recalculated locally. They are marked uncomputed in the report; no values are inferred from aggregate scores.
+
+Leave-one-monitor-out differences below are pooled point estimates, with no recomputed confidence intervals. Every omission leaves a negative 24h difference; this shows the point advantage is not driven by one monitor, but does not establish significance for each reduced set.
+
+| Network | Monitor omitted | Share of network hours | 24h ΔMAE | 48h ΔMAE |
+|---|---|---:|---:|---:|
+| AirGradient / DPHI-C2AHR | Mirpur-Tolarbag | 16.8% | −5.96 | −2.09 |
+| AirGradient / DPHI-C2AHR | Shyamoli-Ring Road | 15.1% | −6.64 | −2.02 |
+| AirGradient / DPHI-C2AHR | Mohammadpur-Dhaka Uddan | 17.0% | −6.38 | −1.75 |
+| AirGradient / DPHI-C2AHR | Mohammadpur-Kaderabad Housing | 16.8% | −6.46 | −2.02 |
+| AirGradient / DPHI-C2AHR | Mohammadpur-Bosila | 16.9% | −6.31 | −2.27 |
+| AirGradient / DPHI-C2AHR | Mirpur-Kafrul | 17.5% | −6.17 | −1.60 |
+| Smart Air Bangladesh | Mirpur, Shewrapara | 6.0% | −2.11 | −0.98 |
+| Smart Air Bangladesh | Dhanmondi, Road No. 7 | 41.5% | −2.60 | −1.14 |
+| Smart Air Bangladesh | Hazaribagh, Jigatola | 52.6% | −2.87 | −1.35 |
+
+Smart Air Bangladesh point MAEs by season are below. Baseline MAE is recalculated from local cached observations and the train-fitted month/hour means. Seasonal intervals are unavailable in the aggregate snapshot.
+
+| Horizon | Season | Hours | Days | Monitors | Model MAE | Seasonal MAE | ΔMAE |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 24h | Winter | 2,646 | 57 | 3 | 42.73 | 46.86 | −4.12 |
+| 24h | Pre-Monsoon | 4,769 | 92 | 3 | 25.27 | 29.20 | −3.93 |
+| 24h | Monsoon | 4,846 | 122 | 3 | 10.98 | 11.91 | −0.93 |
+| 24h | Post-Monsoon | 1,248 | 31 | 2 | 18.90 | 17.85 | +1.05 |
+| 48h | Winter | 2,646 | 57 | 3 | 46.52 | 46.86 | −0.33 |
+| 48h | Pre-Monsoon | 4,769 | 92 | 3 | 26.55 | 29.20 | −2.64 |
+| 48h | Monsoon | 4,846 | 122 | 3 | 11.28 | 11.91 | −0.63 |
+| 48h | Post-Monsoon | 1,248 | 31 | 2 | 19.04 | 17.85 | +1.19 |
+
 Nearby sensors are different sites from Darussalam. AirGradient describes its outdoor monitors as low-cost; for those provider records, values are indicative rather than reference-grade, and OpenAQ does not identify the exact device model. Other sensor types are reported only when stated by OpenAQ. Coverage is sparse and seasonal: seven monitors mainly cover November–December, while three have broader histories beginning in February. All query pages completed, but these 2026-only observations are not a Darussalam validation and do not overlap Darussalam's 2023–2024 record. Forecast comparisons use retrospective Open-Meteo weather. Follow [OpenAQ's terms and attribution rules](https://docs.openaq.org/about/terms) and each provider's license. No key is needed by the running app.
 
 ### Data and fallback behavior

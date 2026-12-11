@@ -5233,5 +5233,348 @@
   "direct_darussalam_2023_2024_available": false,
   "source_note": "OpenAQ monitors are different locations from Darussalam; comparisons use retrospective Historical Forecast weather, not as-issued forecast runs. These are external comparisons, not Darussalam validation or model inputs. Dates and per-year pages are audited from OpenAQ sensor metadata and response meta.found.",
   "generated_at_utc": "2026-12-09T10:56:04.117305+00:00",
-  "source": "OpenAQ API v3"
+  "source": "OpenAQ API v3",
+  "local_cache_robustness": {
+    "data_source": "gitignored data/cache/openaq responses and checked-in aggregate comparison report; no network requests",
+    "common_window": {
+      "window_start": "2026-11-05T00:00:00",
+      "window_end": "2026-12-09T00:00:00",
+      "n_distinct_days": 35,
+      "n_shared_hour_timestamps": 809,
+      "networks": {
+        "AirGradient \u00b7 DPHI-C2AHR": {
+          "n_monitor_hours": 4261,
+          "n_distinct_days": 35,
+          "n_monitors": 6
+        },
+        "Smart Air Bangladesh": {
+          "n_monitor_hours": 1659,
+          "n_distinct_days": 35,
+          "n_monitors": 3
+        }
+      },
+      "forecast_scores_status": "not_computable_offline",
+      "forecast_scores_reason": "The local cache has OpenAQ measurements but no hourly 2026 Historical Forecast weather or saved per-hour model predictions for the shared-date window."
+    },
+    "bias_controlled": {
+      "status": "not_computable_offline",
+      "reason": "Recentered per-monitor MAE needs the hourly model and baseline errors; the checked-in report retains only aggregate MAE and bias, and no matching 2026 weather/prediction series is cached."
+    },
+    "leave_one_monitor_out": {
+      "24h": {
+        "AirGradient \u00b7 DPHI-C2AHR": [
+          {
+            "omitted_monitor": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
+            "omitted_hour_share_pct": 16.82703590706407,
+            "n_monitor_hours": 3544,
+            "n_monitors": 5,
+            "model_mae_ug_m3": 46.38809725689354,
+            "seasonal_mean_mae_ug_m3": 52.3453289365638,
+            "mae_difference_model_minus_baseline_ug_m3": -5.957231679670265,
+            "confidence_interval_status": "not_computed_from_local_aggregate_report"
+          },
+          {
+            "omitted_monitor": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
+            "omitted_hour_share_pct": 15.066885707580381,
+            "n_monitor_hours": 3619,
+            "n_monitors": 5,
+            "model_mae_ug_m3": 45.06634396506406,
+            "seasonal_mean_mae_ug_m3": 51.70195937759766,
+            "mae_difference_model_minus_baseline_ug_m3": -6.635615412533603,
+            "confidence_interval_status": "not_computed_from_local_aggregate_report"
+          },
+          {
+            "omitted_monitor": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
+            "omitted_hour_share_pct": 16.967847923022763,
+            "n_monitor_hours": 3538,
+            "n_monitors": 5,
+            "model_mae_ug_m3": 48.13884243599446,
+            "seasonal_mean_mae_ug_m3": 54.519199879447946,
+            "mae_difference_model_minus_baseline_ug_m3": -6.380357443453484,
+            "confidence_interval_status": "not_computed_from_local_aggregate_report"
+          },
+          {
+            "omitted_monitor": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
+            "omitted_hour_share_pct": 16.80356723773762,
+            "n_monitor_hours": 3545,
+            "n_monitors": 5,
+            "model_mae_ug_m3": 48.47204864919696,
+            "seasonal_mean_mae_ug_m3": 54.929957722918715,
+            "mae_difference_model_minus_baseline_ug_m3": -6.457909073721758,
+            "confidence_interval_status": "not_computed_from_local_aggregate_report"
+          },
+          {
+            "omitted_monitor": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
+            "omitted_hour_share_pct": 16.85050457639052,
+            "n_monitor_hours": 3543,
+            "n_monitors": 5,
+            "model_mae_ug_m3": 47.10390575458274,
+            "seasonal_mean_mae_ug_m3": 53.41223232629608,
+            "mae_difference_model_minus_baseline_ug_m3": -6.308326571713337,
+            "confidence_interval_status": "not_computed_from_local_aggregate_report"
+          },
+          {
+            "omitted_monitor": "Mirpur-Kafrul [DPHI-C2AHR Unit, JU (s4)]",
+            "omitted_hour_share_pct": 17.484158648204648,
+            "n_monitor_hours": 3516,
+            "n_monitors": 5,
+            "model_mae_ug_m3": 49.1070575997341,
+            "seasonal_mean_mae_ug_m3": 55.27711121502913,
+            "mae_difference_model_minus_baseline_ug_m3": -6.170053615295032,
+            "confidence_interval_status": "not_computed_from_local_aggregate_report"
+          }
+        ],
+        "Smart Air Bangladesh": [
+          {
+            "omitted_monitor": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
+            "omitted_hour_share_pct": 5.966392775186913,
+            "n_monitor_hours": 12703,
+            "n_monitors": 2,
+            "model_mae_ug_m3": 22.44321650123626,
+            "seasonal_mean_mae_ug_m3": 24.551768441033378,
+            "mae_difference_model_minus_baseline_ug_m3": -2.108551939797117,
+            "confidence_interval_status": "not_computed_from_local_aggregate_report"
+          },
+          {
+            "omitted_monitor": "Dhanmondi, Road No. 7 | Dhaka l Smart Air Bangladesh",
+            "omitted_hour_share_pct": 41.453845584425196,
+            "n_monitor_hours": 7909,
+            "n_monitors": 2,
+            "model_mae_ug_m3": 23.364774690366804,
+            "seasonal_mean_mae_ug_m3": 25.96020417265658,
+            "mae_difference_model_minus_baseline_ug_m3": -2.595429482289777,
+            "confidence_interval_status": "not_computed_from_local_aggregate_report"
+          },
+          {
+            "omitted_monitor": "Hazaribagh, Jigatola | Dhaka | Smart Air Bangladesh",
+            "omitted_hour_share_pct": 52.579761640387886,
+            "n_monitor_hours": 6406,
+            "n_monitors": 2,
+            "model_mae_ug_m3": 23.552977412016308,
+            "seasonal_mean_mae_ug_m3": 26.418739993855098,
+            "mae_difference_model_minus_baseline_ug_m3": -2.8657625818387906,
+            "confidence_interval_status": "not_computed_from_local_aggregate_report"
+          }
+        ]
+      },
+      "48h": {
+        "AirGradient \u00b7 DPHI-C2AHR": [
+          {
+            "omitted_monitor": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
+            "omitted_hour_share_pct": 16.82703590706407,
+            "n_monitor_hours": 3544,
+            "n_monitors": 5,
+            "model_mae_ug_m3": 50.2597153624053,
+            "seasonal_mean_mae_ug_m3": 52.3453289365638,
+            "mae_difference_model_minus_baseline_ug_m3": -2.0856135741585007,
+            "confidence_interval_status": "not_computed_from_local_aggregate_report"
+          },
+          {
+            "omitted_monitor": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
+            "omitted_hour_share_pct": 15.066885707580381,
+            "n_monitor_hours": 3619,
+            "n_monitors": 5,
+            "model_mae_ug_m3": 49.67885945886842,
+            "seasonal_mean_mae_ug_m3": 51.70195937759766,
+            "mae_difference_model_minus_baseline_ug_m3": -2.023099918729237,
+            "confidence_interval_status": "not_computed_from_local_aggregate_report"
+          },
+          {
+            "omitted_monitor": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
+            "omitted_hour_share_pct": 16.967847923022763,
+            "n_monitor_hours": 3538,
+            "n_monitors": 5,
+            "model_mae_ug_m3": 52.767917906362776,
+            "seasonal_mean_mae_ug_m3": 54.519199879447946,
+            "mae_difference_model_minus_baseline_ug_m3": -1.7512819730851703,
+            "confidence_interval_status": "not_computed_from_local_aggregate_report"
+          },
+          {
+            "omitted_monitor": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
+            "omitted_hour_share_pct": 16.80356723773762,
+            "n_monitor_hours": 3545,
+            "n_monitors": 5,
+            "model_mae_ug_m3": 52.91005453524316,
+            "seasonal_mean_mae_ug_m3": 54.929957722918715,
+            "mae_difference_model_minus_baseline_ug_m3": -2.0199031876755527,
+            "confidence_interval_status": "not_computed_from_local_aggregate_report"
+          },
+          {
+            "omitted_monitor": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
+            "omitted_hour_share_pct": 16.85050457639052,
+            "n_monitor_hours": 3543,
+            "n_monitors": 5,
+            "model_mae_ug_m3": 51.14488586283455,
+            "seasonal_mean_mae_ug_m3": 53.41223232629608,
+            "mae_difference_model_minus_baseline_ug_m3": -2.2673464634615286,
+            "confidence_interval_status": "not_computed_from_local_aggregate_report"
+          },
+          {
+            "omitted_monitor": "Mirpur-Kafrul [DPHI-C2AHR Unit, JU (s4)]",
+            "omitted_hour_share_pct": 17.484158648204648,
+            "n_monitor_hours": 3516,
+            "n_monitors": 5,
+            "model_mae_ug_m3": 53.67350491715287,
+            "seasonal_mean_mae_ug_m3": 55.27711121502913,
+            "mae_difference_model_minus_baseline_ug_m3": -1.6036062978762615,
+            "confidence_interval_status": "not_computed_from_local_aggregate_report"
+          }
+        ],
+        "Smart Air Bangladesh": [
+          {
+            "omitted_monitor": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
+            "omitted_hour_share_pct": 5.966392775186913,
+            "n_monitor_hours": 12703,
+            "n_monitors": 2,
+            "model_mae_ug_m3": 23.57298482571399,
+            "seasonal_mean_mae_ug_m3": 24.551768441033378,
+            "mae_difference_model_minus_baseline_ug_m3": -0.9787836153193865,
+            "confidence_interval_status": "not_computed_from_local_aggregate_report"
+          },
+          {
+            "omitted_monitor": "Dhanmondi, Road No. 7 | Dhaka l Smart Air Bangladesh",
+            "omitted_hour_share_pct": 41.453845584425196,
+            "n_monitor_hours": 7909,
+            "n_monitors": 2,
+            "model_mae_ug_m3": 24.81709144179616,
+            "seasonal_mean_mae_ug_m3": 25.96020417265658,
+            "mae_difference_model_minus_baseline_ug_m3": -1.1431127308604232,
+            "confidence_interval_status": "not_computed_from_local_aggregate_report"
+          },
+          {
+            "omitted_monitor": "Hazaribagh, Jigatola | Dhaka | Smart Air Bangladesh",
+            "omitted_hour_share_pct": 52.579761640387886,
+            "n_monitor_hours": 6406,
+            "n_monitors": 2,
+            "model_mae_ug_m3": 25.067406293854642,
+            "seasonal_mean_mae_ug_m3": 26.418739993855098,
+            "mae_difference_model_minus_baseline_ug_m3": -1.3513337000004562,
+            "confidence_interval_status": "not_computed_from_local_aggregate_report"
+          }
+        ]
+      }
+    },
+    "smart_air_by_season": {
+      "24h": {
+        "Winter": {
+          "n_monitor_hours": 2646,
+          "n_days": 57,
+          "n_monitors": 3,
+          "model_mae_ug_m3": 42.7344900117202,
+          "seasonal_mean_mae_ug_m3": 46.857418492998505,
+          "mae_difference_model_minus_baseline_ug_m3": -4.122928481278308,
+          "confidence_interval_status": "not_computed_from_local_aggregate_report"
+        },
+        "Pre-Monsoon": {
+          "n_monitor_hours": 4769,
+          "n_days": 92,
+          "n_monitors": 3,
+          "model_mae_ug_m3": 25.26683262727113,
+          "seasonal_mean_mae_ug_m3": 29.19569975786987,
+          "mae_difference_model_minus_baseline_ug_m3": -3.928867130598743,
+          "confidence_interval_status": "not_computed_from_local_aggregate_report"
+        },
+        "Monsoon": {
+          "n_monitor_hours": 4846,
+          "n_days": 122,
+          "n_monitors": 3,
+          "model_mae_ug_m3": 10.983441569979785,
+          "seasonal_mean_mae_ug_m3": 11.911611457043225,
+          "mae_difference_model_minus_baseline_ug_m3": -0.9281698870634401,
+          "confidence_interval_status": "not_computed_from_local_aggregate_report"
+        },
+        "Post-Monsoon": {
+          "n_monitor_hours": 1248,
+          "n_days": 31,
+          "n_monitors": 2,
+          "model_mae_ug_m3": 18.898665507016158,
+          "seasonal_mean_mae_ug_m3": 17.849934499779547,
+          "mae_difference_model_minus_baseline_ug_m3": 1.0487310072366114,
+          "confidence_interval_status": "not_computed_from_local_aggregate_report"
+        }
+      },
+      "48h": {
+        "Winter": {
+          "n_monitor_hours": 2646,
+          "n_days": 57,
+          "n_monitors": 3,
+          "model_mae_ug_m3": 46.52411079468198,
+          "seasonal_mean_mae_ug_m3": 46.857418492998505,
+          "mae_difference_model_minus_baseline_ug_m3": -0.3333076983165242,
+          "confidence_interval_status": "not_computed_from_local_aggregate_report"
+        },
+        "Pre-Monsoon": {
+          "n_monitor_hours": 4769,
+          "n_days": 92,
+          "n_monitors": 3,
+          "model_mae_ug_m3": 26.55272817498971,
+          "seasonal_mean_mae_ug_m3": 29.19569975786987,
+          "mae_difference_model_minus_baseline_ug_m3": -2.642971582880161,
+          "confidence_interval_status": "not_computed_from_local_aggregate_report"
+        },
+        "Monsoon": {
+          "n_monitor_hours": 4846,
+          "n_days": 122,
+          "n_monitors": 3,
+          "model_mae_ug_m3": 11.280004075014684,
+          "seasonal_mean_mae_ug_m3": 11.911611457043225,
+          "mae_difference_model_minus_baseline_ug_m3": -0.631607382028541,
+          "confidence_interval_status": "not_computed_from_local_aggregate_report"
+        },
+        "Post-Monsoon": {
+          "n_monitor_hours": 1248,
+          "n_days": 31,
+          "n_monitors": 2,
+          "model_mae_ug_m3": 19.037056097392753,
+          "seasonal_mean_mae_ug_m3": 17.849934499779547,
+          "mae_difference_model_minus_baseline_ug_m3": 1.1871215976132063,
+          "confidence_interval_status": "not_computed_from_local_aggregate_report"
+        }
+      }
+    },
+    "pooled_snapshot_reproduction": {
+      "current_9_monitor_snapshot": {
+        "24h": {
+          "n_monitor_hours": 17770,
+          "n_monitors": 9,
+          "mae_difference_model_minus_baseline_ug_m3": -3.363125250667199,
+          "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": [
+            -5.204580977735049,
+            -1.5406721539269466
+          ]
+        },
+        "48h": {
+          "n_monitor_hours": 17770,
+          "n_monitors": 9,
+          "mae_difference_model_minus_baseline_ug_m3": -1.317598425853813,
+          "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": [
+            -2.8146915526873943,
+            0.38495605388017523
+          ]
+        }
+      },
+      "earlier_7_monitor_snapshot": {
+        "24h": {
+          "n_monitor_hours": 5062,
+          "n_monitors": 7,
+          "mae_difference_model_minus_baseline_ug_m3": -6.504070121960666,
+          "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": [
+            -10.769026097090908,
+            -2.87603911720225
+          ]
+        },
+        "48h": {
+          "n_monitor_hours": 5062,
+          "n_monitors": 7,
+          "mae_difference_model_minus_baseline_ug_m3": -2.188904644313233,
+          "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": [
+            -5.710368791894727,
+            1.3560163127238085
+          ]
+        }
+      },
+      "earlier_snapshot_commit": "9602095",
+      "interpretation": "The prior values are confirmed from the committed 7-monitor report snapshot, not freshly refitted or rescored from hourly historical forecast inputs."
+    }
+  }
 }
