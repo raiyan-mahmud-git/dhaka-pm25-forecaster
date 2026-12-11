@@ -215,6 +215,23 @@ def _load_history_csv(name: str) -> pd.DataFrame | None:
         return None
 
 
+def _openaq_display_monitor(name: str) -> str:
+    """Shorten location labels for readable OpenAQ tables."""
+    value = re.sub(r"\s*\[DPHI-C2AHR Unit, JU \(s\d+\)\]\s*$", "", str(name), flags=re.I)
+    value = re.sub(r"\s*\|\s*Dhaka\s*(?:\||l)\s*Smart Air Bangladesh\s*$", "", value, flags=re.I)
+    value = re.sub(r"\s*\|\s*Smart Air Bangladesh\s*$", "", value, flags=re.I)
+    return value.strip()
+
+
+def _openaq_network_label(name: str, provider: str | None = None) -> str:
+    normalized = str(name).lower()
+    if "smart air bangladesh" in normalized:
+        return "Smart Air Bangladesh"
+    if "dphi-c2ahr unit" in normalized:
+        return "AirGradient · DPHI-C2AHR"
+    return str(provider or "Other / not stated")
+
+
 def _render_openaq_comparison() -> None:
     """Render the committed, precomputed report; the app makes no OpenAQ calls."""
     st.subheader("OpenAQ monitor comparison (external check)")
@@ -244,17 +261,19 @@ def _render_openaq_comparison() -> None:
             baseline = comparison["seasonal_mean_baseline"]
             ci = comparison["paired_daily_block_bootstrap_95pct_ci_model_minus_baseline_mae"]
             summary_rows.append({
-                "Monitor": location["location"], "Horizon": horizon,
+                "Monitor": _openaq_display_monitor(location["location"]),
+                "Network": _openaq_network_label(location["location"], location.get("provider")),
+                "Horizon": horizon,
                 "Hours": comparison["n"], "Months": len(comparison.get("months_covered", [])),
                 "Model MAE": model["mae_ug_m3"], "Seasonal MAE": baseline["mae_ug_m3"],
                 "ΔMAE model − baseline": model["mae_ug_m3"] - baseline["mae_ug_m3"],
-                "Paired day-block 95% CI": f"[{ci[0]:.2f}, {ci[1]:.2f}]",
+                "Paired day-block 95% CI": f"[{ci[0]:.1f}, {ci[1]:.1f}]",
                 "Model bias": model["bias_ug_m3"], "Model corr.": model["correlation"],
                 "Model deseasonalized corr.": model.get("deseasonalized_correlation"),
             })
     st.subheader("Summary by monitor and horizon")
     if summary_rows:
-        st.dataframe(pd.DataFrame(summary_rows).round(2), hide_index=True, width="stretch")
+        st.dataframe(pd.DataFrame(summary_rows).round(1), hide_index=True, width="stretch")
     else:
         st.info("No monitor has enough valid hourly data for model comparison.")
     pooled = result.get("pooled_results", {})
@@ -266,12 +285,12 @@ def _render_openaq_comparison() -> None:
                             "Monitor-hours": metric["n_monitor_hours"], "Months": len(metric["months_covered"]),
                             "Model MAE": model["mae_ug_m3"], "Seasonal MAE": baseline["mae_ug_m3"],
                             "ΔMAE": model["mae_ug_m3"] - baseline["mae_ug_m3"],
-                            "Day-clustered 95% CI": f"[{ci[0]:.2f}, {ci[1]:.2f}]",
+                            "Day-clustered 95% CI": f"[{ci[0]:.1f}, {ci[1]:.1f}]",
                             "Model bias": model["bias_ug_m3"], "Model corr.": model["correlation"],
                             "Deseasonalized corr.": model.get("deseasonalized_correlation")})
     if pooled_rows:
         st.subheader("Pooled across monitors")
-        st.dataframe(pd.DataFrame(pooled_rows).round(2), hide_index=True, width="stretch")
+        st.dataframe(pd.DataFrame(pooled_rows).round(1), hide_index=True, width="stretch")
         st.caption("Bootstrap resamples calendar days as clusters and keeps every monitor observation on each sampled day together; it does not treat nearby monitors exposed to common weather as independent.")
     elif result.get("snapshot_audit_status") == "refresh_required":
         st.info("Pooled day-clustered results are not in this older snapshot.")
@@ -288,9 +307,73 @@ def _render_openaq_comparison() -> None:
     if not result.get("direct_darussalam_2023_2024_available", False):
         st.info("No listed OpenAQ monitor has measurement history in 2023–2024, so a direct overlap with Darussalam cannot be calculated.")
     spatial = result.get("spatial_offset_analysis", {})
+    network_results = result.get("network_group_results", {})
+    if spatial and network_results:
+        spread = (spatial.get("24h", {}).get("pairwise_monitor_mean_spread") or {})
+        levels = (network_results.get("24h", {}).get("matched_network_levels") or {})
+        if spread.get("range_ug_m3") is not None:
+            st.write(
+                f"Pair-specific monitor means span {spread['minimum_monitor_mean_ug_m3']:.1f}–"
+                f"{spread['maximum_monitor_mean_ug_m3']:.1f} µg/m³ (spread {spread['range_ug_m3']:.1f}); "
+                f"on matched cross-network hours, {levels.get('network_a', 'DPHI-C2AHR')} averages "
+                f"{levels.get('network_a_mean_ug_m3', float('nan')):.1f} vs "
+                f"{levels.get('network_b_mean_ug_m3', float('nan')):.1f} µg/m³ for "
+                f"{levels.get('network_b', 'Smart Air Bangladesh')} "
+                f"({levels.get('network_a_to_b_mean_ratio', float('nan')):.2f}×; "
+                f"gap {levels.get('network_a_minus_b_mean_gap_ug_m3', float('nan')):.1f})."
+            )
+        st.write("These monitors disagree with one another by tens of µg/m³ across sites, so absolute bias against any single monitor is not informative.")
+        network_fragments = []
+        for label in ("AirGradient · DPHI-C2AHR", "Smart Air Bangladesh"):
+            parts = []
+            for horizon in ("24h", "48h"):
+                metric = (network_results.get(horizon, {}).get("networks") or {}).get(label)
+                if not metric:
+                    continue
+                ci = metric["paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae"]
+                diff = metric["mae_difference_model_minus_baseline_ug_m3"]
+                result_word = "beats" if ci[1] < 0 else ("worsens" if ci[0] > 0 else "does not clearly beat")
+                parts.append(
+                    f"{horizon} ({metric['n_monitor_hours']:,} h, {metric['n_monitors']} monitors): "
+                    f"{result_word} baseline by {diff:+.1f} [{ci[0]:+.1f}, {ci[1]:+.1f}]"
+                )
+            if parts:
+                network_fragments.append(f"{label}: " + "; ".join(parts))
+        if network_fragments:
+            st.write("Per-network model vs seasonal-mean MAE (day-clustered 95% CI): " + " · ".join(network_fragments) + ".")
     for horizon, analysis in spatial.items():
         with st.expander(f"Spatial offsets and monitor agreement · {horizon}"):
-            st.dataframe(pd.DataFrame(analysis.get("monitor_pairs", [])).round(2), hide_index=True, width="stretch")
+            pair_rows = []
+            for pair in analysis.get("monitor_pairs", []):
+                a_name, b_name = pair.get("monitor_a", ""), pair.get("monitor_b", "")
+                a_mean = pair.get("monitor_a_mean_on_shared_hours_ug_m3")
+                b_mean = pair.get("monitor_b_mean_on_shared_hours_ug_m3")
+                pair_rows.append({
+                    "Monitor A": _openaq_display_monitor(a_name),
+                    "Network A": _openaq_network_label(a_name),
+                    "Monitor B": _openaq_display_monitor(b_name),
+                    "Network B": _openaq_network_label(b_name),
+                    "Shared hours": pair.get("shared_hours"),
+                    "Monitor A mean on shared hours (µg/m³)": a_mean,
+                    "Monitor B mean on shared hours (µg/m³)": b_mean,
+                    "A/B mean ratio": a_mean / b_mean if a_mean and b_mean else None,
+                    "Mean offset A − B (µg/m³)": pair.get("mean_difference_a_minus_b_ug_m3"),
+                    "Correlation": pair.get("correlation"),
+                })
+            pair_frame = pd.DataFrame(pair_rows)
+            pair_config = {
+                "Monitor A": st.column_config.TextColumn("Monitor A", width="medium"),
+                "Network A": st.column_config.TextColumn("Network A", width="medium"),
+                "Monitor B": st.column_config.TextColumn("Monitor B", width="medium"),
+                "Network B": st.column_config.TextColumn("Network B", width="medium"),
+                "Shared hours": st.column_config.NumberColumn("Shared hours", format="%d", width="small"),
+                "Monitor A mean on shared hours (µg/m³)": st.column_config.NumberColumn("Monitor A mean on shared hours (µg/m³)", format="%.1f", width="medium"),
+                "Monitor B mean on shared hours (µg/m³)": st.column_config.NumberColumn("Monitor B mean on shared hours (µg/m³)", format="%.1f", width="medium"),
+                "A/B mean ratio": st.column_config.NumberColumn("A/B mean ratio", format="%.1f", width="small"),
+                "Mean offset A − B (µg/m³)": st.column_config.NumberColumn("Mean offset A − B (µg/m³)", format="%.1f", width="small"),
+                "Correlation": st.column_config.NumberColumn("Correlation", format="%.2f", width="small"),
+            }
+            st.dataframe(pair_frame, column_config=pair_config, hide_index=True, width="stretch")
             means = analysis.get("pairwise_monitor_mean_spread") or {}
             if means.get("range_ug_m3") is not None:
                 st.write(f"Pair-specific monitor means range from {means['minimum_monitor_mean_ug_m3']:.1f} to {means['maximum_monitor_mean_ug_m3']:.1f} µg/m³ (spread {means['range_ug_m3']:.1f}); each mean uses that pair's shared hours.")
@@ -299,7 +382,7 @@ def _render_openaq_comparison() -> None:
             common_hours = analysis.get("common_all_monitor_hours")
             common_note = (f"{common_hours} hours are shared by every included monitor. "
                            if common_hours is not None else "The common-hour intersection for the filtered monitor set awaits a report refresh. ")
-            st.caption(f"{common_note}Pair correlations/offsets below use at least {analysis.get('minimum_shared_hours_for_pair', 100)} shared hours. Pair-specific means use different time windows when coverage differs. A single-monitor absolute model bias is not informative because monitors occupy different sites.")
+            st.caption(f"{common_note}Pair means, offsets, and correlations use at least {analysis.get('minimum_shared_hours_for_pair', 100)} identical shared hours; numeric columns remain µg/m³ and ratios are Monitor A ÷ Monitor B.")
     if not spatial and result.get("snapshot_audit_status") == "refresh_required":
         st.info("Shared-hour monitor offsets and their bias-spread analysis are not in this older snapshot.")
     for location in result.get("locations", []):
@@ -345,8 +428,8 @@ def _render_openaq_comparison() -> None:
                 st.dataframe(pd.DataFrame([
                     {"Series": "Weather/calendar model", "MAE": model["mae_ug_m3"], "Bias": model["bias_ug_m3"], "Correlation": model["correlation"], "Deseasonalized correlation": model.get("deseasonalized_correlation")},
                     {"Series": "Seasonal mean (month/hour)", "MAE": baseline["mae_ug_m3"], "Bias": baseline["bias_ug_m3"], "Correlation": baseline["correlation"], "Deseasonalized correlation": baseline.get("deseasonalized_correlation")},
-                ]).round(2), hide_index=True, width="stretch")
-                st.caption(f"Paired day-block 95% CI for model − seasonal baseline MAE: [{ci[0]:.2f}, {ci[1]:.2f}] µg/m³.")
+                ]).round(1), hide_index=True, width="stretch")
+                st.caption(f"Paired day-block 95% CI for model − seasonal baseline MAE: [{ci[0]:.1f}, {ci[1]:.1f}] µg/m³.")
                 if not month_counts:
                     monthly_rows = [{"Month": month, "Valid hours (blank = not fetched)": count} for month, count in comparison["hours_per_month"].items()]
                     monthly_frame = pd.DataFrame(monthly_rows)
@@ -355,7 +438,7 @@ def _render_openaq_comparison() -> None:
                     st.dataframe(monthly_frame, hide_index=True, width="stretch")
                 if comparison.get("by_season"):
                     st.markdown(f"Seasonal detail · {location['location']} · {horizon}")
-                    st.dataframe(pd.DataFrame([{"Season": season, **values} for season, values in comparison["by_season"].items()]).round(2), hide_index=True, width="stretch")
+                    st.dataframe(pd.DataFrame([{"Season": season, **values} for season, values in comparison["by_season"].items()]).round(1), hide_index=True, width="stretch")
     st.caption("OpenAQ hourly averages are from different sites and are not Darussalam truth or model inputs. AirGradient describes its outdoor monitors as low-cost; these AirGradient-provider readings are indicative, not reference-grade, while OpenAQ does not identify the exact model. Other sensor types are not inferred. Forecast comparisons use retrospective Open-Meteo Historical Forecast weather. [AirGradient monitor description](https://www.airgradient.com/outdoor/). [OpenAQ terms and attribution](https://docs.openaq.org/about/terms).")
 
 
@@ -750,7 +833,31 @@ def _render_about(context: dict) -> None:
     st.subheader("Limitations")
     st.markdown("- CAMS Global is a broad model grid, not a monitor at Darussalam; local spikes and spatial differences can be missed.\n- Mendeley and Open-Meteo expose valid-time PM estimates but not per-row CAMS initialization/lead metadata. The alignment uses only values with valid timestamps at or before the issue time, but the historical API does not provide archived run vintages for a strict as-issued replay.\n- CAMS forecast errors vary by year; see the annual source error table in `reports/live_source_decision.md`.\n- Sudden pollution spikes above 400 µg/m³ are often underpredicted. The deployed live-model winter and post-monsoon coverage is shown above; historical station-input coverage is labeled separately.\n- The training target record has a Feb–Jun 2021 measurement gap and comes from one station.\n- Weather inputs are modeled; the forecast is not an official observation or a safe/unsafe health verdict.")
     st.subheader("Terms and updates")
-    st.markdown("Open-Meteo's free API is **non-commercial use only**; see [Open-Meteo terms](https://open-meteo.com/en/terms). CAMS model data attribution is required. The Model Performance page reads a precomputed OpenAQ comparison; nearby monitors are different locations, not Darussalam validation. The refreshed OpenAQ snapshot has sensor metadata dates in 2026 only (Feb 11–Dec 9); returned hourly values are also from 2026. Nine of 12 nearby candidates returned hourly readings, three returned none, and all returned histories have complete, untruncated pagination. There is no 2023–2024 overlap with Darussalam. AirGradient describes its outdoor monitors as low-cost, so those readings are indicative rather than reference-grade; OpenAQ does not state the exact device model. Histories are sparse: most returned hours fall in November–December, while three monitors have broader histories beginning in February. Pairwise shared-hour mean levels and correlations describe cross-site variation; they do not estimate sensor error. A single-monitor absolute model bias is not informative because each monitor is at a different site. Follow [OpenAQ terms and attribution](https://docs.openaq.org/about/terms) and the monitor provider's license. AirNow archive data is historical only.\n\nThe timestamp currently selected is **" + context["now"].strftime("%Y-%m-%d %H:%M") + " Asia/Dhaka**. When demo data is shown, this is the historical sample time, not the current time.")
+    st.markdown("Open-Meteo's free API is **non-commercial use only**; see [Open-Meteo terms](https://open-meteo.com/en/terms). CAMS model data attribution is required. The Model Performance page reads a precomputed OpenAQ comparison; nearby monitors are different locations, not Darussalam validation. The refreshed OpenAQ snapshot has sensor metadata dates in 2026 only (Feb 11–Dec 9); returned hourly values are also from 2026. Nine of 12 nearby candidates returned hourly values, three returned none, and all returned histories have complete, untruncated pagination. There is no 2023–2024 overlap with Darussalam. AirGradient describes its outdoor monitors as low-cost, so those readings are indicative rather than reference-grade; OpenAQ does not state the exact device model. Histories are sparse: most returned hours fall in November–December, while three monitors have broader histories beginning in February. Pair-specific monitor means span 69.3–153.9 µg/m³ (spread 84.6). On identical shared hours, the AirGradient-provider DPHI-C2AHR network averages 136.2 µg/m³ versus 100.9 µg/m³ for Smart Air Bangladesh (1.35×; 35.3 µg/m³ gap). The monitors disagree by tens of µg/m³ across sites, so absolute bias against any single monitor is not informative. Follow [OpenAQ terms and attribution](https://docs.openaq.org/about/terms) and the monitor provider's license. AirNow archive data is historical only.\n\nThe timestamp currently selected is **" + context["now"].strftime("%Y-%m-%d %H:%M") + " Asia/Dhaka**. When demo data is shown, this is the historical sample time, not the current time.")
+    try:
+        openaq_report = _read_json(ROOT_DIR / "reports" / "openaq_comparison.json")
+        network_rows = []
+        for horizon in ("24h", "48h"):
+            for network, metric in (openaq_report.get("network_group_results", {}).get(horizon, {}).get("networks", {}) or {}).items():
+                ci = metric["paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae"]
+                network_rows.append({
+                    "Network": network, "Horizon": horizon,
+                    "Hours": metric["n_monitor_hours"], "Monitors": metric["n_monitors"],
+                    "Model − baseline MAE (µg/m³)": metric["mae_difference_model_minus_baseline_ug_m3"],
+                    "95% CI lower": ci[0], "95% CI upper": ci[1],
+                })
+        if network_rows:
+            st.subheader("OpenAQ comparison by provider network")
+            st.dataframe(pd.DataFrame(network_rows), hide_index=True, width="stretch", column_config={
+                "Hours": st.column_config.NumberColumn("Hours", format="%d", width="small"),
+                "Monitors": st.column_config.NumberColumn("Monitors", format="%d", width="small"),
+                "Model − baseline MAE (µg/m³)": st.column_config.NumberColumn("Model − baseline MAE (µg/m³)", format="%.1f", width="medium"),
+                "95% CI lower": st.column_config.NumberColumn("95% CI lower", format="%.1f", width="small"),
+                "95% CI upper": st.column_config.NumberColumn("95% CI upper", format="%.1f", width="small"),
+            })
+            st.caption("Both networks support lower model MAE than the seasonal baseline at 24h; both 48h intervals include zero. Paired calendar-day bootstrap resamples days while keeping all monitor rows on a sampled day together.")
+    except (OSError, ValueError, KeyError, TypeError):
+        st.info("OpenAQ network-level results are unavailable in this report snapshot.")
 
 
 def render_page(page: str, context: dict) -> None:

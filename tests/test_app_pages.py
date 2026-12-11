@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pandas as pd
+
 from app.pages import parse_published_readme_summary
 from app import pages
 
@@ -12,11 +14,58 @@ def test_published_baseline_and_base_rates_are_read_from_readme():
     assert summary["always_positive"]["48"] == {"f1_35_5": 87.5, "f1_55_5": 72.8}
 
 
+def test_openaq_monitor_labels_are_short_and_network_is_separate():
+    assert pages._openaq_display_monitor("Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]") == "Mirpur-Tolarbag"
+    assert pages._openaq_network_label("Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]", "AirGradient") == "AirGradient · DPHI-C2AHR"
+    assert pages._openaq_display_monitor("Dhanmondi, Road No. 7 | Dhaka l Smart Air Bangladesh") == "Dhanmondi, Road No. 7"
+    assert pages._openaq_network_label("Dhanmondi, Road No. 7 | Dhaka l Smart Air Bangladesh") == "Smart Air Bangladesh"
+
+
+def test_openaq_spatial_table_uses_friendly_headers_and_numeric_columns(monkeypatch):
+    from contextlib import nullcontext
+    import pyarrow as pa
+
+    frames = []
+    class ColumnConfig:
+        @staticmethod
+        def NumberColumn(*args, **kwargs):
+            return {"args": args, "kwargs": kwargs}
+        TextColumn = NumberColumn
+
+    class FakeStreamlit:
+        column_config = ColumnConfig
+        def __getattr__(self, name):
+            if name == "expander":
+                return lambda *args, **kwargs: nullcontext()
+            if name in {"dataframe", "table", "data_editor"}:
+                def capture(frame, *args, **kwargs):
+                    pa.Table.from_pandas(frame, preserve_index=False)
+                    frames.append(frame)
+                return capture
+            return lambda *args, **kwargs: None
+
+    monkeypatch.setattr(pages, "st", FakeStreamlit())
+    pages._render_openaq_comparison()
+    pair_table = next(frame for frame in frames if "Monitor A mean on shared hours (µg/m³)" in frame.columns)
+    assert "Network A" in pair_table and "Network B" in pair_table
+    assert "DPHI-C2AHR Unit" not in " ".join(pair_table["Monitor A"].astype(str))
+    assert pd.api.types.is_numeric_dtype(pair_table["Shared hours"])
+    assert pd.api.types.is_numeric_dtype(pair_table["Monitor A mean on shared hours (µg/m³)"])
+    assert pd.api.types.is_numeric_dtype(pair_table["A/B mean ratio"])
+
+
 def test_openaq_page_handles_refreshed_old_and_missing_reports(monkeypatch, tmp_path):
     import json
     from contextlib import nullcontext
 
+    class ColumnConfig:
+        @staticmethod
+        def NumberColumn(*args, **kwargs):
+            return {"args": args, "kwargs": kwargs}
+        TextColumn = NumberColumn
+
     class FakeStreamlit:
+        column_config = ColumnConfig
         def __getattr__(self, name):
             if name == "expander":
                 return lambda *args, **kwargs: nullcontext()
@@ -33,7 +82,7 @@ def test_openaq_page_handles_refreshed_old_and_missing_reports(monkeypatch, tmp_
     pages._render_openaq_comparison()
 
     old = {key: value for key, value in refreshed.items()
-           if key not in {"coverage_audit", "pooled_results", "spatial_offset_analysis"}}
+           if key not in {"coverage_audit", "pooled_results", "spatial_offset_analysis", "network_group_results"}}
     for location in old.get("locations", []):
         for key in ("pagination", "pagination_incomplete", "hours_per_month",
                     "sensor_history_first_reason", "sensor_history_latest_reason"):
@@ -129,6 +178,7 @@ def test_all_page_tables_and_charts_convert_to_arrow(monkeypatch):
         @staticmethod
         def NumberColumn(*args, **kwargs):
             return {"args": args, "kwargs": kwargs}
+        TextColumn = NumberColumn
 
     class FakeColumn:
         def __enter__(self):

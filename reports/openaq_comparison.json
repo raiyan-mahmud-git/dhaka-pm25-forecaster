@@ -10,7 +10,7 @@
       "source_attribution": "OpenAQ (source attribution not supplied)",
       "sensor_type": "Not stated by OpenAQ",
       "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
-      "units": "µg/m³",
+      "units": "\u00b5g/m\u00b3",
       "sensor_history_start": "Not supplied by OpenAQ",
       "sensor_history_length_days": null,
       "sensor_history_latest": null,
@@ -174,7 +174,7 @@
       "source_attribution": "OpenAQ (source attribution not supplied)",
       "sensor_type": "Not stated by OpenAQ",
       "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
-      "units": "µg/m³",
+      "units": "\u00b5g/m\u00b3",
       "sensor_history_start": "2026-11-08T21:00:00+06:00",
       "sensor_history_length_days": 30,
       "sensor_history_latest": "2026-12-09T16:00:00+06:00",
@@ -431,7 +431,7 @@
       "source_attribution": "OpenAQ (source attribution not supplied)",
       "sensor_type": "Not stated by OpenAQ",
       "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
-      "units": "µg/m³",
+      "units": "\u00b5g/m\u00b3",
       "sensor_history_start": "2026-11-06T18:00:00+06:00",
       "sensor_history_length_days": 32,
       "sensor_history_latest": "2026-12-09T16:00:00+06:00",
@@ -688,7 +688,7 @@
       "source_attribution": "OpenAQ (source attribution not supplied)",
       "sensor_type": "Not stated by OpenAQ",
       "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
-      "units": "µg/m³",
+      "units": "\u00b5g/m\u00b3",
       "sensor_history_start": "Not supplied by OpenAQ",
       "sensor_history_length_days": null,
       "sensor_history_latest": null,
@@ -852,7 +852,7 @@
       "source_attribution": "OpenAQ (source attribution not supplied)",
       "sensor_type": "Not stated by OpenAQ",
       "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
-      "units": "µg/m³",
+      "units": "\u00b5g/m\u00b3",
       "sensor_history_start": "2026-11-08T21:00:00+06:00",
       "sensor_history_length_days": 30,
       "sensor_history_latest": "2026-12-09T16:00:00+06:00",
@@ -1109,7 +1109,7 @@
       "source_attribution": "OpenAQ (source attribution not supplied)",
       "sensor_type": "Not stated by OpenAQ",
       "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
-      "units": "µg/m³",
+      "units": "\u00b5g/m\u00b3",
       "sensor_history_start": "2026-11-08T00:00:00+06:00",
       "sensor_history_length_days": 31,
       "sensor_history_latest": "2026-12-09T16:00:00+06:00",
@@ -1357,6 +1357,170 @@
       }
     },
     {
+      "location": "Mirpur-Monipur [DPHI-C2AHR Unit, JU (s2)]",
+      "location_id": 6551950,
+      "sensor_id": 17769269,
+      "distance_km": 2.7,
+      "provider": "AirGradient",
+      "license": "CC BY 4.0",
+      "source_attribution": "OpenAQ (source attribution not supplied)",
+      "sensor_type": "Not stated by OpenAQ",
+      "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
+      "units": "\u00b5g/m\u00b3",
+      "sensor_history_start": "Not supplied by OpenAQ",
+      "sensor_history_length_days": null,
+      "sensor_history_latest": null,
+      "sensor_history_first": null,
+      "sensor_history_first_reason": "OpenAQ sensor detail did not include datetimeFirst",
+      "sensor_history_latest_reason": "OpenAQ sensor detail did not include datetimeLast",
+      "first_returned_hour": null,
+      "latest_measurement": null,
+      "hourly_values_in_query": 0,
+      "hours_per_month": {
+        "2023-01": 0,
+        "2023-02": 0,
+        "2023-03": 0,
+        "2023-04": 0,
+        "2023-05": 0,
+        "2023-06": 0,
+        "2023-07": 0,
+        "2023-08": 0,
+        "2023-09": 0,
+        "2023-10": 0,
+        "2023-11": 0,
+        "2023-12": 0,
+        "2024-01": 0,
+        "2024-02": 0,
+        "2024-03": 0,
+        "2024-04": 0,
+        "2024-05": 0,
+        "2024-06": 0,
+        "2024-07": 0,
+        "2024-08": 0,
+        "2024-09": 0,
+        "2024-10": 0,
+        "2024-11": 0,
+        "2024-12": 0,
+        "2025-01": 0,
+        "2025-02": 0,
+        "2025-03": 0,
+        "2025-04": 0,
+        "2025-05": 0,
+        "2025-06": 0,
+        "2025-07": 0,
+        "2025-08": 0,
+        "2025-09": 0,
+        "2025-10": 0,
+        "2025-11": 0,
+        "2025-12": 0,
+        "2026-01": 0,
+        "2026-02": 0,
+        "2026-03": 0,
+        "2026-04": 0,
+        "2026-05": 0,
+        "2026-06": 0,
+        "2026-07": 0,
+        "2026-08": 0,
+        "2026-09": 0,
+        "2026-10": 0,
+        "2026-11": 0,
+        "2026-12": 0
+      },
+      "pagination": {
+        "requested_limit_per_page": 1000,
+        "pages_requested": 4,
+        "pages": [
+          {
+            "year": 2023,
+            "window": "2023-01-01..2023-12-31 (annual)",
+            "window_kind": "annual",
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2024,
+            "window": "2024-01-01..2024-12-31 (annual)",
+            "window_kind": "annual",
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2025,
+            "window": "2025-01-01..2025-12-31 (annual)",
+            "window_kind": "annual",
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          },
+          {
+            "year": 2026,
+            "window": "2026-01-01..2026-12-09 (annual)",
+            "window_kind": "annual",
+            "page": 1,
+            "requested_limit": 1000,
+            "response_limit": 1000,
+            "returned": 0,
+            "total_found": 0
+          }
+        ],
+        "reported_total_found_by_year": {
+          "2023": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false,
+            "incomplete": false,
+            "error_type": null,
+            "monthly_fallback_used": false
+          },
+          "2024": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false,
+            "incomplete": false,
+            "error_type": null,
+            "monthly_fallback_used": false
+          },
+          "2025": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false,
+            "incomplete": false,
+            "error_type": null,
+            "monthly_fallback_used": false
+          },
+          "2026": {
+            "total_found": 0,
+            "rows_received": 0,
+            "truncated": false,
+            "incomplete": false,
+            "error_type": null,
+            "monthly_fallback_used": false
+          }
+        },
+        "reported_total_found": 0,
+        "rows_received_before_deduplication": 0,
+        "unique_timestamp_rows": 0,
+        "truncated": false,
+        "incomplete": false,
+        "incomplete_years": [],
+        "monthly_fallback_years": [],
+        "page_cap_reached": false
+      },
+      "pagination_incomplete": false,
+      "query_window": "2023-01-01 through 2026-12-09",
+      "fetch_error": null,
+      "eligible_for_model_comparison": false,
+      "comparison": {}
+    },
+    {
       "location": "Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",
       "location_id": 6251395,
       "sensor_id": 15530269,
@@ -1366,7 +1530,7 @@
       "source_attribution": "OpenAQ (source attribution not supplied)",
       "sensor_type": "Not stated by OpenAQ",
       "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
-      "units": "µg/m³",
+      "units": "\u00b5g/m\u00b3",
       "sensor_history_start": "2026-02-25T00:00:00+06:00",
       "sensor_history_length_days": 287,
       "sensor_history_latest": "2026-12-09T15:00:00+06:00",
@@ -1652,170 +1816,6 @@
       }
     },
     {
-      "location": "Mirpur-Monipur [DPHI-C2AHR Unit, JU (s2)]",
-      "location_id": 6551950,
-      "sensor_id": 17769269,
-      "distance_km": 2.7,
-      "provider": "AirGradient",
-      "license": "CC BY 4.0",
-      "source_attribution": "OpenAQ (source attribution not supplied)",
-      "sensor_type": "Not stated by OpenAQ",
-      "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
-      "units": "µg/m³",
-      "sensor_history_start": "Not supplied by OpenAQ",
-      "sensor_history_length_days": null,
-      "sensor_history_latest": null,
-      "sensor_history_first": null,
-      "sensor_history_first_reason": "OpenAQ sensor detail did not include datetimeFirst",
-      "sensor_history_latest_reason": "OpenAQ sensor detail did not include datetimeLast",
-      "first_returned_hour": null,
-      "latest_measurement": null,
-      "hourly_values_in_query": 0,
-      "hours_per_month": {
-        "2023-01": 0,
-        "2023-02": 0,
-        "2023-03": 0,
-        "2023-04": 0,
-        "2023-05": 0,
-        "2023-06": 0,
-        "2023-07": 0,
-        "2023-08": 0,
-        "2023-09": 0,
-        "2023-10": 0,
-        "2023-11": 0,
-        "2023-12": 0,
-        "2024-01": 0,
-        "2024-02": 0,
-        "2024-03": 0,
-        "2024-04": 0,
-        "2024-05": 0,
-        "2024-06": 0,
-        "2024-07": 0,
-        "2024-08": 0,
-        "2024-09": 0,
-        "2024-10": 0,
-        "2024-11": 0,
-        "2024-12": 0,
-        "2025-01": 0,
-        "2025-02": 0,
-        "2025-03": 0,
-        "2025-04": 0,
-        "2025-05": 0,
-        "2025-06": 0,
-        "2025-07": 0,
-        "2025-08": 0,
-        "2025-09": 0,
-        "2025-10": 0,
-        "2025-11": 0,
-        "2025-12": 0,
-        "2026-01": 0,
-        "2026-02": 0,
-        "2026-03": 0,
-        "2026-04": 0,
-        "2026-05": 0,
-        "2026-06": 0,
-        "2026-07": 0,
-        "2026-08": 0,
-        "2026-09": 0,
-        "2026-10": 0,
-        "2026-11": 0,
-        "2026-12": 0
-      },
-      "pagination": {
-        "requested_limit_per_page": 1000,
-        "pages_requested": 4,
-        "pages": [
-          {
-            "year": 2023,
-            "window": "2023-01-01..2023-12-31 (annual)",
-            "window_kind": "annual",
-            "page": 1,
-            "requested_limit": 1000,
-            "response_limit": 1000,
-            "returned": 0,
-            "total_found": 0
-          },
-          {
-            "year": 2024,
-            "window": "2024-01-01..2024-12-31 (annual)",
-            "window_kind": "annual",
-            "page": 1,
-            "requested_limit": 1000,
-            "response_limit": 1000,
-            "returned": 0,
-            "total_found": 0
-          },
-          {
-            "year": 2025,
-            "window": "2025-01-01..2025-12-31 (annual)",
-            "window_kind": "annual",
-            "page": 1,
-            "requested_limit": 1000,
-            "response_limit": 1000,
-            "returned": 0,
-            "total_found": 0
-          },
-          {
-            "year": 2026,
-            "window": "2026-01-01..2026-12-09 (annual)",
-            "window_kind": "annual",
-            "page": 1,
-            "requested_limit": 1000,
-            "response_limit": 1000,
-            "returned": 0,
-            "total_found": 0
-          }
-        ],
-        "reported_total_found_by_year": {
-          "2023": {
-            "total_found": 0,
-            "rows_received": 0,
-            "truncated": false,
-            "incomplete": false,
-            "error_type": null,
-            "monthly_fallback_used": false
-          },
-          "2024": {
-            "total_found": 0,
-            "rows_received": 0,
-            "truncated": false,
-            "incomplete": false,
-            "error_type": null,
-            "monthly_fallback_used": false
-          },
-          "2025": {
-            "total_found": 0,
-            "rows_received": 0,
-            "truncated": false,
-            "incomplete": false,
-            "error_type": null,
-            "monthly_fallback_used": false
-          },
-          "2026": {
-            "total_found": 0,
-            "rows_received": 0,
-            "truncated": false,
-            "incomplete": false,
-            "error_type": null,
-            "monthly_fallback_used": false
-          }
-        },
-        "reported_total_found": 0,
-        "rows_received_before_deduplication": 0,
-        "unique_timestamp_rows": 0,
-        "truncated": false,
-        "incomplete": false,
-        "incomplete_years": [],
-        "monthly_fallback_years": [],
-        "page_cap_reached": false
-      },
-      "pagination_incomplete": false,
-      "query_window": "2023-01-01 through 2026-12-09",
-      "fetch_error": null,
-      "eligible_for_model_comparison": false,
-      "comparison": {}
-    },
-    {
       "location": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
       "location_id": 6551970,
       "sensor_id": 17769264,
@@ -1825,7 +1825,7 @@
       "source_attribution": "OpenAQ (source attribution not supplied)",
       "sensor_type": "Not stated by OpenAQ",
       "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
-      "units": "µg/m³",
+      "units": "\u00b5g/m\u00b3",
       "sensor_history_start": "2026-11-07T17:00:00+06:00",
       "sensor_history_length_days": 31,
       "sensor_history_latest": "2026-12-09T16:00:00+06:00",
@@ -2082,7 +2082,7 @@
       "source_attribution": "OpenAQ (source attribution not supplied)",
       "sensor_type": "Not stated by OpenAQ",
       "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
-      "units": "µg/m³",
+      "units": "\u00b5g/m\u00b3",
       "sensor_history_start": "2026-11-05T20:00:00+06:00",
       "sensor_history_length_days": 33,
       "sensor_history_latest": "2026-12-08T23:00:00+06:00",
@@ -2339,7 +2339,7 @@
       "source_attribution": "OpenAQ (source attribution not supplied)",
       "sensor_type": "Not stated by OpenAQ",
       "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
-      "units": "µg/m³",
+      "units": "\u00b5g/m\u00b3",
       "sensor_history_start": "2026-02-14T23:00:00+06:00",
       "sensor_history_length_days": 297,
       "sensor_history_latest": "2026-12-09T16:00:00+06:00",
@@ -2706,7 +2706,7 @@
       "source_attribution": "OpenAQ (source attribution not supplied)",
       "sensor_type": "Not stated by OpenAQ",
       "reference_or_low_cost": "Indicative / low-cost provider; exact model not stated by OpenAQ",
-      "units": "µg/m³",
+      "units": "\u00b5g/m\u00b3",
       "sensor_history_start": "2026-02-11T19:00:00+06:00",
       "sensor_history_length_days": 300,
       "sensor_history_latest": "2026-12-09T16:00:00+06:00",
@@ -3137,6 +3137,88 @@
         -5.204580977735049,
         -1.5406721539269466
       ],
+      "by_season": {
+        "Winter": {
+          "n_monitor_hours": 6907,
+          "n_monitors": 9,
+          "model": {
+            "mae_ug_m3": 45.59345614455362,
+            "bias_ug_m3": 0.2697459279851695,
+            "correlation": 0.5674409430940435,
+            "deseasonalized_correlation": 0.36490525943297847
+          },
+          "seasonal_mean_baseline": {
+            "mae_ug_m3": 51.07150354325818,
+            "bias_ug_m3": 9.018656637088188,
+            "correlation": 0.4760853926727254,
+            "deseasonalized_correlation": null
+          },
+          "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": [
+            -9.816017789857703,
+            -1.4231640944496726
+          ]
+        },
+        "Pre-Monsoon": {
+          "n_monitor_hours": 4769,
+          "n_monitors": 3,
+          "model": {
+            "mae_ug_m3": 25.26683262727113,
+            "bias_ug_m3": 3.3689383470099576,
+            "correlation": 0.5902571365406011,
+            "deseasonalized_correlation": 0.39159733158756566
+          },
+          "seasonal_mean_baseline": {
+            "mae_ug_m3": 29.19569975786987,
+            "bias_ug_m3": 5.629327751951604,
+            "correlation": 0.4799167806311513,
+            "deseasonalized_correlation": null
+          },
+          "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": [
+            -6.82615852859807,
+            -1.0281773978785889
+          ]
+        },
+        "Monsoon": {
+          "n_monitor_hours": 4846,
+          "n_monitors": 3,
+          "model": {
+            "mae_ug_m3": 10.983441569979785,
+            "bias_ug_m3": -3.8866588460563065,
+            "correlation": 0.41867936586754023,
+            "deseasonalized_correlation": 0.2567929115048947
+          },
+          "seasonal_mean_baseline": {
+            "mae_ug_m3": 11.911611457043225,
+            "bias_ug_m3": -7.095356472177419,
+            "correlation": 0.32726466189327563,
+            "deseasonalized_correlation": null
+          },
+          "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": [
+            -1.5203125047768493,
+            -0.3080487178515783
+          ]
+        },
+        "Post-Monsoon": {
+          "n_monitor_hours": 1248,
+          "n_monitors": 2,
+          "model": {
+            "mae_ug_m3": 18.898665507016158,
+            "bias_ug_m3": 3.194237714970615,
+            "correlation": 0.27578268571108544,
+            "deseasonalized_correlation": 0.050005743912259266
+          },
+          "seasonal_mean_baseline": {
+            "mae_ug_m3": 17.849934499779547,
+            "bias_ug_m3": -10.768420305778243,
+            "correlation": 0.3198061823806125,
+            "deseasonalized_correlation": null
+          },
+          "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": [
+            -1.5555906581286087,
+            3.758108901149895
+          ]
+        }
+      },
       "coverage_by_season": {
         "Winter": {
           "n_monitor_hours": 6907,
@@ -3192,6 +3274,88 @@
         -2.8146915526873943,
         0.38495605388017523
       ],
+      "by_season": {
+        "Winter": {
+          "n_monitor_hours": 6907,
+          "n_monitors": 9,
+          "model": {
+            "mae_ug_m3": 49.735156224715006,
+            "bias_ug_m3": 1.5331098814268918,
+            "correlation": 0.4747825323321622,
+            "deseasonalized_correlation": 0.1921992147249148
+          },
+          "seasonal_mean_baseline": {
+            "mae_ug_m3": 51.07150354325818,
+            "bias_ug_m3": 9.018656637088188,
+            "correlation": 0.4760853926727254,
+            "deseasonalized_correlation": null
+          },
+          "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": [
+            -5.117355437798903,
+            2.648413015927598
+          ]
+        },
+        "Pre-Monsoon": {
+          "n_monitor_hours": 4769,
+          "n_monitors": 3,
+          "model": {
+            "mae_ug_m3": 26.55272817498971,
+            "bias_ug_m3": 1.446243414099443,
+            "correlation": 0.5021746896138402,
+            "deseasonalized_correlation": 0.19271549879719307
+          },
+          "seasonal_mean_baseline": {
+            "mae_ug_m3": 29.19569975786987,
+            "bias_ug_m3": 5.629327751951604,
+            "correlation": 0.4799167806311513,
+            "deseasonalized_correlation": null
+          },
+          "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": [
+            -5.288241238730809,
+            -0.02641097732364109
+          ]
+        },
+        "Monsoon": {
+          "n_monitor_hours": 4846,
+          "n_monitors": 3,
+          "model": {
+            "mae_ug_m3": 11.280004075014684,
+            "bias_ug_m3": -4.884953041077041,
+            "correlation": 0.38778982134438156,
+            "deseasonalized_correlation": 0.19913082489180023
+          },
+          "seasonal_mean_baseline": {
+            "mae_ug_m3": 11.911611457043225,
+            "bias_ug_m3": -7.095356472177419,
+            "correlation": 0.32726466189327563,
+            "deseasonalized_correlation": null
+          },
+          "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": [
+            -1.1877253432739463,
+            -0.1061031375441934
+          ]
+        },
+        "Post-Monsoon": {
+          "n_monitor_hours": 1248,
+          "n_monitors": 2,
+          "model": {
+            "mae_ug_m3": 19.037056097392753,
+            "bias_ug_m3": 0.37790646587265325,
+            "correlation": 0.1990222397981908,
+            "deseasonalized_correlation": -0.0813646690806672
+          },
+          "seasonal_mean_baseline": {
+            "mae_ug_m3": 17.849934499779547,
+            "bias_ug_m3": -10.768420305778243,
+            "correlation": 0.3198061823806125,
+            "deseasonalized_correlation": null
+          },
+          "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": [
+            -1.2489639599619553,
+            3.821583180445666
+          ]
+        }
+      },
       "coverage_by_season": {
         "Winter": {
           "n_monitor_hours": 6907,
@@ -3584,6 +3748,10 @@
       "minimum_shared_hours_for_pair": 100,
       "pairwise_monitor_mean_spread": {
         "basis": "pair-specific shared-hour windows",
+        "number_of_monitors": 9,
+        "qualifying_pair_count": 30,
+        "minimum_shared_hours": 587,
+        "maximum_shared_hours": 5518,
         "minimum_monitor_mean_ug_m3": 69.28463211308444,
         "maximum_monitor_mean_ug_m3": 153.91983333333334,
         "range_ug_m3": 84.6352012202489,
@@ -3949,11 +4117,7 @@
             "shared_hours": 5518,
             "mean_pm25_ug_m3": 73.86828561072852
           }
-        ],
-        "number_of_monitors": 9,
-        "qualifying_pair_count": 30,
-        "minimum_shared_hours": 587,
-        "maximum_shared_hours": 5518
+        ]
       },
       "interpretation": "Monitors with no pair sharing at least 100 hours are excluded. When possible, monitor means and their spread use hours shared by all included monitors; otherwise the displayed range spans pair-specific shared-hour windows. A single-monitor absolute model bias is not informative because each monitor is a different site and the model is not fitted to that site's measurements."
     },
@@ -4324,6 +4488,10 @@
       "minimum_shared_hours_for_pair": 100,
       "pairwise_monitor_mean_spread": {
         "basis": "pair-specific shared-hour windows",
+        "number_of_monitors": 9,
+        "qualifying_pair_count": 30,
+        "minimum_shared_hours": 587,
+        "maximum_shared_hours": 5518,
         "minimum_monitor_mean_ug_m3": 69.28463211308444,
         "maximum_monitor_mean_ug_m3": 153.91983333333334,
         "range_ug_m3": 84.6352012202489,
@@ -4689,13 +4857,377 @@
             "shared_hours": 5518,
             "mean_pm25_ug_m3": 73.86828561072852
           }
-        ],
-        "number_of_monitors": 9,
-        "qualifying_pair_count": 30,
-        "minimum_shared_hours": 587,
-        "maximum_shared_hours": 5518
+        ]
       },
       "interpretation": "Monitors with no pair sharing at least 100 hours are excluded. When possible, monitor means and their spread use hours shared by all included monitors; otherwise the displayed range spans pair-specific shared-hour windows. A single-monitor absolute model bias is not informative because each monitor is a different site and the model is not fitted to that site's measurements."
+    }
+  },
+  "network_group_results": {
+    "24h": {
+      "networks": {
+        "AirGradient \u00b7 DPHI-C2AHR": {
+          "n_monitor_hours": 4261,
+          "n_monitors": 6,
+          "model_mae_ug_m3": 47.36881976517722,
+          "seasonal_mean_mae_ug_m3": 53.6883702513049,
+          "mae_difference_model_minus_baseline_ug_m3": -6.319550486127682,
+          "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": [
+            -10.814833037708958,
+            -2.0783732480181527
+          ]
+        },
+        "Smart Air Bangladesh": {
+          "n_monitor_hours": 13509,
+          "n_monitors": 3,
+          "model_mae_ug_m3": 22.976110576011987,
+          "seasonal_mean_mae_ug_m3": 25.406722100400607,
+          "mae_difference_model_minus_baseline_ug_m3": -2.4306115243886204,
+          "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": [
+            -3.8156636495609195,
+            -1.0726849768043214
+          ]
+        }
+      },
+      "matched_network_levels": {
+        "basis": "cross-network pair-specific shared hours, weighted by hours; each monitor may appear in multiple pairs",
+        "cross_network_pair_count": 12,
+        "pair_hours_weighted": 8522,
+        "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+        "network_a_mean_ug_m3": 136.23977939450833,
+        "network_b": "Smart Air Bangladesh",
+        "network_b_mean_ug_m3": 100.92923022764609,
+        "network_a_to_b_mean_ratio": 1.3498545375528896,
+        "network_a_minus_b_mean_gap_ug_m3": 35.310549166862245,
+        "pairwise_monitor_means_on_shared_hours": [
+          {
+            "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
+            "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+            "monitor_b": "Dhanmondi, Road No. 7 | Dhaka l Smart Air Bangladesh",
+            "network_b": "Smart Air Bangladesh",
+            "shared_hours": 717,
+            "monitor_a_mean_on_shared_hours_ug_m3": 148.74853556485354,
+            "monitor_b_mean_on_shared_hours_ug_m3": 97.87308228730822,
+            "monitor_a_to_b_mean_ratio": 1.5198104738154612,
+            "mean_difference_a_minus_b_ug_m3": 50.87545327754532,
+            "correlation": 0.8408188022578836
+          },
+          {
+            "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
+            "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+            "monitor_b": "Hazaribagh, Jigatola | Dhaka | Smart Air Bangladesh",
+            "network_b": "Smart Air Bangladesh",
+            "shared_hours": 717,
+            "monitor_a_mean_on_shared_hours_ug_m3": 148.74853556485354,
+            "monitor_b_mean_on_shared_hours_ug_m3": 101.57824267782428,
+            "monitor_a_to_b_mean_ratio": 1.4643739805249367,
+            "mean_difference_a_minus_b_ug_m3": 47.17029288702926,
+            "correlation": 0.8990975785195953
+          },
+          {
+            "monitor_a": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
+            "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+            "monitor_b": "Dhanmondi, Road No. 7 | Dhaka l Smart Air Bangladesh",
+            "network_b": "Smart Air Bangladesh",
+            "shared_hours": 642,
+            "monitor_a_mean_on_shared_hours_ug_m3": 151.03021806853582,
+            "monitor_b_mean_on_shared_hours_ug_m3": 101.22274143302181,
+            "monitor_a_to_b_mean_ratio": 1.4920581672693698,
+            "mean_difference_a_minus_b_ug_m3": 49.80747663551401,
+            "correlation": 0.6328904780000267
+          },
+          {
+            "monitor_a": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
+            "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+            "monitor_b": "Hazaribagh, Jigatola | Dhaka | Smart Air Bangladesh",
+            "network_b": "Smart Air Bangladesh",
+            "shared_hours": 642,
+            "monitor_a_mean_on_shared_hours_ug_m3": 151.03021806853582,
+            "monitor_b_mean_on_shared_hours_ug_m3": 104.64096573208722,
+            "monitor_a_to_b_mean_ratio": 1.4433182741759019,
+            "mean_difference_a_minus_b_ug_m3": 46.38925233644859,
+            "correlation": 0.6674261085593356
+          },
+          {
+            "monitor_a": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
+            "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+            "monitor_b": "Dhanmondi, Road No. 7 | Dhaka l Smart Air Bangladesh",
+            "network_b": "Smart Air Bangladesh",
+            "shared_hours": 723,
+            "monitor_a_mean_on_shared_hours_ug_m3": 128.82116182572614,
+            "monitor_b_mean_on_shared_hours_ug_m3": 98.62904564315353,
+            "monitor_a_to_b_mean_ratio": 1.3061178984921915,
+            "mean_difference_a_minus_b_ug_m3": 30.192116182572605,
+            "correlation": 0.7894752551754507
+          },
+          {
+            "monitor_a": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
+            "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+            "monitor_b": "Hazaribagh, Jigatola | Dhaka | Smart Air Bangladesh",
+            "network_b": "Smart Air Bangladesh",
+            "shared_hours": 723,
+            "monitor_a_mean_on_shared_hours_ug_m3": 128.82116182572614,
+            "monitor_b_mean_on_shared_hours_ug_m3": 102.10968188105117,
+            "monitor_a_to_b_mean_ratio": 1.2615959569415904,
+            "mean_difference_a_minus_b_ug_m3": 26.711479944674963,
+            "correlation": 0.8392386384923813
+          },
+          {
+            "monitor_a": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
+            "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+            "monitor_b": "Dhanmondi, Road No. 7 | Dhaka l Smart Air Bangladesh",
+            "network_b": "Smart Air Bangladesh",
+            "shared_hours": 716,
+            "monitor_a_mean_on_shared_hours_ug_m3": 120.67304469273742,
+            "monitor_b_mean_on_shared_hours_ug_m3": 100.22751396648044,
+            "monitor_a_to_b_mean_ratio": 1.2039911987949203,
+            "mean_difference_a_minus_b_ug_m3": 20.445530726256976,
+            "correlation": 0.8700668208675155
+          },
+          {
+            "monitor_a": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
+            "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+            "monitor_b": "Hazaribagh, Jigatola | Dhaka | Smart Air Bangladesh",
+            "network_b": "Smart Air Bangladesh",
+            "shared_hours": 716,
+            "monitor_a_mean_on_shared_hours_ug_m3": 120.67304469273742,
+            "monitor_b_mean_on_shared_hours_ug_m3": 103.69134078212291,
+            "monitor_a_to_b_mean_ratio": 1.1637716687095079,
+            "mean_difference_a_minus_b_ug_m3": 16.981703910614513,
+            "correlation": 0.9206753505629048
+          },
+          {
+            "monitor_a": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
+            "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+            "monitor_b": "Dhanmondi, Road No. 7 | Dhaka l Smart Air Bangladesh",
+            "network_b": "Smart Air Bangladesh",
+            "shared_hours": 718,
+            "monitor_a_mean_on_shared_hours_ug_m3": 149.508356545961,
+            "monitor_b_mean_on_shared_hours_ug_m3": 100.10974930362116,
+            "monitor_a_to_b_mean_ratio": 1.4934445204983946,
+            "mean_difference_a_minus_b_ug_m3": 49.398607242339835,
+            "correlation": 0.8280636114076642
+          },
+          {
+            "monitor_a": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
+            "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+            "monitor_b": "Hazaribagh, Jigatola | Dhaka | Smart Air Bangladesh",
+            "network_b": "Smart Air Bangladesh",
+            "shared_hours": 718,
+            "monitor_a_mean_on_shared_hours_ug_m3": 149.508356545961,
+            "monitor_b_mean_on_shared_hours_ug_m3": 104.1016713091922,
+            "monitor_a_to_b_mean_ratio": 1.4361763328650745,
+            "mean_difference_a_minus_b_ug_m3": 45.406685236768794,
+            "correlation": 0.8812446297776688
+          },
+          {
+            "monitor_a": "Mirpur-Kafrul [DPHI-C2AHR Unit, JU (s4)]",
+            "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+            "monitor_b": "Dhanmondi, Road No. 7 | Dhaka l Smart Air Bangladesh",
+            "network_b": "Smart Air Bangladesh",
+            "shared_hours": 745,
+            "monitor_a_mean_on_shared_hours_ug_m3": 120.82818791946309,
+            "monitor_b_mean_on_shared_hours_ug_m3": 96.9158389261745,
+            "monitor_a_to_b_mean_ratio": 1.2467331373100303,
+            "mean_difference_a_minus_b_ug_m3": 23.91234899328859,
+            "correlation": 0.8812263322518227
+          },
+          {
+            "monitor_a": "Mirpur-Kafrul [DPHI-C2AHR Unit, JU (s4)]",
+            "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+            "monitor_b": "Hazaribagh, Jigatola | Dhaka | Smart Air Bangladesh",
+            "network_b": "Smart Air Bangladesh",
+            "shared_hours": 745,
+            "monitor_a_mean_on_shared_hours_ug_m3": 120.82818791946309,
+            "monitor_b_mean_on_shared_hours_ug_m3": 100.64657718120807,
+            "monitor_a_to_b_mean_ratio": 1.2005195934474677,
+            "mean_difference_a_minus_b_ug_m3": 20.181610738255017,
+            "correlation": 0.9290295542064894
+          }
+        ]
+      }
+    },
+    "48h": {
+      "networks": {
+        "AirGradient \u00b7 DPHI-C2AHR": {
+          "n_monitor_hours": 4261,
+          "n_monitors": 6,
+          "model_mae_ug_m3": 51.72915439600518,
+          "seasonal_mean_mae_ug_m3": 53.6883702513049,
+          "mae_difference_model_minus_baseline_ug_m3": -1.9592158552997248,
+          "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": [
+            -6.024296170945404,
+            2.1598092225407735
+          ]
+        },
+        "Smart Air Bangladesh": {
+          "n_monitor_hours": 13509,
+          "n_monitors": 3,
+          "model_mae_ug_m3": 24.29150222713167,
+          "seasonal_mean_mae_ug_m3": 25.406722100400607,
+          "mae_difference_model_minus_baseline_ug_m3": -1.1152198732689378,
+          "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": [
+            -2.3530665081446442,
+            0.2212830709441797
+          ]
+        }
+      },
+      "matched_network_levels": {
+        "basis": "cross-network pair-specific shared hours, weighted by hours; each monitor may appear in multiple pairs",
+        "cross_network_pair_count": 12,
+        "pair_hours_weighted": 8522,
+        "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+        "network_a_mean_ug_m3": 136.23977939450833,
+        "network_b": "Smart Air Bangladesh",
+        "network_b_mean_ug_m3": 100.92923022764609,
+        "network_a_to_b_mean_ratio": 1.3498545375528896,
+        "network_a_minus_b_mean_gap_ug_m3": 35.310549166862245,
+        "pairwise_monitor_means_on_shared_hours": [
+          {
+            "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
+            "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+            "monitor_b": "Dhanmondi, Road No. 7 | Dhaka l Smart Air Bangladesh",
+            "network_b": "Smart Air Bangladesh",
+            "shared_hours": 717,
+            "monitor_a_mean_on_shared_hours_ug_m3": 148.74853556485354,
+            "monitor_b_mean_on_shared_hours_ug_m3": 97.87308228730822,
+            "monitor_a_to_b_mean_ratio": 1.5198104738154612,
+            "mean_difference_a_minus_b_ug_m3": 50.87545327754532,
+            "correlation": 0.8408188022578836
+          },
+          {
+            "monitor_a": "Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",
+            "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+            "monitor_b": "Hazaribagh, Jigatola | Dhaka | Smart Air Bangladesh",
+            "network_b": "Smart Air Bangladesh",
+            "shared_hours": 717,
+            "monitor_a_mean_on_shared_hours_ug_m3": 148.74853556485354,
+            "monitor_b_mean_on_shared_hours_ug_m3": 101.57824267782428,
+            "monitor_a_to_b_mean_ratio": 1.4643739805249367,
+            "mean_difference_a_minus_b_ug_m3": 47.17029288702926,
+            "correlation": 0.8990975785195953
+          },
+          {
+            "monitor_a": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
+            "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+            "monitor_b": "Dhanmondi, Road No. 7 | Dhaka l Smart Air Bangladesh",
+            "network_b": "Smart Air Bangladesh",
+            "shared_hours": 642,
+            "monitor_a_mean_on_shared_hours_ug_m3": 151.03021806853582,
+            "monitor_b_mean_on_shared_hours_ug_m3": 101.22274143302181,
+            "monitor_a_to_b_mean_ratio": 1.4920581672693698,
+            "mean_difference_a_minus_b_ug_m3": 49.80747663551401,
+            "correlation": 0.6328904780000267
+          },
+          {
+            "monitor_a": "Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",
+            "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+            "monitor_b": "Hazaribagh, Jigatola | Dhaka | Smart Air Bangladesh",
+            "network_b": "Smart Air Bangladesh",
+            "shared_hours": 642,
+            "monitor_a_mean_on_shared_hours_ug_m3": 151.03021806853582,
+            "monitor_b_mean_on_shared_hours_ug_m3": 104.64096573208722,
+            "monitor_a_to_b_mean_ratio": 1.4433182741759019,
+            "mean_difference_a_minus_b_ug_m3": 46.38925233644859,
+            "correlation": 0.6674261085593356
+          },
+          {
+            "monitor_a": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
+            "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+            "monitor_b": "Dhanmondi, Road No. 7 | Dhaka l Smart Air Bangladesh",
+            "network_b": "Smart Air Bangladesh",
+            "shared_hours": 723,
+            "monitor_a_mean_on_shared_hours_ug_m3": 128.82116182572614,
+            "monitor_b_mean_on_shared_hours_ug_m3": 98.62904564315353,
+            "monitor_a_to_b_mean_ratio": 1.3061178984921915,
+            "mean_difference_a_minus_b_ug_m3": 30.192116182572605,
+            "correlation": 0.7894752551754507
+          },
+          {
+            "monitor_a": "Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",
+            "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+            "monitor_b": "Hazaribagh, Jigatola | Dhaka | Smart Air Bangladesh",
+            "network_b": "Smart Air Bangladesh",
+            "shared_hours": 723,
+            "monitor_a_mean_on_shared_hours_ug_m3": 128.82116182572614,
+            "monitor_b_mean_on_shared_hours_ug_m3": 102.10968188105117,
+            "monitor_a_to_b_mean_ratio": 1.2615959569415904,
+            "mean_difference_a_minus_b_ug_m3": 26.711479944674963,
+            "correlation": 0.8392386384923813
+          },
+          {
+            "monitor_a": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
+            "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+            "monitor_b": "Dhanmondi, Road No. 7 | Dhaka l Smart Air Bangladesh",
+            "network_b": "Smart Air Bangladesh",
+            "shared_hours": 716,
+            "monitor_a_mean_on_shared_hours_ug_m3": 120.67304469273742,
+            "monitor_b_mean_on_shared_hours_ug_m3": 100.22751396648044,
+            "monitor_a_to_b_mean_ratio": 1.2039911987949203,
+            "mean_difference_a_minus_b_ug_m3": 20.445530726256976,
+            "correlation": 0.8700668208675155
+          },
+          {
+            "monitor_a": "Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",
+            "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+            "monitor_b": "Hazaribagh, Jigatola | Dhaka | Smart Air Bangladesh",
+            "network_b": "Smart Air Bangladesh",
+            "shared_hours": 716,
+            "monitor_a_mean_on_shared_hours_ug_m3": 120.67304469273742,
+            "monitor_b_mean_on_shared_hours_ug_m3": 103.69134078212291,
+            "monitor_a_to_b_mean_ratio": 1.1637716687095079,
+            "mean_difference_a_minus_b_ug_m3": 16.981703910614513,
+            "correlation": 0.9206753505629048
+          },
+          {
+            "monitor_a": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
+            "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+            "monitor_b": "Dhanmondi, Road No. 7 | Dhaka l Smart Air Bangladesh",
+            "network_b": "Smart Air Bangladesh",
+            "shared_hours": 718,
+            "monitor_a_mean_on_shared_hours_ug_m3": 149.508356545961,
+            "monitor_b_mean_on_shared_hours_ug_m3": 100.10974930362116,
+            "monitor_a_to_b_mean_ratio": 1.4934445204983946,
+            "mean_difference_a_minus_b_ug_m3": 49.398607242339835,
+            "correlation": 0.8280636114076642
+          },
+          {
+            "monitor_a": "Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",
+            "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+            "monitor_b": "Hazaribagh, Jigatola | Dhaka | Smart Air Bangladesh",
+            "network_b": "Smart Air Bangladesh",
+            "shared_hours": 718,
+            "monitor_a_mean_on_shared_hours_ug_m3": 149.508356545961,
+            "monitor_b_mean_on_shared_hours_ug_m3": 104.1016713091922,
+            "monitor_a_to_b_mean_ratio": 1.4361763328650745,
+            "mean_difference_a_minus_b_ug_m3": 45.406685236768794,
+            "correlation": 0.8812446297776688
+          },
+          {
+            "monitor_a": "Mirpur-Kafrul [DPHI-C2AHR Unit, JU (s4)]",
+            "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+            "monitor_b": "Dhanmondi, Road No. 7 | Dhaka l Smart Air Bangladesh",
+            "network_b": "Smart Air Bangladesh",
+            "shared_hours": 745,
+            "monitor_a_mean_on_shared_hours_ug_m3": 120.82818791946309,
+            "monitor_b_mean_on_shared_hours_ug_m3": 96.9158389261745,
+            "monitor_a_to_b_mean_ratio": 1.2467331373100303,
+            "mean_difference_a_minus_b_ug_m3": 23.91234899328859,
+            "correlation": 0.8812263322518227
+          },
+          {
+            "monitor_a": "Mirpur-Kafrul [DPHI-C2AHR Unit, JU (s4)]",
+            "network_a": "AirGradient \u00b7 DPHI-C2AHR",
+            "monitor_b": "Hazaribagh, Jigatola | Dhaka | Smart Air Bangladesh",
+            "network_b": "Smart Air Bangladesh",
+            "shared_hours": 745,
+            "monitor_a_mean_on_shared_hours_ug_m3": 120.82818791946309,
+            "monitor_b_mean_on_shared_hours_ug_m3": 100.64657718120807,
+            "monitor_a_to_b_mean_ratio": 1.2005195934474677,
+            "mean_difference_a_minus_b_ug_m3": 20.181610738255017,
+            "correlation": 0.9290295542064894
+          }
+        ]
+      }
     }
   },
   "direct_darussalam_2023_2024_available": false,

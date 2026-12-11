@@ -32,6 +32,32 @@ def test_deseasonalized_metrics_remove_month_hour_cycles():
     assert metrics["deseasonalized_correlation"] > 0.99
 
 
+def test_network_group_results_cluster_shared_days_and_calculate_matched_levels():
+    index = pd.date_range("2026-12-01", periods=8, freq="h", name="timestamp")
+    a = pd.DataFrame({"actual": [10.0] * 8, "model": [8.0] * 8, "baseline": [13.0] * 8}, index=index)
+    b = pd.DataFrame({"actual": [20.0] * 8, "model": [18.0] * 8, "baseline": [23.0] * 8}, index=index)
+    output = [
+        {"location": "Tolarbag [DPHI-C2AHR Unit, JU (s3)]", "comparison": {h: {"_paired_rows": a} for h in ("24h", "48h")}},
+        {"location": "Dhanmondi, Road No. 7 | Dhaka | Smart Air Bangladesh", "comparison": {h: {"_paired_rows": b} for h in ("24h", "48h")}},
+    ]
+    pair = {
+        "monitor_a": output[0]["location"], "monitor_b": output[1]["location"],
+        "shared_hours": 8, "monitor_a_mean_on_shared_hours_ug_m3": 100.0,
+        "monitor_b_mean_on_shared_hours_ug_m3": 50.0,
+        "correlation": 0.8,
+    }
+    result = openaq._network_group_results(output, {h: {"monitor_pairs": [pair]} for h in ("24h", "48h")})
+    for horizon in ("24h", "48h"):
+        metrics = result[horizon]["networks"]
+        assert metrics["AirGradient · DPHI-C2AHR"]["n_monitor_hours"] == 8
+        assert metrics["Smart Air Bangladesh"]["n_monitors"] == 1
+        assert metrics["AirGradient · DPHI-C2AHR"]["mae_difference_model_minus_baseline_ug_m3"] == -1
+        levels = result[horizon]["matched_network_levels"]
+        assert levels["network_a_to_b_mean_ratio"] == 2
+        assert levels["network_a_minus_b_mean_gap_ug_m3"] == 50
+        assert len(levels["pairwise_monitor_means_on_shared_hours"]) == 1
+
+
 def test_compare_sensor_reports_identical_hours_month_counts_baseline_and_site_overlap():
     index = pd.date_range("2023-01-01", periods=24 * 35, freq="h", name="timestamp")
     weather = pd.DataFrame(
@@ -476,6 +502,20 @@ def test_refreshed_openaq_snapshot_has_complete_audit_structure_and_no_key_strin
             assert audit.get("failure_reason") or audit.get("incomplete_years")
             assert any(page.get("error_type") for page in audit["pages"])
     assert set(report["pooled_results"]) == {"24h", "48h"}
+    assert set(report["network_group_results"]) == {"24h", "48h"}
+    for horizon, group in report["network_group_results"].items():
+        assert set(group["networks"]) == {"AirGradient · DPHI-C2AHR", "Smart Air Bangladesh"}
+        assert group["networks"]["AirGradient · DPHI-C2AHR"]["n_monitors"] == 6
+        assert group["networks"]["AirGradient · DPHI-C2AHR"]["n_monitor_hours"] == 4261
+        assert group["networks"]["Smart Air Bangladesh"]["n_monitors"] == 3
+        assert group["networks"]["Smart Air Bangladesh"]["n_monitor_hours"] == 13509
+        for metric in group["networks"].values():
+            assert len(metric["paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae"]) == 2
+            assert np.isfinite(metric["mae_difference_model_minus_baseline_ug_m3"])
+        levels = group["matched_network_levels"]
+        assert levels["cross_network_pair_count"] == 12
+        assert levels["network_a_to_b_mean_ratio"] > 1
+        assert len(levels["pairwise_monitor_means_on_shared_hours"]) == 12
     assert set(report["spatial_offset_analysis"]) == {"24h", "48h"}
     assert all(pair["shared_hours"] >= 100
                for analysis in report["spatial_offset_analysis"].values()
@@ -534,9 +574,16 @@ def test_app_comparison_renderer_handles_refreshed_and_old_reports(monkeypatch, 
     from contextlib import nullcontext
     from pathlib import Path
 
+    class ColumnConfig:
+        @staticmethod
+        def NumberColumn(*args, **kwargs):
+            return {"args": args, "kwargs": kwargs}
+        TextColumn = NumberColumn
+
     from app import pages
 
     class FakeStreamlit:
+        column_config = ColumnConfig
         def __getattr__(self, name):
             if name == "expander":
                 return lambda *args, **kwargs: nullcontext()
@@ -554,7 +601,7 @@ def test_app_comparison_renderer_handles_refreshed_and_old_reports(monkeypatch, 
 
     # Older snapshots omit the new coverage, pooled, and spatial fields.
     old = {key: value for key, value in source.items()
-           if key not in {"coverage_audit", "pooled_results", "spatial_offset_analysis"}}
+           if key not in {"coverage_audit", "pooled_results", "spatial_offset_analysis", "network_group_results"}}
     for location in old["locations"]:
         location.pop("pagination", None)
     refreshed.write_text(json.dumps(old), encoding="utf-8")

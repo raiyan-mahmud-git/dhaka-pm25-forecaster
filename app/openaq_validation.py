@@ -769,6 +769,101 @@ def _pooled_and_spatial(locations: list[dict]) -> tuple[dict, dict]:
     return pooled, pairwise
 
 
+def _network_label(location_name: str) -> str | None:
+    """Return the two provider/network groups used in the external comparison."""
+    normalized = " ".join(str(location_name).lower().split())
+    if "smart air bangladesh" in normalized:
+        return "Smart Air Bangladesh"
+    if "dphi-c2ahr unit" in normalized:
+        return "AirGradient · DPHI-C2AHR"
+    return None
+
+
+def _network_group_results(output: list[dict], spatial: dict) -> dict:
+    """Pool eligible sensor rows by network while keeping calendar days as clusters."""
+    result: dict[str, dict] = {}
+    network_a, network_b = "AirGradient · DPHI-C2AHR", "Smart Air Bangladesh"
+    for horizon in ("24h", "48h"):
+        groups: dict[str, list[tuple[str, pd.DataFrame]]] = {network_a: [], network_b: []}
+        for item in output:
+            label = _network_label(item.get("location", ""))
+            comparison = (item.get("comparison") or {}).get(horizon) or {}
+            rows = comparison.get("_paired_rows")
+            if label in groups and isinstance(rows, pd.DataFrame) and not rows.empty:
+                groups[label].append((str(item.get("location", "")), rows))
+
+        horizon_result = {}
+        for label, members in groups.items():
+            if not members:
+                continue
+            frame = pd.concat([rows for _, rows in members], axis=0).sort_index(kind="stable")
+            actual = frame["actual"].to_numpy(dtype=float)
+            model = frame["model"].to_numpy(dtype=float)
+            baseline = frame["baseline"].to_numpy(dtype=float)
+            timestamps = pd.DatetimeIndex(frame.index)
+            model_mae = float(np.mean(np.abs(model - actual)))
+            baseline_mae = float(np.mean(np.abs(baseline - actual)))
+            horizon_result[label] = {
+                "n_monitor_hours": int(len(frame)),
+                "n_monitors": len(members),
+                "model_mae_ug_m3": model_mae,
+                "seasonal_mean_mae_ug_m3": baseline_mae,
+                "mae_difference_model_minus_baseline_ug_m3": model_mae - baseline_mae,
+                "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": _daily_block_ci(
+                    actual, model, baseline, timestamps
+                ),
+            }
+
+        pair_rows = []
+        weighted = {network_a: [0.0, 0], network_b: [0.0, 0]}
+        for pair in (spatial.get(horizon) or {}).get("monitor_pairs", []):
+            a_name, b_name = str(pair.get("monitor_a", "")), str(pair.get("monitor_b", ""))
+            a_network, b_network = _network_label(a_name), _network_label(b_name)
+            if {a_network, b_network} != {network_a, network_b}:
+                continue
+            if a_network == network_a:
+                left_name, right_name = a_name, b_name
+                left_mean = pair["monitor_a_mean_on_shared_hours_ug_m3"]
+                right_mean = pair["monitor_b_mean_on_shared_hours_ug_m3"]
+            else:
+                left_name, right_name = b_name, a_name
+                left_mean = pair["monitor_b_mean_on_shared_hours_ug_m3"]
+                right_mean = pair["monitor_a_mean_on_shared_hours_ug_m3"]
+            shared = int(pair["shared_hours"])
+            left_mean, right_mean = float(left_mean), float(right_mean)
+            weighted[network_a][0] += shared * left_mean
+            weighted[network_a][1] += shared
+            weighted[network_b][0] += shared * right_mean
+            weighted[network_b][1] += shared
+            pair_rows.append({
+                "monitor_a": left_name, "network_a": network_a,
+                "monitor_b": right_name, "network_b": network_b,
+                "shared_hours": shared,
+                "monitor_a_mean_on_shared_hours_ug_m3": left_mean,
+                "monitor_b_mean_on_shared_hours_ug_m3": right_mean,
+                "monitor_a_to_b_mean_ratio": left_mean / right_mean if right_mean else None,
+                "mean_difference_a_minus_b_ug_m3": left_mean - right_mean,
+                "correlation": pair.get("correlation"),
+            })
+        if all(weighted[label][1] for label in weighted):
+            mean_a = weighted[network_a][0] / weighted[network_a][1]
+            mean_b = weighted[network_b][0] / weighted[network_b][1]
+            level_comparison = {
+                "basis": "cross-network pair-specific shared hours, weighted by hours; each monitor may appear in multiple pairs",
+                "cross_network_pair_count": len(pair_rows),
+                "pair_hours_weighted": int(weighted[network_a][1]),
+                "network_a": network_a, "network_a_mean_ug_m3": mean_a,
+                "network_b": network_b, "network_b_mean_ug_m3": mean_b,
+                "network_a_to_b_mean_ratio": mean_a / mean_b if mean_b else None,
+                "network_a_minus_b_mean_gap_ug_m3": mean_a - mean_b,
+                "pairwise_monitor_means_on_shared_hours": pair_rows,
+            }
+        else:
+            level_comparison = None
+        result[horizon] = {"networks": horizon_result, "matched_network_levels": level_comparison}
+    return result
+
+
 def _compare_sensor(series: pd.Series, weather: pd.DataFrame, horizon: int, models,
                     seasonal_means: dict[str, float], *, darussalam: pd.Series | None = None) -> dict[str, Any] | None:
     if series.empty:
@@ -870,6 +965,7 @@ def _assemble_report(output: list[dict], session: requests.Session, today: date,
                 for h in (24, 48)
             }
     pooled, spatial = _pooled_and_spatial(output)
+    network_results = _network_group_results(output, spatial)
     public = _public_locations(output)
     first_data_dates = [item["first_returned_hour"] for item in output if item.get("first_returned_hour")]
     last_data_dates = [item["latest_measurement"] for item in output if item.get("latest_measurement")]
@@ -893,6 +989,7 @@ def _assemble_report(output: list[dict], session: requests.Session, today: date,
             "any_monitor_incomplete": any((loc.get("pagination") or {}).get("incomplete", False) for loc in output),
         },
         "pooled_results": pooled, "spatial_offset_analysis": spatial,
+        "network_group_results": network_results,
         "direct_darussalam_2023_2024_available": any(
             bool((loc.get("comparison") or {}).get(h, {}).get("darussalam_overlap_2023_2024"))
             for loc in output for h in ("24h", "48h")
@@ -901,7 +998,7 @@ def _assemble_report(output: list[dict], session: requests.Session, today: date,
     }
 
 
-def run_openaq_comparison(api_key: str) -> dict[str, Any]:
+def run_openaq_comparison(api_key: str, *, today_override: date | None = None) -> dict[str, Any]:
     """Precompute histories for the 12 nearest locations containing PM2.5 sensors.
 
     Raises request errors for the UI to report. The API key is only sent in the
@@ -909,7 +1006,7 @@ def run_openaq_comparison(api_key: str) -> dict[str, Any]:
     """
     if not api_key or not api_key.strip():
         raise ValueError("OPENAQ_API_KEY is not configured")
-    today = pd.Timestamp.now(tz="UTC").date()
+    today = today_override or pd.Timestamp.now(tz="UTC").date()
     try:
         import json
         from src.config import MODELS_DIR, PROCESSED_DIR
