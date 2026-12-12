@@ -210,8 +210,12 @@ def _evaluate_source(
     actual_pm: pd.Series,
     bundles: dict,
 ) -> dict:
-    result = {"source_description": "Open-Meteo Historical Forecast API, parsed through app.data_sources.parse_openmeteo_payload"
-              if source_name == "historical_forecast" else "Open-Meteo ERA5 reanalysis feature rows from the training pipeline"}
+    source_descriptions = {
+        "historical_forecast": "Open-Meteo Historical Forecast API, parsed through app.data_sources.parse_openmeteo_payload",
+        "explicit_era5": "Open-Meteo Archive API explicitly pinned with models=era5",
+        "archive_best_match": "Open-Meteo Archive API default Best Match feature rows from the training pipeline; era5_* feature names are legacy",
+    }
+    result = {"source_description": source_descriptions.get(source_name, "Unspecified weather source")}
     result["horizons"] = {}
     for horizon in (24, 48):
         bundle = bundles[horizon]
@@ -229,7 +233,8 @@ def _evaluate_source(
                 "2023_validation": _split_metrics(validation, delta, is_daily=aggregate == "daily_mean"),
                 "2024_test": _split_metrics(test, delta, is_daily=aggregate == "daily_mean"),
             }
-        # Check every weather/calendar feature used by the model against ERA5 on
+        # Check every weather/calendar feature used by the model against Archive
+        # Best Match training features (legacy feature columns retain era5 names).
         # the same issue rows, independent of target availability.
         parity = {}
         for split, window in ISSUE_WINDOWS.items():
@@ -243,7 +248,32 @@ def _evaluate_source(
                 "comparable_feature_values": int(valid.sum()),
                 "max_abs_feature_difference": float(np.max(np.abs(other[valid] - era[valid]))) if valid.any() else None,
             }
-        result["horizons"][f"{horizon}h"] = {"aggregates": aggregates, "feature_parity_vs_era5": parity}
+        result["horizons"][f"{horizon}h"] = {"aggregates": aggregates, "feature_parity_vs_archive_best_match": parity}
+    return result
+
+
+def _stability_groups(daily: pd.DataFrame, year: int) -> dict[str, dict]:
+    """Summarize 24h daily-mean errors overall, by season and quarter."""
+    groups: dict[str, pd.DataFrame] = {"Overall": daily}
+    groups.update({str(name): group for name, group in daily.groupby("season", sort=False)})
+    groups.update({f"Q{quarter}": group for quarter, group in daily.groupby(daily.index.quarter, sort=True)})
+    result = {}
+    for label, frame in groups.items():
+        actual = frame["actual"].to_numpy(dtype=float)
+        prediction = frame["prediction"].to_numpy(dtype=float)
+        baseline = frame["seasonal_mean"].to_numpy(dtype=float)
+        result[label] = {
+            "year": int(year),
+            "n_days": int(len(frame)),
+            "model_mae_ug_m3": float(np.mean(np.abs(prediction - actual))),
+            "seasonal_mean_mae_ug_m3": float(np.mean(np.abs(baseline - actual))),
+            "mae_difference_model_minus_seasonal_ug_m3": float(
+                np.mean(np.abs(prediction - actual)) - np.mean(np.abs(baseline - actual))
+            ),
+            "paired_weekly_block_bootstrap_95pct_ci": _weekly_block_ci(
+                pd.DatetimeIndex(frame.index), actual, prediction, baseline
+            ),
+        }
     return result
 
 
@@ -260,9 +290,9 @@ def _make_markdown(report: dict) -> str:
         "Metrics are shown as live / seasonal-mean baseline; a negative paired difference favors the model.",
         "",
     ]
-    for source in ("era5", "historical_forecast"):
+    for source in ("archive_best_match", "historical_forecast"):
         block = report["sources"][source]
-        source_label = "ERA5" if source == "era5" else "Open-Meteo Historical Forecast"
+        source_label = "Open-Meteo Archive default Best Match" if source == "archive_best_match" else "Open-Meteo Historical Forecast"
         lines.extend([f"### {source_label}", ""])
         lines.append("| Split | Horizon | Aggregate | Days | MAE model / baseline | Exact cat % model / baseline | Within-1 cat % model / baseline | F1 ≥55.5 daily model / baseline | Paired CI ΔMAE | 80% interval delta | Coverage |")
         lines.append("|---|---:|---|---:|---:|---:|---:|---:|---|---:|---:|")
@@ -300,10 +330,22 @@ def _make_markdown(report: dict) -> str:
                     + " | ".join(season_cells) + " |"
                 )
         lines.append("")
+    lines.extend(["## Historical Forecast stability check · 24h daily mean", "",
+                  "The Historical Forecast series is available in both validation and test years. Rows below are recomputed from the 24 hourly predictions per complete day using the stored live model, the train-fitted month/hour baseline, and the paired weekly-block bootstrap (2,000 draws, seed 42). Negative differences favor the model. Quarter and season subsets are small; their intervals are descriptive.", "",
+                  "| Year | Period | Complete days | Model MAE | Seasonal MAE | ΔMAE | Paired 95% CI |", "|---:|---|---:|---:|---:|---:|---|"])
+    for year in (2023, 2024):
+        for period, row in report["historical_forecast_24h_stability"][str(year)].items():
+            ci = row["paired_weekly_block_bootstrap_95pct_ci"]
+            lines.append(f"| {year} | {period} | {row['n_days']} | {row['model_mae_ug_m3']:.2f} | {row['seasonal_mean_mae_ug_m3']:.2f} | {row['mae_difference_model_minus_seasonal_ug_m3']:+.2f} | [{ci[0]:+.2f}, {ci[1]:+.2f}] |")
+    lines.extend([
+        "",
+        "On this complete Historical Forecast source, the 24h model beats the seasonal mean overall in both years; the point gain is smaller in 2024 (−3.24 vs −5.09 µg/m³), but both overall CIs are below zero. Thus 2024 is weaker, not an obvious overall outlier by this check. Most season and quarter CIs include zero, so subgroup results are uncertain. This does not override the separate 2023 visit-time mix result: its checked 01:00 and 15:00 CIs include zero because those forecast/past mixes rely on incomplete Previous Runs fields.",
+        "",
+    ])
     lines.extend(["## Operational weather feature parity", ""])
-    lines.append("| Split | Issue rows | Comparable feature values | Maximum absolute difference vs ERA5 |")
+    lines.append("| Split | Issue rows | Comparable feature values | Maximum absolute difference vs Archive Best Match training rows |")
     lines.append("|---|---:|---:|---:|")
-    parity = report["sources"]["historical_forecast"]["horizons"]["24h"]["feature_parity_vs_era5"]
+    parity = report["sources"]["historical_forecast"]["horizons"]["24h"]["feature_parity_vs_archive_best_match"]
     for split, label in (("2023_validation", "2023 validation"), ("2024_test", "2024 test")):
         value = parity[split]
         diff = value["max_abs_feature_difference"]
@@ -314,7 +356,7 @@ def _make_markdown(report: dict) -> str:
         lines.append(f"- **{horizon}: {'passes' if gate['passes'] else 'does not pass'}** the daily-mean gate. 2024 paired 95% CI for daily MAE difference: [{ci[0]:.2f}, {ci[1]:.2f}] µg/m³. {gate['reason']}")
     lines.extend([
         "",
-        "Only the daily-mean gate controls adoption; day-part metrics are diagnostics. Historical Forecast weather is the operational-weather stand-in. Its feature parity against ERA5 is recorded in the JSON. This is still a hindcast, not measured 2025–2026 verification.",
+        "Only the daily-mean gate controls adoption; day-part metrics are diagnostics. Historical Forecast weather is the operational-weather stand-in. Its feature parity against Archive Best Match training rows is recorded in the JSON. This is still a hindcast, not measured 2025–2026 verification.",
     ])
     return "\n".join(lines) + "\n"
 
@@ -335,7 +377,7 @@ def run() -> dict:
     report = {
         "protocol": {
             "issue_windows": {key: [start.isoformat(), end.isoformat()] for key, (start, end) in ISSUE_WINDOWS.items()},
-            "target_alignment": "For each target hour, issue time is target timestamp minus 24h or 48h; ERA5 or Historical Forecast weather features at issue time t and t-24h plus the issue-time calendar are used.",
+            "target_alignment": "For each target hour, issue time is target timestamp minus 24h or 48h; Archive Best Match or Historical Forecast weather features at issue time t and t-24h plus the issue-time calendar are used. The saved era5_* feature names are legacy.",
             "day_parts_asia_dhaka": {key: [hours[0], hours[-1]] for key, hours in DAY_PARTS.items()},
             "complete_day_rule": "A target date is scored only when all 24 hourly Darussalam measurements, all predictions, and all seasonal baseline values exist. This makes daily and all four day-part rows identical within each horizon/source/split.",
             "baseline": "Train-period Darussalam month/hour seasonal mean for each target hour; daily/day-part baseline is the mean of those hourly means.",
@@ -343,10 +385,18 @@ def run() -> dict:
             "bootstrap": "Paired target-week block bootstrap, 2,000 draws, seed 42, for live minus seasonal baseline MAE.",
         },
         "sources": {
-            "era5": _evaluate_source("era5", era_features, era_features, actual_pm, bundles),
+            "archive_best_match": _evaluate_source("archive_best_match", era_features, era_features, actual_pm, bundles),
             "historical_forecast": _evaluate_source("historical_forecast", historical_features, era_features, actual_pm, bundles),
         },
     }
+    historical_stability = {}
+    bundle = bundles[24]
+    for year, window in ((2023, ISSUE_WINDOWS["2023_validation"]), (2024, ISSUE_WINDOWS["2024_test"])):
+        hourly = _hourly_predictions(historical_features, actual_pm, window, 24, bundle)
+        daily = _aggregate_days_simple(hourly)["daily_mean"]
+        daily = daily.loc[daily.index.year == year]
+        historical_stability[str(year)] = _stability_groups(daily, year)
+    report["historical_forecast_24h_stability"] = historical_stability
     gates = {}
     for horizon in ("24h", "48h"):
         value = report["sources"]["historical_forecast"]["horizons"][horizon]["aggregates"]["daily_mean"]["2024_test"]

@@ -16,7 +16,7 @@
   "horizons": {
     "24h": {
       "2023_validation": {
-        "ERA5": {
+        "Archive Best Match": {
           "n": 8114,
           "mae": 39.168207713016066,
           "within_1_category_pct": 92.35888587626326,
@@ -121,7 +121,7 @@
           "mean": 0.0,
           "nonzero_cells": 0
         },
-        "change_historical_forecast_minus_era5": {
+        "change_historical_forecast_minus_archive_best_match": {
           "mae": 0.0,
           "within_1_category_pct": 0.0,
           "exact_category_accuracy_pct": 0.0,
@@ -130,7 +130,7 @@
         }
       },
       "2024_test": {
-        "ERA5": {
+        "Archive Best Match": {
           "n": 6401,
           "mae": 34.87148302723157,
           "within_1_category_pct": 92.53241680987345,
@@ -235,7 +235,7 @@
           "mean": 0.0,
           "nonzero_cells": 0
         },
-        "change_historical_forecast_minus_era5": {
+        "change_historical_forecast_minus_archive_best_match": {
           "mae": 0.0,
           "within_1_category_pct": 0.0,
           "exact_category_accuracy_pct": 0.0,
@@ -246,7 +246,7 @@
     },
     "48h": {
       "2023_validation": {
-        "ERA5": {
+        "Archive Best Match": {
           "n": 8123,
           "mae": 40.63179578890225,
           "within_1_category_pct": 91.00086175058476,
@@ -351,7 +351,7 @@
           "mean": 0.0,
           "nonzero_cells": 0
         },
-        "change_historical_forecast_minus_era5": {
+        "change_historical_forecast_minus_archive_best_match": {
           "mae": 0.0,
           "within_1_category_pct": 0.0,
           "exact_category_accuracy_pct": 0.0,
@@ -360,7 +360,7 @@
         }
       },
       "2024_test": {
-        "ERA5": {
+        "Archive Best Match": {
           "n": 6095,
           "mae": 35.98194432306506,
           "within_1_category_pct": 91.8129614438064,
@@ -465,7 +465,7 @@
           "mean": 0.0,
           "nonzero_cells": 0
         },
-        "change_historical_forecast_minus_era5": {
+        "change_historical_forecast_minus_archive_best_match": {
           "mae": 0.0,
           "within_1_category_pct": 0.0,
           "exact_category_accuracy_pct": 0.0,

@@ -1,4 +1,8 @@
-"""Fetch and cache Open-Meteo ERA5 historical hourly weather for Darussalam, Dhaka."""
+"""Fetch Open-Meteo Archive default Best Match weather for Darussalam.
+
+The function name and `era5_*` columns are legacy names: the request omits
+`models=era5` and therefore uses the API's default Best Match.
+"""
 
 from __future__ import annotations
 
@@ -33,7 +37,7 @@ def fetch_openmeteo_era5(
     end_date: str = "2025-01-03",
     cache_dir: Path = OPENMETEO_RAW_DIR,
 ) -> pd.DataFrame:
-    """Download Open-Meteo ERA5 hourly weather in 2-year chunks and cache raw JSON."""
+    """Download Open-Meteo Archive default Best Match weather in 2-year chunks."""
     os.makedirs(cache_dir, exist_ok=True)
     start_yr = int(start_date[:4])
     end_yr = int(end_date[:4])
@@ -57,7 +61,7 @@ def fetch_openmeteo_era5(
                 "timezone": "Asia/Dhaka",
                 "wind_speed_unit": "ms",
             }
-            print(f"Downloading Open-Meteo ERA5 {c_start} -> {c_end}...")
+            print(f"Downloading Open-Meteo Archive Best Match {c_start} -> {c_end}...")
             resp = requests.get(OPENMETEO_ARCHIVE_URL, params=params, timeout=60)
             resp.raise_for_status()
             payload = resp.json()
@@ -80,7 +84,7 @@ def fetch_openmeteo_era5(
 
     df = pd.concat(frames, axis=0, ignore_index=True)
     df = df.drop_duplicates(subset=["timestamp"]).set_index("timestamp").sort_index()
-    df["weather_data_type"] = "MODELED_OPENMETEO_ERA5"
+    df["weather_data_type"] = "MODELED_OPENMETEO_BEST_MATCH"
     return df
 
 
@@ -88,12 +92,12 @@ def check_station_alignment(
     df_station: pd.DataFrame,
     df_era5: pd.DataFrame,
 ) -> tuple[int, dict[int, float]]:
-    """Correlate station temp with ERA5 temp at lags -3..+3h to verify hour-ending alignment."""
+    """Correlate station temp with Archive Best Match temp at lags -3..+3h."""
     st_temp = df_station["temp"]
     er_temp = df_era5["era5_temp"]
     corrs = {}
     for lag in range(-3, 4):
-        # corr(station(t), era5(t + lag))
+        # corr(station(t), BestMatch(t + lag))
         aligned = pd.concat([st_temp, er_temp.shift(-lag)], axis=1).dropna()
         corrs[lag] = float(aligned.iloc[:, 0].corr(aligned.iloc[:, 1]))
     best_lag = max(corrs, key=corrs.get)
@@ -106,22 +110,22 @@ def main() -> None:
     df_station = pd.read_parquet(station_path)
 
     best_lag, corrs = check_station_alignment(df_station, df_era5)
-    print("\n=== ERA5 vs STATION TEMPERATURE ALIGNMENT (Asia/Dhaka) ===")
+    print("\n=== OPEN-METEO BEST MATCH vs STATION TEMPERATURE ALIGNMENT (Asia/Dhaka) ===")
     for lag, r in corrs.items():
         marker = " <-- PEAK" if lag == best_lag else ""
         print(f"  lag {lag:+d}h (corr(station[t], era5[t{lag:+d}h])): r = {r:.5f}{marker}")
 
-    # Align ERA5 to station hour-ending convention if best_lag != 0
+    # Align Best Match to station hour-ending convention if best_lag != 0
     if best_lag != 0:
-        print(f"\nShifting ERA5 series by {-best_lag:+d}h to match station hour-ending convention...")
-        # If station[t] peaks with era5[t + best_lag], then era5_aligned[t] = era5[t + best_lag] = era5.shift(-best_lag)
+        print(f"\nShifting Best Match series by {-best_lag:+d}h to match station hour-ending convention...")
+        # Align the Archive Best Match series to the station's hour-ending convention.
         num_cols = ["era5_temp", "era5_rh", "era5_ws", "era5_wd", "era5_precip", "era5_pressure"]
         df_era5[num_cols] = df_era5[num_cols].shift(-best_lag)
 
     out_path = PROCESSED_DIR / "openmeteo_era5_darussalam.parquet"
     df_era5.to_parquet(out_path)
     print(f"\nSaved {out_path}: {len(df_era5):,} rows ({df_era5.index.min()} -> {df_era5.index.max()})")
-    print("ERA5 missingness (% NaN) over station span:")
+    print("Best Match missingness (% NaN) over station span:")
     sub = df_era5.reindex(df_station.index)
     print((sub.isna().mean() * 100).round(3).to_string())
 

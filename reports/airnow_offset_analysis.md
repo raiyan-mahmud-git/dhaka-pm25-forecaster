@@ -1,6 +1,6 @@
 # AirNowTech UTC Offset Audit
 
-Full overlap: 2023-01-01 through 2024-12-31. Retrieved 17,344 valid hourly DK1010001 observations of 17,544 requested UTC hours. For each horizon, the same target-time rows were used for all offsets (+6/+7/+8); model inputs were the deployed LightGBM Set A features rebuilt from Embassy PM2.5 plus the existing ERA5 and calendar inputs. MAE is against Darussalam target PM2.5 at t+h. Seasons are assigned by target timestamp.
+Full overlap: 2023-01-01 through 2024-12-31. Retrieved 17,344 valid hourly DK1010001 observations of 17,544 requested UTC hours. For each horizon, the same target-time rows were used for all offsets (+6/+7/+8); model inputs were the deployed LightGBM Set A features rebuilt from Embassy PM2.5 plus the Open-Meteo Archive default Best Match and calendar inputs. MAE is against Darussalam target PM2.5 at t+h. Seasons are assigned by target timestamp.
 
 ## 24h model (N=15,254)
 

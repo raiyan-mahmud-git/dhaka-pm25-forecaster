@@ -57,7 +57,7 @@ CALENDAR_FEATURE_COLS = [
     "season_id",
 ]
 
-# Feature Set A: strictly up to forecast time t (measured PM2.5 + modeled ERA5 up to t)
+# Feature Set A: measured PM2.5 plus modeled Archive Best Match weather up to issue time t.
 FEATURE_COLS_A = PM25_FEATURE_COLS + WEATHER_T_FEATURE_COLS + CALENDAR_FEATURE_COLS
 
 TARGET_WEATHER_BASE_COLS = [
@@ -165,7 +165,7 @@ def build_features(
     out["era5_rh_lag_24h"] = w_base["era5_rh"].shift(24).reindex(out.index)
     out["era5_ws_lag_24h"] = w_base["era5_ws"].shift(24).reindex(out.index)
 
-    # Set B: weather at target hour t+24h and t+48h (ERA5 in training, Open-Meteo forecast in app)
+    # Set B: target-hour weather (Archive Best Match in training, Open-Meteo forecast in app).
     for h in (24, 48):
         w_at_target = w_base.shift(-h).reindex(out.index)
         for col in TARGET_WEATHER_BASE_COLS:

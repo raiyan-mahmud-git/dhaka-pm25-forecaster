@@ -1,4 +1,4 @@
-"""Run the full Phase 1 pipeline: raw Excel + Open-Meteo ERA5 -> feature parquet."""
+"""Run the Phase 1 pipeline with raw Excel and Open-Meteo Archive Best Match weather."""
 
 from __future__ import annotations
 

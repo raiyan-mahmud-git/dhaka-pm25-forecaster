@@ -1,0 +1,974 @@
+{
+  "provenance": {
+    "best_match": "Open-Meteo Archive API request with models omitted, processed to Asia/Dhaka hour-ending timestamps (+1h). Source grid varied with Best Match; response lat/lon in old chunks is recorded in raw cache.",
+    "explicit_era5": "Open-Meteo Archive API with models=era5, local timezone Asia/Dhaka, response series shifted +1h to hour-ending timestamps. ERA5 response grid is 23.75, 90.25.",
+    "comparison": "Difference is explicit ERA5 minus Best Match on exact shared timestamps, per variable and year. Wind direction uses signed circular difference/MAE and circular-circular correlation. Coordinates/model selection both differ, so this is a product-and-grid comparison, not a controlled model-only experiment.",
+    "legacy_names": "era5_* columns and cache filenames are legacy identifiers for the Best Match training weather; they are not evidence that the historical series is ERA5-only."
+  },
+  "weather_by_year": [
+    {
+      "year": 2012,
+      "variable": "Temperature (\u00b0C)",
+      "feature": "era5_temp",
+      "n_hours": 1511,
+      "mean_difference": -0.156915949702184,
+      "mae": 1.4383189940436796,
+      "correlation": 0.9231843339481316
+    },
+    {
+      "year": 2012,
+      "variable": "Relative humidity (%)",
+      "feature": "era5_rh",
+      "n_hours": 1511,
+      "mean_difference": 4.929847782925215,
+      "mae": 6.657180675049636,
+      "correlation": 0.8858285082187978
+    },
+    {
+      "year": 2012,
+      "variable": "Wind speed (m/s)",
+      "feature": "era5_ws",
+      "n_hours": 1511,
+      "mean_difference": 0.0,
+      "mae": 0.0,
+      "correlation": 0.9999999999999999
+    },
+    {
+      "year": 2012,
+      "variable": "Wind direction (degrees)",
+      "feature": "era5_wd",
+      "n_hours": 1511,
+      "mean_difference": 0.0,
+      "mae": 0.0,
+      "correlation": 1.0
+    },
+    {
+      "year": 2012,
+      "variable": "Precipitation (mm)",
+      "feature": "era5_precip",
+      "n_hours": 1511,
+      "mean_difference": 0.0,
+      "mae": 0.0,
+      "correlation": 1.0
+    },
+    {
+      "year": 2012,
+      "variable": "Surface pressure (hPa)",
+      "feature": "era5_pressure",
+      "n_hours": 1511,
+      "mean_difference": 0.0,
+      "mae": 0.0,
+      "correlation": 1.0
+    },
+    {
+      "year": 2013,
+      "variable": "Temperature (\u00b0C)",
+      "feature": "era5_temp",
+      "n_hours": 8760,
+      "mean_difference": 0.615445205479452,
+      "mae": 1.3521575342465753,
+      "correlation": 0.9618199770999881
+    },
+    {
+      "year": 2013,
+      "variable": "Relative humidity (%)",
+      "feature": "era5_rh",
+      "n_hours": 8760,
+      "mean_difference": 1.9332191780821917,
+      "mae": 5.3320776255707765,
+      "correlation": 0.9101815208284227
+    },
+    {
+      "year": 2013,
+      "variable": "Wind speed (m/s)",
+      "feature": "era5_ws",
+      "n_hours": 8760,
+      "mean_difference": 0.0,
+      "mae": 0.0,
+      "correlation": 1.0
+    },
+    {
+      "year": 2013,
+      "variable": "Wind direction (degrees)",
+      "feature": "era5_wd",
+      "n_hours": 8760,
+      "mean_difference": 0.0,
+      "mae": 0.0,
+      "correlation": 1.0
+    },
+    {
+      "year": 2013,
+      "variable": "Precipitation (mm)",
+      "feature": "era5_precip",
+      "n_hours": 8760,
+      "mean_difference": 0.0,
+      "mae": 0.0,
+      "correlation": 1.0
+    },
+    {
+      "year": 2013,
+      "variable": "Surface pressure (hPa)",
+      "feature": "era5_pressure",
+      "n_hours": 8760,
+      "mean_difference": 0.005490867579908743,
+      "mae": 0.006815068493150923,
+      "correlation": 0.9999908353476801
+    },
+    {
+      "year": 2014,
+      "variable": "Temperature (\u00b0C)",
+      "feature": "era5_temp",
+      "n_hours": 8760,
+      "mean_difference": 0.3714383561643836,
+      "mae": 1.2038127853881277,
+      "correlation": 0.9681246483362758
+    },
+    {
+      "year": 2014,
+      "variable": "Relative humidity (%)",
+      "feature": "era5_rh",
+      "n_hours": 8760,
+      "mean_difference": 2.532648401826484,
+      "mae": 5.078767123287672,
+      "correlation": 0.9115433789072004
+    },
+    {
+      "year": 2014,
+      "variable": "Wind speed (m/s)",
+      "feature": "era5_ws",
+      "n_hours": 8760,
+      "mean_difference": 0.0,
+      "mae": 0.0,
+      "correlation": 0.9999999999999999
+    },
+    {
+      "year": 2014,
+      "variable": "Wind direction (degrees)",
+      "feature": "era5_wd",
+      "n_hours": 8760,
+      "mean_difference": 0.0,
+      "mae": 0.0,
+      "correlation": 1.0
+    },
+    {
+      "year": 2014,
+      "variable": "Precipitation (mm)",
+      "feature": "era5_precip",
+      "n_hours": 8760,
+      "mean_difference": 0.0,
+      "mae": 0.0,
+      "correlation": 1.0
+    },
+    {
+      "year": 2014,
+      "variable": "Surface pressure (hPa)",
+      "feature": "era5_pressure",
+      "n_hours": 8760,
+      "mean_difference": 0.0034589041095891785,
+      "mae": 0.005239726027397387,
+      "correlation": 0.999993239973909
+    },
+    {
+      "year": 2015,
+      "variable": "Temperature (\u00b0C)",
+      "feature": "era5_temp",
+      "n_hours": 8760,
+      "mean_difference": 0.6021461187214612,
+      "mae": 1.2295662100456621,
+      "correlation": 0.963849378342359
+    },
+    {
+      "year": 2015,
+      "variable": "Relative humidity (%)",
+      "feature": "era5_rh",
+      "n_hours": 8760,
+      "mean_difference": 1.4159817351598174,
+      "mae": 4.936986301369863,
+      "correlation": 0.904553911904863
+    },
+    {
+      "year": 2015,
+      "variable": "Wind speed (m/s)",
+      "feature": "era5_ws",
+      "n_hours": 8760,
+      "mean_difference": 0.0,
+      "mae": 0.0,
+      "correlation": 1.0
+    },
+    {
+      "year": 2015,
+      "variable": "Wind direction (degrees)",
+      "feature": "era5_wd",
+      "n_hours": 8760,
+      "mean_difference": 0.0,
+      "mae": 0.0,
+      "correlation": 1.0
+    },
+    {
+      "year": 2015,
+      "variable": "Precipitation (mm)",
+      "feature": "era5_precip",
+      "n_hours": 8760,
+      "mean_difference": 0.0,
+      "mae": 0.0,
+      "correlation": 1.0
+    },
+    {
+      "year": 2015,
+      "variable": "Surface pressure (hPa)",
+      "feature": "era5_pressure",
+      "n_hours": 8760,
+      "mean_difference": 0.003504566210045602,
+      "mae": 0.004463470319634654,
+      "correlation": 0.9999941053154561
+    },
+    {
+      "year": 2016,
+      "variable": "Temperature (\u00b0C)",
+      "feature": "era5_temp",
+      "n_hours": 8784,
+      "mean_difference": 0.6537340619307832,
+      "mae": 1.2278688524590164,
+      "correlation": 0.9659131168740457
+    },
+    {
+      "year": 2016,
+      "variable": "Relative humidity (%)",
+      "feature": "era5_rh",
+      "n_hours": 8784,
+      "mean_difference": 1.1678051001821494,
+      "mae": 4.6429872495446265,
+      "correlation": 0.9034314176161753
+    },
+    {
+      "year": 2016,
+      "variable": "Wind speed (m/s)",
+      "feature": "era5_ws",
+      "n_hours": 8784,
+      "mean_difference": 0.0,
+      "mae": 0.0,
+      "correlation": 1.0
+    },
+    {
+      "year": 2016,
+      "variable": "Wind direction (degrees)",
+      "feature": "era5_wd",
+      "n_hours": 8784,
+      "mean_difference": 0.0,
+      "mae": 0.0,
+      "correlation": 1.0
+    },
+    {
+      "year": 2016,
+      "variable": "Precipitation (mm)",
+      "feature": "era5_precip",
+      "n_hours": 8784,
+      "mean_difference": 0.0,
+      "mae": 0.0,
+      "correlation": 1.0
+    },
+    {
+      "year": 2016,
+      "variable": "Surface pressure (hPa)",
+      "feature": "era5_pressure",
+      "n_hours": 8784,
+      "mean_difference": 0.004690346083788596,
+      "mae": 0.005714936247723047,
+      "correlation": 0.9999913793631037
+    },
+    {
+      "year": 2017,
+      "variable": "Temperature (\u00b0C)",
+      "feature": "era5_temp",
+      "n_hours": 8760,
+      "mean_difference": 0.6974657534246576,
+      "mae": 1.233812785388128,
+      "correlation": 0.9612831335365578
+    },
+    {
+      "year": 2017,
+      "variable": "Relative humidity (%)",
+      "feature": "era5_rh",
+      "n_hours": 8760,
+      "mean_difference": 1.3329908675799087,
+      "mae": 5.237328767123287,
+      "correlation": 0.8693203121325362
+    },
+    {
+      "year": 2017,
+      "variable": "Wind speed (m/s)",
+      "feature": "era5_ws",
+      "n_hours": 8760,
+      "mean_difference": -0.16419292237442923,
+      "mae": 0.5483732876712328,
+      "correlation": 0.8312964153353581
+    },
+    {
+      "year": 2017,
+      "variable": "Wind direction (degrees)",
+      "feature": "era5_wd",
+      "n_hours": 8760,
+      "mean_difference": -2.6342790125306013,
+      "mae": 21.61472602739726,
+      "correlation": 0.7902210579945618
+    },
+    {
+      "year": 2017,
+      "variable": "Precipitation (mm)",
+      "feature": "era5_precip",
+      "n_hours": 8760,
+      "mean_difference": -0.030570776255707765,
+      "mae": 0.37751141552511414,
+      "correlation": 0.28185376954010877
+    },
+    {
+      "year": 2017,
+      "variable": "Surface pressure (hPa)",
+      "feature": "era5_pressure",
+      "n_hours": 8760,
+      "mean_difference": 0.4270205479452055,
+      "mae": 0.4805136986301367,
+      "correlation": 0.997064646967623
+    },
+    {
+      "year": 2018,
+      "variable": "Temperature (\u00b0C)",
+      "feature": "era5_temp",
+      "n_hours": 8760,
+      "mean_difference": 0.6190639269406393,
+      "mae": 1.272420091324201,
+      "correlation": 0.9599908657746595
+    },
+    {
+      "year": 2018,
+      "variable": "Relative humidity (%)",
+      "feature": "era5_rh",
+      "n_hours": 8760,
+      "mean_difference": 2.3394977168949773,
+      "mae": 5.665296803652968,
+      "correlation": 0.8656656467543768
+    },
+    {
+      "year": 2018,
+      "variable": "Wind speed (m/s)",
+      "feature": "era5_ws",
+      "n_hours": 8760,
+      "mean_difference": -0.15407762557077623,
+      "mae": 0.5110981735159817,
+      "correlation": 0.83139918620328
+    },
+    {
+      "year": 2018,
+      "variable": "Wind direction (degrees)",
+      "feature": "era5_wd",
+      "n_hours": 8760,
+      "mean_difference": -2.691719837738369,
+      "mae": 22.920205479452054,
+      "correlation": 0.7196799928499364
+    },
+    {
+      "year": 2018,
+      "variable": "Precipitation (mm)",
+      "feature": "era5_precip",
+      "n_hours": 8760,
+      "mean_difference": -0.002237442922374427,
+      "mae": 0.25246575342465755,
+      "correlation": 0.28522026983051046
+    },
+    {
+      "year": 2018,
+      "variable": "Surface pressure (hPa)",
+      "feature": "era5_pressure",
+      "n_hours": 8760,
+      "mean_difference": 0.423447488584475,
+      "mae": 0.4673744292237443,
+      "correlation": 0.9973513342776054
+    },
+    {
+      "year": 2019,
+      "variable": "Temperature (\u00b0C)",
+      "feature": "era5_temp",
+      "n_hours": 8760,
+      "mean_difference": 0.8113013698630137,
+      "mae": 1.3102739726027397,
+      "correlation": 0.9640439959868476
+    },
+    {
+      "year": 2019,
+      "variable": "Relative humidity (%)",
+      "feature": "era5_rh",
+      "n_hours": 8760,
+      "mean_difference": 1.529109589041096,
+      "mae": 5.293949771689498,
+      "correlation": 0.884504728331379
+    },
+    {
+      "year": 2019,
+      "variable": "Wind speed (m/s)",
+      "feature": "era5_ws",
+      "n_hours": 8760,
+      "mean_difference": -0.15160616438356164,
+      "mae": 0.5254805936073059,
+      "correlation": 0.8620145656983633
+    },
+    {
+      "year": 2019,
+      "variable": "Wind direction (degrees)",
+      "feature": "era5_wd",
+      "n_hours": 8760,
+      "mean_difference": -4.268661583662468,
+      "mae": 23.692237442922373,
+      "correlation": 0.6107650252641836
+    },
+    {
+      "year": 2019,
+      "variable": "Precipitation (mm)",
+      "feature": "era5_precip",
+      "n_hours": 8760,
+      "mean_difference": 0.0043264840182648395,
+      "mae": 0.24843607305936075,
+      "correlation": 0.2323571428646132
+    },
+    {
+      "year": 2019,
+      "variable": "Surface pressure (hPa)",
+      "feature": "era5_pressure",
+      "n_hours": 8760,
+      "mean_difference": 0.3681849315068482,
+      "mae": 0.44094748858447375,
+      "correlation": 0.9973722300384447
+    },
+    {
+      "year": 2020,
+      "variable": "Temperature (\u00b0C)",
+      "feature": "era5_temp",
+      "n_hours": 8784,
+      "mean_difference": 0.49124544626593813,
+      "mae": 1.20889116575592,
+      "correlation": 0.9640548338525451
+    },
+    {
+      "year": 2020,
+      "variable": "Relative humidity (%)",
+      "feature": "era5_rh",
+      "n_hours": 8784,
+      "mean_difference": 2.5716074681238617,
+      "mae": 5.981443533697632,
+      "correlation": 0.8698748000773742
+    },
+    {
+      "year": 2020,
+      "variable": "Wind speed (m/s)",
+      "feature": "era5_ws",
+      "n_hours": 8784,
+      "mean_difference": -0.19044854280510018,
+      "mae": 0.532568306010929,
+      "correlation": 0.8662763868566105
+    },
+    {
+      "year": 2020,
+      "variable": "Wind direction (degrees)",
+      "feature": "era5_wd",
+      "n_hours": 8784,
+      "mean_difference": -2.2408467829750838,
+      "mae": 24.240323315118395,
+      "correlation": 0.6275043736866378
+    },
+    {
+      "year": 2020,
+      "variable": "Precipitation (mm)",
+      "feature": "era5_precip",
+      "n_hours": 8784,
+      "mean_difference": -0.018226320582877965,
+      "mae": 0.2880350637522769,
+      "correlation": 0.2833647467616548
+    },
+    {
+      "year": 2020,
+      "variable": "Surface pressure (hPa)",
+      "feature": "era5_pressure",
+      "n_hours": 8784,
+      "mean_difference": 0.39883879781420656,
+      "mae": 0.45150273224043663,
+      "correlation": 0.9971266936438534
+    },
+    {
+      "year": 2021,
+      "variable": "Temperature (\u00b0C)",
+      "feature": "era5_temp",
+      "n_hours": 8760,
+      "mean_difference": 0.5181506849315068,
+      "mae": 1.2031506849315068,
+      "correlation": 0.9634302934230816
+    },
+    {
+      "year": 2021,
+      "variable": "Relative humidity (%)",
+      "feature": "era5_rh",
+      "n_hours": 8760,
+      "mean_difference": 3.1488584474885846,
+      "mae": 6.495662100456621,
+      "correlation": 0.8684917324678872
+    },
+    {
+      "year": 2021,
+      "variable": "Wind speed (m/s)",
+      "feature": "era5_ws",
+      "n_hours": 8760,
+      "mean_difference": -0.1581095890410959,
+      "mae": 0.5311872146118721,
+      "correlation": 0.8332305868631936
+    },
+    {
+      "year": 2021,
+      "variable": "Wind direction (degrees)",
+      "feature": "era5_wd",
+      "n_hours": 8760,
+      "mean_difference": -2.348403003573211,
+      "mae": 24.7513698630137,
+      "correlation": 0.6011163092764163
+    },
+    {
+      "year": 2021,
+      "variable": "Precipitation (mm)",
+      "feature": "era5_precip",
+      "n_hours": 8760,
+      "mean_difference": -0.005148401826484022,
+      "mae": 0.26829908675799086,
+      "correlation": 0.31536368723034897
+    },
+    {
+      "year": 2021,
+      "variable": "Surface pressure (hPa)",
+      "feature": "era5_pressure",
+      "n_hours": 8760,
+      "mean_difference": 0.3720776255707765,
+      "mae": 0.4276027397260269,
+      "correlation": 0.997409611212148
+    },
+    {
+      "year": 2022,
+      "variable": "Temperature (\u00b0C)",
+      "feature": "era5_temp",
+      "n_hours": 8760,
+      "mean_difference": 0.8225799086757991,
+      "mae": 1.2685844748858448,
+      "correlation": 0.966016015948133
+    },
+    {
+      "year": 2022,
+      "variable": "Relative humidity (%)",
+      "feature": "era5_rh",
+      "n_hours": 8760,
+      "mean_difference": 1.6723744292237444,
+      "mae": 5.232876712328767,
+      "correlation": 0.8717469782286981
+    },
+    {
+      "year": 2022,
+      "variable": "Wind speed (m/s)",
+      "feature": "era5_ws",
+      "n_hours": 8760,
+      "mean_difference": -0.14950342465753422,
+      "mae": 0.5295993150684931,
+      "correlation": 0.8544127698394387
+    },
+    {
+      "year": 2022,
+      "variable": "Wind direction (degrees)",
+      "feature": "era5_wd",
+      "n_hours": 8760,
+      "mean_difference": -2.9640407125390293,
+      "mae": 20.728424657534248,
+      "correlation": 0.8045595525122308
+    },
+    {
+      "year": 2022,
+      "variable": "Precipitation (mm)",
+      "feature": "era5_precip",
+      "n_hours": 8760,
+      "mean_difference": -0.02218036529680365,
+      "mae": 0.22802511415525115,
+      "correlation": 0.30414139747362817
+    },
+    {
+      "year": 2022,
+      "variable": "Surface pressure (hPa)",
+      "feature": "era5_pressure",
+      "n_hours": 8760,
+      "mean_difference": 0.4349543378995433,
+      "mae": 0.4838812785388123,
+      "correlation": 0.9962580560862677
+    },
+    {
+      "year": 2023,
+      "variable": "Temperature (\u00b0C)",
+      "feature": "era5_temp",
+      "n_hours": 8760,
+      "mean_difference": 0.6020662100456622,
+      "mae": 1.3196917808219177,
+      "correlation": 0.9548173540684359
+    },
+    {
+      "year": 2023,
+      "variable": "Relative humidity (%)",
+      "feature": "era5_rh",
+      "n_hours": 8760,
+      "mean_difference": 3.1442922374429223,
+      "mae": 6.149771689497717,
+      "correlation": 0.874470533628655
+    },
+    {
+      "year": 2023,
+      "variable": "Wind speed (m/s)",
+      "feature": "era5_ws",
+      "n_hours": 8760,
+      "mean_difference": -0.15362328767123287,
+      "mae": 0.5447009132420091,
+      "correlation": 0.8341551924596412
+    },
+    {
+      "year": 2023,
+      "variable": "Wind direction (degrees)",
+      "feature": "era5_wd",
+      "n_hours": 8760,
+      "mean_difference": 0.07839737295452852,
+      "mae": 23.70502283105023,
+      "correlation": 0.7948382086528178
+    },
+    {
+      "year": 2023,
+      "variable": "Precipitation (mm)",
+      "feature": "era5_precip",
+      "n_hours": 8760,
+      "mean_difference": -0.013047945205479453,
+      "mae": 0.27199771689497715,
+      "correlation": 0.24130231939362506
+    },
+    {
+      "year": 2023,
+      "variable": "Surface pressure (hPa)",
+      "feature": "era5_pressure",
+      "n_hours": 8760,
+      "mean_difference": 0.2047716894977177,
+      "mae": 0.39372146118721396,
+      "correlation": 0.996113647028614
+    },
+    {
+      "year": 2024,
+      "variable": "Temperature (\u00b0C)",
+      "feature": "era5_temp",
+      "n_hours": 8784,
+      "mean_difference": 0.45117258652094716,
+      "mae": 1.4096653005464481,
+      "correlation": 0.9541789434092017
+    },
+    {
+      "year": 2024,
+      "variable": "Relative humidity (%)",
+      "feature": "era5_rh",
+      "n_hours": 8784,
+      "mean_difference": 4.334016393442623,
+      "mae": 6.728142076502732,
+      "correlation": 0.8771190793236313
+    },
+    {
+      "year": 2024,
+      "variable": "Wind speed (m/s)",
+      "feature": "era5_ws",
+      "n_hours": 8784,
+      "mean_difference": -0.0626445810564663,
+      "mae": 0.5736623406193078,
+      "correlation": 0.8544086213561257
+    },
+    {
+      "year": 2024,
+      "variable": "Wind direction (degrees)",
+      "feature": "era5_wd",
+      "n_hours": 8784,
+      "mean_difference": -1.7557492881045205,
+      "mae": 25.159608378870676,
+      "correlation": 0.7648693190582923
+    },
+    {
+      "year": 2024,
+      "variable": "Precipitation (mm)",
+      "feature": "era5_precip",
+      "n_hours": 8784,
+      "mean_difference": -0.0031989981785063744,
+      "mae": 0.2644922586520947,
+      "correlation": 0.3989238148263612
+    },
+    {
+      "year": 2024,
+      "variable": "Surface pressure (hPa)",
+      "feature": "era5_pressure",
+      "n_hours": 8784,
+      "mean_difference": 0.07762978142076538,
+      "mae": 0.4079804189435336,
+      "correlation": 0.9965086671202182
+    }
+  ],
+  "hourly_model_mae_by_target_year": [
+    {
+      "horizon": "24h",
+      "year": 2012,
+      "n_hours": 1331,
+      "mae_ug_m3": 42.685344718799584,
+      "bias_ug_m3": 13.431342797495496,
+      "split_labels": [
+        "pre-training period"
+      ]
+    },
+    {
+      "horizon": "24h",
+      "year": 2013,
+      "n_hours": 7907,
+      "mae_ug_m3": 28.643361623574215,
+      "bias_ug_m3": 1.84912399760372,
+      "split_labels": [
+        "pre-training period"
+      ]
+    },
+    {
+      "horizon": "24h",
+      "year": 2014,
+      "n_hours": 7796,
+      "mae_ug_m3": 28.455926127507368,
+      "bias_ug_m3": -3.5785036670532375,
+      "split_labels": [
+        "pre-training period"
+      ]
+    },
+    {
+      "horizon": "24h",
+      "year": 2015,
+      "n_hours": 8022,
+      "mae_ug_m3": 26.971979861249757,
+      "bias_ug_m3": 1.1253516611945573,
+      "split_labels": [
+        "training-period (in-sample)"
+      ]
+    },
+    {
+      "horizon": "24h",
+      "year": 2016,
+      "n_hours": 5901,
+      "mae_ug_m3": 23.499026562618454,
+      "bias_ug_m3": 2.1980130087905603,
+      "split_labels": [
+        "training-period (in-sample)"
+      ]
+    },
+    {
+      "horizon": "24h",
+      "year": 2017,
+      "n_hours": 8078,
+      "mae_ug_m3": 26.61418254212653,
+      "bias_ug_m3": 3.362392343305755,
+      "split_labels": [
+        "training-period (in-sample)"
+      ]
+    },
+    {
+      "horizon": "24h",
+      "year": 2018,
+      "n_hours": 7397,
+      "mae_ug_m3": 28.12422371563141,
+      "bias_ug_m3": -3.7582510891203214,
+      "split_labels": [
+        "training-period (in-sample)"
+      ]
+    },
+    {
+      "horizon": "24h",
+      "year": 2019,
+      "n_hours": 5834,
+      "mae_ug_m3": 33.67986723550467,
+      "bias_ug_m3": 1.5398262326896577,
+      "split_labels": [
+        "training-period (in-sample)"
+      ]
+    },
+    {
+      "horizon": "24h",
+      "year": 2020,
+      "n_hours": 7836,
+      "mae_ug_m3": 26.652458228412915,
+      "bias_ug_m3": 3.8421288036242838,
+      "split_labels": [
+        "training-period (in-sample)"
+      ]
+    },
+    {
+      "horizon": "24h",
+      "year": 2021,
+      "n_hours": 3527,
+      "mae_ug_m3": 22.526428380581113,
+      "bias_ug_m3": -4.415637868200533,
+      "split_labels": [
+        "training-period (in-sample)"
+      ]
+    },
+    {
+      "horizon": "24h",
+      "year": 2022,
+      "n_hours": 7898,
+      "mae_ug_m3": 28.824970865849256,
+      "bias_ug_m3": -7.030966563380701,
+      "split_labels": [
+        "training-period (in-sample)"
+      ]
+    },
+    {
+      "horizon": "24h",
+      "year": 2023,
+      "n_hours": 8162,
+      "mae_ug_m3": 39.20818430268545,
+      "bias_ug_m3": -17.823050653720532,
+      "split_labels": [
+        "validation"
+      ]
+    },
+    {
+      "horizon": "24h",
+      "year": 2024,
+      "n_hours": 7261,
+      "mae_ug_m3": 35.14384537661108,
+      "bias_ug_m3": -11.1974752885898,
+      "split_labels": [
+        "test"
+      ]
+    },
+    {
+      "horizon": "48h",
+      "year": 2012,
+      "n_hours": 1307,
+      "mae_ug_m3": 43.76536607049656,
+      "bias_ug_m3": 11.434212192084905,
+      "split_labels": [
+        "pre-training period"
+      ]
+    },
+    {
+      "horizon": "48h",
+      "year": 2013,
+      "n_hours": 7907,
+      "mae_ug_m3": 29.742680661068828,
+      "bias_ug_m3": 1.8627125305131889,
+      "split_labels": [
+        "pre-training period"
+      ]
+    },
+    {
+      "horizon": "48h",
+      "year": 2014,
+      "n_hours": 7796,
+      "mae_ug_m3": 30.13129830602447,
+      "bias_ug_m3": -3.5187052993047865,
+      "split_labels": [
+        "pre-training period"
+      ]
+    },
+    {
+      "horizon": "48h",
+      "year": 2015,
+      "n_hours": 8022,
+      "mae_ug_m3": 27.969265177381928,
+      "bias_ug_m3": 1.6077217986248569,
+      "split_labels": [
+        "training-period (in-sample)"
+      ]
+    },
+    {
+      "horizon": "48h",
+      "year": 2016,
+      "n_hours": 5901,
+      "mae_ug_m3": 24.658315474588967,
+      "bias_ug_m3": 2.2127790915647254,
+      "split_labels": [
+        "training-period (in-sample)"
+      ]
+    },
+    {
+      "horizon": "48h",
+      "year": 2017,
+      "n_hours": 8078,
+      "mae_ug_m3": 27.966764832110183,
+      "bias_ug_m3": 4.244517080603078,
+      "split_labels": [
+        "training-period (in-sample)"
+      ]
+    },
+    {
+      "horizon": "48h",
+      "year": 2018,
+      "n_hours": 7397,
+      "mae_ug_m3": 29.00186579306778,
+      "bias_ug_m3": -4.36517156621143,
+      "split_labels": [
+        "training-period (in-sample)"
+      ]
+    },
+    {
+      "horizon": "48h",
+      "year": 2019,
+      "n_hours": 5834,
+      "mae_ug_m3": 34.21926389235732,
+      "bias_ug_m3": 2.201311542919797,
+      "split_labels": [
+        "training-period (in-sample)"
+      ]
+    },
+    {
+      "horizon": "48h",
+      "year": 2020,
+      "n_hours": 7836,
+      "mae_ug_m3": 26.969770496780647,
+      "bias_ug_m3": 3.133758096748945,
+      "split_labels": [
+        "training-period (in-sample)"
+      ]
+    },
+    {
+      "horizon": "48h",
+      "year": 2021,
+      "n_hours": 3527,
+      "mae_ug_m3": 23.126829045219374,
+      "bias_ug_m3": -4.722576085119518,
+      "split_labels": [
+        "training-period (in-sample)"
+      ]
+    },
+    {
+      "horizon": "48h",
+      "year": 2022,
+      "n_hours": 7898,
+      "mae_ug_m3": 29.52510714152623,
+      "bias_ug_m3": -7.32036248442424,
+      "split_labels": [
+        "training-period (in-sample)"
+      ]
+    },
+    {
+      "horizon": "48h",
+      "year": 2023,
+      "n_hours": 8162,
+      "mae_ug_m3": 40.733208422947335,
+      "bias_ug_m3": -17.879584924514006,
+      "split_labels": [
+        "validation"
+      ]
+    },
+    {
+      "horizon": "48h",
+      "year": 2024,
+      "n_hours": 7261,
+      "mae_ug_m3": 36.096164845025044,
+      "bias_ug_m3": -11.870348497460052,
+      "split_labels": [
+        "test"
+      ]
+    }
+  ]
+}

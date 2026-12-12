@@ -3,10 +3,10 @@
 ## 1. What the Deployable Model Does
 The deployable model (`LightGBM Set A`, separate models for **24h** and **48h** ahead) predicts hourly **measured** PM2.5 at **Darussalam (Mirpur, Dhaka)** using:
 - **Recent measured PM2.5 history** up to forecast time `t` (`pm25_current`, lags `1h–48h`, causal rolling means `6h–168h`, 24h std/diff).
-- **Modeled weather** up to forecast time `t` from **Open-Meteo ERA5** (`temperature_2m`, `relative_humidity_2m`, `wind_speed_10m`, `wind_direction_10m` as `sin/cos`, `precipitation`, `surface_pressure`, plus 24h lags), aligned to Darussalam's `Asia/Dhaka` (UTC+6) hour-ending clock (`+1h` shift).
+- **Modeled weather** up to forecast time `t` from **Open-Meteo Archive default Best Match** (`temperature_2m`, `relative_humidity_2m`, `wind_speed_10m`, `wind_direction_10m` as `sin/cos`, `precipitation`, `surface_pressure`, plus 24h lags), aligned to Darussalam's `Asia/Dhaka` (UTC+6) hour-ending clock (`+1h` shift).
 - **Calendar features** (`hour`, `month` as `sin/cos`, `dayofweek`, `is_weekend`, `season_id`).
 
-We selected **Set A** (weather up to `t` only) over **Set B** (weather at target hour `t+h`) because when Set B is scored realistically using Open-Meteo's **archived NWP forecasts** (`previous-runs-api.open-meteo.com`) instead of retrospective ERA5 reanalysis, Set A beats Set B on both validation (`2023`) and test (`2024`) for both horizons.
+We selected **Set A** (weather up to `t` only) over **Set B** (weather at target hour `t+h`) because when Set B is scored realistically using Open-Meteo's **archived NWP forecasts** (`previous-runs-api.open-meteo.com`) instead of retrospective Open-Meteo Archive default Best Match, Set A beats Set B on both validation (`2023`) and test (`2024`) for both horizons.
 
 ---
 
@@ -58,7 +58,7 @@ We trained LightGBM quantile models (`q10`, `q50`, `q90`) for both horizons targ
 ## 6. Known Limitations & Live-Source Compatibility
 1. **Single training station:** Trained only on `Darussalam (Mirpur)` CAMS-BD measurements (`2012–2024`).
 2. **2021 gap:** Darussalam has 0% data in Feb–Jun 2021 (`4,344h` gap).
-3. **Modeled weather:** Uses Open-Meteo ERA5 reanalysis (`0.25°` grid) rather than station meteorology (which had 48–100% missingness in recent years).
+3. **Modeled weather:** Uses Open-Meteo Archive default Best Match reanalysis (`0.25°` grid) rather than station meteorology (which had 48–100% missingness in recent years).
 4. **Live-feed compatibility (US Embassy Dhaka vs Darussalam):**
    - Comparing `973` overlapping hours in 2024 (Jan 1–14 + Jul 1–14, AirNowTech `DK1010001` vs Darussalam) gave **`r = 0.8320`**, mean offset `+5.54 µg/m³` (`US Embassy 113.14` vs `Darussalam 107.60`), linear fit `Dar ≈ 14.37 + 0.824 * US_Embassy`.
    - Replacing Darussalam's PM2.5 inputs with **raw** US Embassy readings increased 24h MAE by only **`+1.39 µg/m³`** (`27.04 → 28.43`); **rescaling** via the linear fit gave **`26.94 µg/m³`** (`-0.10`). The original note omitted its offset parameter and exact row list; available analysis conventions indicate it used UTC+7, matching `src/data/airnow.py`, but the precise historical `+1.39` cannot be independently reproduced from the recorded details alone. A full 2023–2024 model-based offset audit is in [`airnow_offset_analysis.md`](airnow_offset_analysis.md).
@@ -93,11 +93,11 @@ We trained LightGBM quantile models (`q10`, `q50`, `q90`) for both horizons targ
   - 2024 eval (`r = 0.6994`): **raw MAE `33.12` vs rescaled MAE `34.33`**. Rescaling slightly improved Pre-Monsoon (`35.3` vs `36.9`) but hurt Monsoon (`22.2` vs `17.9`) and Post-Monsoon (`36.6` vs `33.6`) due to the `+23.76` intercept. This result is historical and does not support a runtime feed now that Embassy transmission has stopped.
 - **Superseded runtime-feed design:** The earlier suggestion to combine AQICN with live AirNowTech assumed that AirNowTech continued to publish current Embassy hours. That assumption is false. The AirNow archive was probed through the March 2025 boundary; see [`live_source_decision.md`](live_source_decision.md) for last found row and current-source evaluation. Keep the app in replay/demo mode pending an acceptable replacement; do not turn AQI inversion into a concentration input without independent concentration validation.
 
-### 8.4 Operational Weather at Time `t` (Historical Forecast API vs ERA5 in Set A)
-- Replacing 2024 ERA5 weather at `t` and `t-24h` in `LightGBM Set A` with Open-Meteo's operational **Historical Forecast API** (`+1h` hour-ending aligned):
-  - **t+24h (`N = 7,238`):** ERA5 `33.01` (`54.6%` Acc) vs Historical Forecast `33.01` (`54.6%` Acc) — **Diff: `+0.00 MAE, +0.0% Acc`**.
-  - **t+48h (`N = 7,214`):** ERA5 `34.79` (`51.4%` Acc) vs Historical Forecast `34.80` (`51.4%` Acc) — **Diff: `+0.01 MAE, -0.0% Acc`**.
-- **Conclusion:** Operational weather at `t` causes **zero** meaningful degradation (`< 0.01 µg/m³`), so **no retraining is needed**.
+### 8.4 Operational Weather at Time `t` (Historical Forecast API vs Archive Best Match in Set A)
+- Replacing 2024 Open-Meteo Archive default Best Match weather at `t` and `t-24h` in `LightGBM Set A` with Open-Meteo's Historical Forecast API (`+1h` hour-ending aligned):
+  - **t+24h (`N = 7,238`):** Archive Best Match `33.01` (`54.6%` Acc) vs Historical Forecast `33.01` (`54.6%` Acc) — **Diff: `+0.00 MAE, +0.0% Acc`**.
+  - **t+48h (`N = 7,214`):** Archive Best Match `34.79` (`51.4%` Acc) vs Historical Forecast `34.80` (`51.4%` Acc) — **Diff: `+0.01 MAE, -0.0% Acc`**.
+- **Conclusion:** The two default-Best-Match historical sources produce almost identical features on these rows. This is not an explicit ERA5 comparison: the training Archive request omitted `models=era5`, and the `era5_*` names are legacy.
 
 ### 8.5 AirNowTech Time-Offset Selection (Full 2023–2024 Overlap)
 - Scored the deployed Set A 24h and 48h models using Embassy-derived PM2.5 features aligned at UTC+6, +7, and +8, against Darussalam targets on identical rows per horizon (`N = 15,254` at 24h; `N = 15,253` at 48h).

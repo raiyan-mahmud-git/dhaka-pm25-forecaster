@@ -2297,7 +2297,7 @@
   },
   "weather_source_scorecard_2024": {
     "explicit_era5": {
-      "source_description": "Open-Meteo ERA5 reanalysis feature rows from the training pipeline",
+      "source_description": "Open-Meteo Archive API explicitly pinned with models=era5",
       "horizons": {
         "24h": {
           "aggregates": {
@@ -2796,7 +2796,7 @@
               }
             }
           },
-          "feature_parity_vs_era5": {
+          "feature_parity_vs_archive_best_match": {
             "2023_validation": {
               "n_issue_rows": 8712,
               "comparable_feature_values": 165437,
@@ -3306,7 +3306,7 @@
               }
             }
           },
-          "feature_parity_vs_era5": {
+          "feature_parity_vs_archive_best_match": {
             "2023_validation": {
               "n_issue_rows": 8712,
               "comparable_feature_values": 165437,
@@ -3821,7 +3821,7 @@
               }
             }
           },
-          "feature_parity_vs_era5": {
+          "feature_parity_vs_archive_best_match": {
             "2023_validation": {
               "n_issue_rows": 8712,
               "comparable_feature_values": 165437,
@@ -4331,7 +4331,7 @@
               }
             }
           },
-          "feature_parity_vs_era5": {
+          "feature_parity_vs_archive_best_match": {
             "2023_validation": {
               "n_issue_rows": 8712,
               "comparable_feature_values": 165437,

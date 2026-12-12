@@ -56,7 +56,7 @@ def make_app_data(
     weather_demo = weather.reindex(pd.DatetimeIndex(demo["timestamp"]))[weather_cols]
     weather_demo.index.name = "timestamp"
     weather_demo = weather_demo.reset_index()
-    weather_demo["weather_data_type"] = "MODELED_OPENMETEO_ERA5_DEMO"
+    weather_demo["weather_data_type"] = "MODELED_OPENMETEO_BEST_MATCH_DEMO"
 
     frames = {
         "history_daily.csv": daily,

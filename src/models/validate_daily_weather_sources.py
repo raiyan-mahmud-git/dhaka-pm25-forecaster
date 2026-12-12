@@ -458,9 +458,18 @@ def _report_markdown(report: dict) -> str:
         "| Series | Endpoint | Cache | What the saved request tells us |",
         "|---|---|---|---|",
     ]
+    source_labels = {
+        "training_weather": "Archive Best Match (training)",
+        "historical_forecast": "Historical Forecast API",
+        "explicit_era5_comparison": "Explicit ERA5 comparison",
+        "previous_runs": "Previous Runs API",
+    }
     for key in ("training_weather", "historical_forecast", "explicit_era5_comparison", "previous_runs"):
         value = prov[key]
-        lines.append(f"| {key.replace('_', ' ').title()} | `{value['endpoint']}` | `{value['cache']}` | {value.get('request_model_parameter', '')} |")
+        selected = value.get("request_model_parameter", "")
+        if key == "training_weather":
+            selected = "default Best Match (`models` omitted; `era5_*` is a legacy name)"
+        lines.append(f"| {source_labels[key]} | `{value['endpoint']}` | `{value['cache']}` | {selected} |")
     lines.extend([
         "",
         prov["why_old_max_difference_was_zero"],
@@ -532,7 +541,8 @@ def _report_markdown(report: dict) -> str:
                         lines.append(f"| {visit[6:]} | {horizon} | {aggregate} | {season} | {item['n_days']} | {item['coverage_pct']:.1f}% | {item['mean_width_ug_m3']:.1f} |")
     lines.extend(["", "The table `deployed_model_f1` in the JSON gives 2023/2024 daily F1 and weekly-block CIs for each live horizon. The full interval results target 80%; deltas use only the 2023 calibration split.", ""])
     for horizon in ("24h", "48h"):
-        lines.append(f"- **{horizon} gate:** {'passes' if report['adoption_decision']['horizons'][horizon]['passes'] else 'does not pass'} the two-clock 2024 daily-mean CI rule. 48h remains low confidence because its interval includes zero.")
+        lines.append(f"- **{horizon} gate:** {'passes' if report['adoption_decision']['horizons'][horizon]['passes'] else 'does not pass'} the 2024 daily-mean CI rule. 48h remains low confidence because its interval includes zero.")
+    lines.append("- **Year limitation:** The 24h gate passes on the 2024 test only. On 2023 validation, both checked visit-time mix CIs include zero; the Previous Runs archive is incomplete (temperature only), and the standalone day-1 proxy shows no improvement. Forecast skill depends on the quality of weather forecasts available to the app.")
     lines.extend(["", "## 2024 daily-mean weather-source comparison", "", "Each source's 80% delta is calibrated on its 2023 validation rows. Previous Runs uses the 24h day-1 proxy for the 24h model and 48h day-2 proxy for the 48h model. Forecast/past mix deltas are calibrated on the corresponding 2023 mix.", "", "| Weather input | Horizon | Days | MAE (µg/m³) | Paired CI vs seasonal MAE | 80% coverage |", "|---|---:|---:|---:|---|---:|"])
     scorecard = report["weather_source_scorecard_2024"]
     for label, key, horizon in (("Explicit ERA5", "explicit_era5", "24h"), ("Explicit ERA5", "explicit_era5", "48h"),
@@ -551,6 +561,16 @@ def _report_markdown(report: dict) -> str:
             lines.append(f"| Past / forecast mix {visit[6:]} | {horizon} | {metric['n_days']} | {metric['live_model']['mae_ug_m3']:.2f} | [{ci[0]:.2f}, {ci[1]:.2f}] | {metric['interval']['coverage_pct']:.1f}% |")
     interp = scorecard["interpretation"]
     lines.extend(["", interp["standalone_previous_runs"], "", interp["forecast_past_mix"], "", interp["real_forecast_lead_times"]])
+    october_daily = report["forecast_vs_past_mix"]["visit_01:00"]["horizons"]["24h"]["daily_mean"]["2024_test"]["interval"]["coverage_by_season"]["Post-Monsoon"]
+    lines.extend([
+        "",
+        "## October reliability note",
+        "",
+        "October has no demonstrated skill. The 2024 24h hourly 80% interval covered 66.8% of target hours; this is an hourly statistic, not a daily-day count. On the Historical Forecast 24h daily aggregate, 13 of 17 October days were covered (76.5%). In the 2026 Smart Air monitor comparison, the 24h model-minus-seasonal MAE was +1.05 µg/m³ for 2 monitors and 31 days (point estimate, not a CI). The Forecast page marks October target dates as unreliable.",
+        f"The October daily coverage comes from the 01:00 mix post-monsoon subgroup: n={october_daily['n_days']} days, {october_daily['coverage_pct']:.1f}% covered. Post-monsoon is October only in this month mapping.",
+        "",
+        "For the separate Historical Forecast stability analysis by year, season, and quarter, see `reports/daily_outlook_backtest.md`.",
+    ])
     return "\n".join(lines) + "\n"
 
 

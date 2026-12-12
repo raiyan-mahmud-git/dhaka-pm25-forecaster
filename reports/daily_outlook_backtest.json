@@ -10,7 +10,7 @@
         "2024-12-31T23:00:00"
       ]
     },
-    "target_alignment": "For each target hour, issue time is target timestamp minus 24h or 48h; ERA5 or Historical Forecast weather features at issue time t and t-24h plus the issue-time calendar are used.",
+    "target_alignment": "For each target hour, issue time is target timestamp minus 24h or 48h; Archive Best Match or Historical Forecast weather features at issue time t and t-24h plus the issue-time calendar are used. The saved era5_* feature names are legacy.",
     "day_parts_asia_dhaka": {
       "night_00_05": [
         0,
@@ -35,8 +35,8 @@
     "bootstrap": "Paired target-week block bootstrap, 2,000 draws, seed 42, for live minus seasonal baseline MAE."
   },
   "sources": {
-    "era5": {
-      "source_description": "Open-Meteo ERA5 reanalysis feature rows from the training pipeline",
+    "archive_best_match": {
+      "source_description": "Open-Meteo Archive API default Best Match feature rows from the training pipeline; era5_* feature names are legacy",
       "horizons": {
         "24h": {
           "aggregates": {
@@ -535,7 +535,7 @@
               }
             }
           },
-          "feature_parity_vs_era5": {
+          "feature_parity_vs_archive_best_match": {
             "2023_validation": {
               "n_issue_rows": 8712,
               "comparable_feature_values": 165528,
@@ -1045,7 +1045,7 @@
               }
             }
           },
-          "feature_parity_vs_era5": {
+          "feature_parity_vs_archive_best_match": {
             "2023_validation": {
               "n_issue_rows": 8712,
               "comparable_feature_values": 165528,
@@ -1560,7 +1560,7 @@
               }
             }
           },
-          "feature_parity_vs_era5": {
+          "feature_parity_vs_archive_best_match": {
             "2023_validation": {
               "n_issue_rows": 8712,
               "comparable_feature_values": 165528,
@@ -2070,7 +2070,7 @@
               }
             }
           },
-          "feature_parity_vs_era5": {
+          "feature_parity_vs_archive_best_match": {
             "2023_validation": {
               "n_issue_rows": 8712,
               "comparable_feature_values": 165528,
@@ -2083,6 +2083,210 @@
             }
           }
         }
+      }
+    }
+  },
+  "historical_forecast_24h_stability": {
+    "2023": {
+      "Overall": {
+        "year": 2023,
+        "n_days": 246,
+        "model_mae_ug_m3": 25.15188831832413,
+        "seasonal_mean_mae_ug_m3": 30.242722266087338,
+        "mae_difference_model_minus_seasonal_ug_m3": -5.090833947763208,
+        "paired_weekly_block_bootstrap_95pct_ci": [
+          -8.442327121677957,
+          -1.9556297844965869
+        ]
+      },
+      "Winter": {
+        "year": 2023,
+        "n_days": 67,
+        "model_mae_ug_m3": 40.03680777774111,
+        "seasonal_mean_mae_ug_m3": 46.27658056657047,
+        "mae_difference_model_minus_seasonal_ug_m3": -6.239772788829363,
+        "paired_weekly_block_bootstrap_95pct_ci": [
+          -15.443888959353757,
+          2.8835735598866425
+        ]
+      },
+      "Pre-Monsoon": {
+        "year": 2023,
+        "n_days": 65,
+        "model_mae_ug_m3": 28.43566151447681,
+        "seasonal_mean_mae_ug_m3": 36.957455115961636,
+        "mae_difference_model_minus_seasonal_ug_m3": -8.521793601484827,
+        "paired_weekly_block_bootstrap_95pct_ci": [
+          -13.867595648663412,
+          -3.361596059127487
+        ]
+      },
+      "Monsoon": {
+        "year": 2023,
+        "n_days": 91,
+        "model_mae_ug_m3": 13.444461531352188,
+        "seasonal_mean_mae_ug_m3": 14.481794973321989,
+        "mae_difference_model_minus_seasonal_ug_m3": -1.0373334419698015,
+        "paired_weekly_block_bootstrap_95pct_ci": [
+          -2.2341253610129415,
+          0.027930025631491464
+        ]
+      },
+      "Post-Monsoon": {
+        "year": 2023,
+        "n_days": 23,
+        "model_mae_ug_m3": 18.831930756740842,
+        "seasonal_mean_mae_ug_m3": 26.91742845162849,
+        "mae_difference_model_minus_seasonal_ug_m3": -8.085497694887646,
+        "paired_weekly_block_bootstrap_95pct_ci": [
+          -19.757064199724454,
+          -2.0171503123672117
+        ]
+      },
+      "Q1": {
+        "year": 2023,
+        "n_days": 68,
+        "model_mae_ug_m3": 43.78973837486696,
+        "seasonal_mean_mae_ug_m3": 49.111144739689685,
+        "mae_difference_model_minus_seasonal_ug_m3": -5.321406364822728,
+        "paired_weekly_block_bootstrap_95pct_ci": [
+          -12.840815683808877,
+          2.7422520564413215
+        ]
+      },
+      "Q2": {
+        "year": 2023,
+        "n_days": 54,
+        "model_mae_ug_m3": 24.453469273796582,
+        "seasonal_mean_mae_ug_m3": 28.459207514064218,
+        "mae_difference_model_minus_seasonal_ug_m3": -4.005738240267636,
+        "paired_weekly_block_bootstrap_95pct_ci": [
+          -7.207223515352739,
+          -0.6559056318108203
+        ]
+      },
+      "Q3": {
+        "year": 2023,
+        "n_days": 76,
+        "model_mae_ug_m3": 11.352384799484417,
+        "seasonal_mean_mae_ug_m3": 12.186808500714339,
+        "mae_difference_model_minus_seasonal_ug_m3": -0.8344237012299214,
+        "paired_weekly_block_bootstrap_95pct_ci": [
+          -2.046451339132465,
+          0.2979880097646687
+        ]
+      },
+      "Q4": {
+        "year": 2023,
+        "n_days": 48,
+        "model_mae_ug_m3": 21.383202734811494,
+        "seasonal_mean_mae_ug_m3": 34.10744131968392,
+        "mae_difference_model_minus_seasonal_ug_m3": -12.724238584872428,
+        "paired_weekly_block_bootstrap_95pct_ci": [
+          -22.866983727191702,
+          -4.27130918097036
+        ]
+      }
+    },
+    "2024": {
+      "Overall": {
+        "year": 2024,
+        "n_days": 235,
+        "model_mae_ug_m3": 20.521001639047718,
+        "seasonal_mean_mae_ug_m3": 23.759781620135403,
+        "mae_difference_model_minus_seasonal_ug_m3": -3.238779981087685,
+        "paired_weekly_block_bootstrap_95pct_ci": [
+          -6.396164897880587,
+          -0.36122078755653997
+        ]
+      },
+      "Winter": {
+        "year": 2024,
+        "n_days": 68,
+        "model_mae_ug_m3": 29.41230899726457,
+        "seasonal_mean_mae_ug_m3": 35.98254467910584,
+        "mae_difference_model_minus_seasonal_ug_m3": -6.570235681841272,
+        "paired_weekly_block_bootstrap_95pct_ci": [
+          -15.29629992457207,
+          1.6578532222935094
+        ]
+      },
+      "Pre-Monsoon": {
+        "year": 2024,
+        "n_days": 57,
+        "model_mae_ug_m3": 22.74404037665006,
+        "seasonal_mean_mae_ug_m3": 26.50516054983893,
+        "mae_difference_model_minus_seasonal_ug_m3": -3.7611201731888713,
+        "paired_weekly_block_bootstrap_95pct_ci": [
+          -10.129886693396006,
+          2.470495617426806
+        ]
+      },
+      "Monsoon": {
+        "year": 2024,
+        "n_days": 93,
+        "model_mae_ug_m3": 11.05984916792897,
+        "seasonal_mean_mae_ug_m3": 11.643916594158757,
+        "mae_difference_model_minus_seasonal_ug_m3": -0.5840674262297867,
+        "paired_weekly_block_bootstrap_95pct_ci": [
+          -1.3163921135623087,
+          0.23199941914151387
+        ]
+      },
+      "Post-Monsoon": {
+        "year": 2024,
+        "n_days": 17,
+        "model_mae_ug_m3": 29.260123486810304,
+        "seasonal_mean_mae_ug_m3": 31.94454399735518,
+        "mae_difference_model_minus_seasonal_ug_m3": -2.684420510544875,
+        "paired_weekly_block_bootstrap_95pct_ci": [
+          -9.483490273467169,
+          2.428329083672416
+        ]
+      },
+      "Q1": {
+        "year": 2024,
+        "n_days": 45,
+        "model_mae_ug_m3": 29.413945424345563,
+        "seasonal_mean_mae_ug_m3": 30.2380743548589,
+        "mae_difference_model_minus_seasonal_ug_m3": -0.8241289305133357,
+        "paired_weekly_block_bootstrap_95pct_ci": [
+          -13.045914992581638,
+          7.913903315179488
+        ]
+      },
+      "Q2": {
+        "year": 2024,
+        "n_days": 66,
+        "model_mae_ug_m3": 19.32150897025371,
+        "seasonal_mean_mae_ug_m3": 22.95205237899663,
+        "mae_difference_model_minus_seasonal_ug_m3": -3.63054340874292,
+        "paired_weekly_block_bootstrap_95pct_ci": [
+          -9.182300674207504,
+          1.4285286645669
+        ]
+      },
+      "Q3": {
+        "year": 2024,
+        "n_days": 72,
+        "model_mae_ug_m3": 10.91826238579488,
+        "seasonal_mean_mae_ug_m3": 11.769381077552858,
+        "mae_difference_model_minus_seasonal_ug_m3": -0.8511186917579767,
+        "paired_weekly_block_bootstrap_95pct_ci": [
+          -1.6516349459865072,
+          0.1068032700937548
+        ]
+      },
+      "Q4": {
+        "year": 2024,
+        "n_days": 52,
+        "model_mae_ug_m3": 27.64371840897475,
+        "seasonal_mean_mae_ug_m3": 35.780854618568945,
+        "mae_difference_model_minus_seasonal_ug_m3": -8.137136209594196,
+        "paired_weekly_block_bootstrap_95pct_ci": [
+          -14.675051753724725,
+          -2.088037959608288
+        ]
       }
     }
   },

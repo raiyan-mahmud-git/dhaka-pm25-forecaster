@@ -1,6 +1,7 @@
 """Train and evaluate separate CAMS-input Set A models for live-source study.
 
-The training source is the Mendeley Dhaka-district CAMS/ERA5 series. Validation
+The PM experiment input is the Mendeley Dhaka-district CAMS series. Historical
+weather is Open-Meteo Archive default Best Match (not explicitly selected ERA5). Validation
 and test PM inputs use Open-Meteo CAMS Global because that is the source the app
 can query. All source timestamps are shifted only by the train-selected lag, so
 each feature at issue time t uses a CAMS valid timestamp no later than t.
@@ -485,7 +486,7 @@ def run() -> dict:
             "spatial_unit": "Dhaka district ADM2 area-weighted series (nearest available unit; not a Darussalam point/grid-cell monitor)",
             "mendeley_pm_valid_time": "datetime_utc converted to Asia/Dhaka; series has no per-row CAMS initialization/lead metadata in the canonical hourly file",
             "openmeteo": "CAMS Global at returned grid 23.800003, 90.399994; historical API returns valid-time values without initialization/lead metadata",
-            "point_in_time_rule": "Feature timestamp t uses only source PM timestamps <= t; selected shift maps source valid time t-2h to model input t. Weather features are ERA5 through t, matching Set A.",
+            "point_in_time_rule": "Feature timestamp t uses only source PM timestamps <= t; selected shift maps source valid time t-2h to model input t. Weather features use Open-Meteo Archive default Best Match through t. The era5_* feature names are legacy.",
             "lead_cycle_limit": "CAMS Global upstream issues 00 and 12 UTC runs twice daily with a five-day forecast horizon; Open-Meteo interpolates native 3-hour CAMS Global output to hourly. Neither the Mendeley canonical hourly file nor Open-Meteo's historical response exposes a per-row initialization time, so the exact cycle and lead for each historical value cannot be recovered. For a current API response, Open-Meteo serves the latest available run; its Air Quality response still does not expose a per-row run id or lead.",
         },
         "alignment": {

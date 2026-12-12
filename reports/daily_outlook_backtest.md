@@ -1,7 +1,5 @@
 # Daily PM₂.₅ Outlook Backtest
 
-> **Source correction (2026-12-09):** The training weather cache is not explicit ERA5. Its Archive API request omitted `models=era5`, so it used default Best Match. The old exact feature parity with Historical Forecast therefore compared two Best Match series; its model scores remain valid for that archive cache but do not establish ERA5-versus-forecast equivalence or as-issued forecast performance. The follow-up Previous Runs source audit, visit-time mixed-source backtest, and operational gate are in [`operational_daily_weather_validation.md`](operational_daily_weather_validation.md). Use that report for the current outlook decision.
-
 The deployed hourly weather/calendar-only LightGBM models were applied once per target hour at issue time `target − horizon`. Daily means and four six-hour day parts are averages of those hourly model predictions, paired with the measured hourly Darussalam targets and train-period month/hour seasonal means on identical complete days.
 
 Day parts use Asia/Dhaka hour-ending timestamps: night 00–05, morning 06–11, afternoon 12–17, evening 18–23. EPA categories use the shared 2024 breakpoint helper. F1 is reported for daily mean ≥55.5 µg/m³. Weekly-block confidence intervals are paired CIs for live-model MAE minus seasonal-baseline MAE. Each aggregate's 80% conformal delta was calibrated on 2023 validation aggregates using averaged hourly quantile bounds; the same delta is used on 2024 test days.
@@ -10,7 +8,7 @@ Day parts use Asia/Dhaka hour-ending timestamps: night 00–05, morning 06–11,
 
 Metrics are shown as live / seasonal-mean baseline; a negative paired difference favors the model.
 
-### ERA5
+### Open-Meteo Archive default Best Match
 
 | Split | Horizon | Aggregate | Days | MAE model / baseline | Exact cat % model / baseline | Within-1 cat % model / baseline | F1 ≥55.5 daily model / baseline | Paired CI ΔMAE | 80% interval delta | Coverage |
 |---|---:|---|---:|---:|---:|---:|---:|---|---:|---:|
@@ -90,9 +88,36 @@ Metrics are shown as live / seasonal-mean baseline; a negative paired difference
 | 48h | afternoon_12_17 | 2.68 | 88.1% | 75.4% | 88.2% | 70.6% |
 | 48h | evening_18_23 | 1.29 | 83.6% | 68.4% | 88.2% | 64.7% |
 
+## Historical Forecast stability check · 24h daily mean
+
+The Historical Forecast series is available in both validation and test years. Rows below are recomputed from the 24 hourly predictions per complete day using the stored live model, the train-fitted month/hour baseline, and the paired weekly-block bootstrap (2,000 draws, seed 42). Negative differences favor the model. Quarter and season subsets are small; their intervals are descriptive.
+
+| Year | Period | Complete days | Model MAE | Seasonal MAE | ΔMAE | Paired 95% CI |
+|---:|---|---:|---:|---:|---:|---|
+| 2023 | Overall | 246 | 25.15 | 30.24 | -5.09 | [-8.44, -1.96] |
+| 2023 | Winter | 67 | 40.04 | 46.28 | -6.24 | [-15.44, +2.88] |
+| 2023 | Pre-Monsoon | 65 | 28.44 | 36.96 | -8.52 | [-13.87, -3.36] |
+| 2023 | Monsoon | 91 | 13.44 | 14.48 | -1.04 | [-2.23, +0.03] |
+| 2023 | Post-Monsoon | 23 | 18.83 | 26.92 | -8.09 | [-19.76, -2.02] |
+| 2023 | Q1 | 68 | 43.79 | 49.11 | -5.32 | [-12.84, +2.74] |
+| 2023 | Q2 | 54 | 24.45 | 28.46 | -4.01 | [-7.21, -0.66] |
+| 2023 | Q3 | 76 | 11.35 | 12.19 | -0.83 | [-2.05, +0.30] |
+| 2023 | Q4 | 48 | 21.38 | 34.11 | -12.72 | [-22.87, -4.27] |
+| 2024 | Overall | 235 | 20.52 | 23.76 | -3.24 | [-6.40, -0.36] |
+| 2024 | Winter | 68 | 29.41 | 35.98 | -6.57 | [-15.30, +1.66] |
+| 2024 | Pre-Monsoon | 57 | 22.74 | 26.51 | -3.76 | [-10.13, +2.47] |
+| 2024 | Monsoon | 93 | 11.06 | 11.64 | -0.58 | [-1.32, +0.23] |
+| 2024 | Post-Monsoon | 17 | 29.26 | 31.94 | -2.68 | [-9.48, +2.43] |
+| 2024 | Q1 | 45 | 29.41 | 30.24 | -0.82 | [-13.05, +7.91] |
+| 2024 | Q2 | 66 | 19.32 | 22.95 | -3.63 | [-9.18, +1.43] |
+| 2024 | Q3 | 72 | 10.92 | 11.77 | -0.85 | [-1.65, +0.11] |
+| 2024 | Q4 | 52 | 27.64 | 35.78 | -8.14 | [-14.68, -2.09] |
+
+On this complete Historical Forecast source, the 24h model beats the seasonal mean overall in both years; the point gain is smaller in 2024 (−3.24 vs −5.09 µg/m³), but both overall CIs are below zero. Thus 2024 is weaker, not an obvious overall outlier by this check. Most season and quarter CIs include zero, so subgroup results are uncertain. This does not override the separate 2023 visit-time mix result: its checked 01:00 and 15:00 CIs include zero because those forecast/past mixes rely on incomplete Previous Runs fields.
+
 ## Operational weather feature parity
 
-| Split | Issue rows | Comparable feature values | Maximum absolute difference vs ERA5 |
+| Split | Issue rows | Comparable feature values | Maximum absolute difference vs Archive Best Match training rows |
 |---|---:|---:|---:|
 | 2023 validation | 8712 | 165528 | 0 |
 | 2024 test | 8784 | 166896 | 0 |
@@ -102,4 +127,4 @@ Metrics are shown as live / seasonal-mean baseline; a negative paired difference
 - **24h: passes** the daily-mean gate. 2024 paired 95% CI for daily MAE difference: [-6.40, -0.36] µg/m³. The full paired 95% CI is below zero.
 - **48h: does not pass** the daily-mean gate. 2024 paired 95% CI for daily MAE difference: [-4.33, 0.03] µg/m³. The paired 95% CI includes zero or favors the seasonal mean; keep this horizon low confidence.
 
-Only the daily-mean gate controls adoption; day-part metrics are diagnostics. Historical Forecast weather is the operational-weather stand-in. Its feature parity against ERA5 is recorded in the JSON. This is still a hindcast, not measured 2025–2026 verification.
+Only the daily-mean gate controls adoption; day-part metrics are diagnostics. Historical Forecast weather is the operational-weather stand-in. Its feature parity against Archive Best Match training rows is recorded in the JSON. This is still a hindcast, not measured 2025–2026 verification.

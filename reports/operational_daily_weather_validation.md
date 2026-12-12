@@ -4,10 +4,10 @@
 
 | Series | Endpoint | Cache | What the saved request tells us |
 |---|---|---|---|
-| Training Weather | `https://archive-api.open-meteo.com/v1/archive` | `data/raw/openmeteo/era5_darussalam_*.json; processed as data/processed/openmeteo_era5_darussalam.parquet` | omitted |
-| Historical Forecast | `https://historical-forecast-api.open-meteo.com/v1/forecast` | `data/raw/openmeteo_historical_forecast/historical_forecast_2022_warmup.json, historical_forecast_2023.json, historical_forecast_2024.json` | omitted; default Best Match |
-| Explicit Era5 Comparison | `https://archive-api.open-meteo.com/v1/archive` | `data/raw/openmeteo/explicit_era5_2023.json and explicit_era5_2024.json (downloaded for this audit; local/ignored)` | models=era5 |
-| Previous Runs | `https://previous-runs-api.open-meteo.com/v1/forecast (endpoint inferred from cache name and previous_day1/previous_day2 fields; original URL/query is not stored)` | `data/raw/openmeteo/prev_runs_darussalam_2023-01-01_2023-12-31.json; prev_runs_darussalam_2024-01-01_2024-06-30.json; prev_runs_darussalam_2024-07-01_2025-01-03.json` | not preserved by the cache; API response contains no model identifier. Do not treat a specific provider/model as verified. |
+| Archive Best Match (training) | `https://archive-api.open-meteo.com/v1/archive` | `data/raw/openmeteo/era5_darussalam_*.json; processed as data/processed/openmeteo_era5_darussalam.parquet` | default Best Match (`models` omitted; `era5_*` is a legacy name) |
+| Historical Forecast API | `https://historical-forecast-api.open-meteo.com/v1/forecast` | `data/raw/openmeteo_historical_forecast/historical_forecast_2022_warmup.json, historical_forecast_2023.json, historical_forecast_2024.json` | omitted; default Best Match |
+| Explicit ERA5 comparison | `https://archive-api.open-meteo.com/v1/archive` | `data/raw/openmeteo/explicit_era5_2023.json and explicit_era5_2024.json (downloaded for this audit; local/ignored)` | models=era5 |
+| Previous Runs API | `https://previous-runs-api.open-meteo.com/v1/forecast (endpoint inferred from cache name and previous_day1/previous_day2 fields; original URL/query is not stored)` | `data/raw/openmeteo/prev_runs_darussalam_2023-01-01_2023-12-31.json; prev_runs_darussalam_2024-01-01_2024-06-30.json; prev_runs_darussalam_2024-07-01_2025-01-03.json` | not preserved by the cache; API response contains no model identifier. Do not treat a specific provider/model as verified. |
 
 The training cache file is named era5 but its Archive API request omitted models=era5. It returned default Best Match at the same 9 km grid as Historical Forecast. The two caches are exactly identical over 2023-2024. Explicit models=era5 uses the coarser 0.25 degree grid and yields distinct values. The equality was a duplicated Best Match series, not proof that Historical Forecast equals ERA5.
 
@@ -304,8 +304,9 @@ Coverage targets 80%; day parts are six-hour means. October is the post-monsoon 
 
 The table `deployed_model_f1` in the JSON gives 2023/2024 daily F1 and weekly-block CIs for each live horizon. The full interval results target 80%; deltas use only the 2023 calibration split.
 
-- **24h gate:** passes the two-clock 2024 daily-mean CI rule. 48h remains low confidence because its interval includes zero.
-- **48h gate:** does not pass the two-clock 2024 daily-mean CI rule. 48h remains low confidence because its interval includes zero.
+- **24h gate:** passes the 2024 daily-mean CI rule. 48h remains low confidence because its interval includes zero.
+- **48h gate:** does not pass the 2024 daily-mean CI rule. 48h remains low confidence because its interval includes zero.
+- **Year limitation:** The 24h gate passes on the 2024 test only. On 2023 validation, both checked visit-time mix CIs include zero; the Previous Runs archive is incomplete (temperature only), and the standalone day-1 proxy shows no improvement. Forecast skill depends on the quality of weather forecasts available to the app.
 
 ## 2024 daily-mean weather-source comparison
 
@@ -329,3 +330,10 @@ Standalone day-1 is used for the 24h table row and day-2 for 48h; each lead's se
 At 01:00, only issue rows 02-23 use previous_day1; at 15:00, only issue rows 16-23 do. Other issue rows and every t-24h lag use the training Archive API default Best Match historical series (past-side). On 2023 calibration rows, the forecast subset has temperature only and other forecast variables are NaN; the calibration deltas are calibrated on this exact mixed source in 2023, not imported from 2024.
 
 At a 01:00 visit, app forecast values for future issue hours 02-23 have weather lead times 1-22h; at 15:00, issue hours 16-23 have lead times 1-8h. These differ from Previous Runs day-1/day-2 proxies, whose valid weather was forecast about 24/48h ahead. The app's 48h day-after-tomorrow forecast hours have 1-22h or 1-8h weather leads at the tested visits as well; target horizon does not change weather API lead time for a given issue hour.
+
+## October reliability note
+
+October has no demonstrated skill. The 2024 24h hourly 80% interval covered 66.8% of target hours; this is an hourly statistic, not a daily-day count. On the Historical Forecast 24h daily aggregate, 13 of 17 October days were covered (76.5%). In the 2026 Smart Air monitor comparison, the 24h model-minus-seasonal MAE was +1.05 µg/m³ for 2 monitors and 31 days (point estimate, not a CI). The Forecast page marks October target dates as unreliable.
+The October daily coverage comes from the 01:00 mix post-monsoon subgroup: n=17 days, 76.5% covered. Post-monsoon is October only in this month mapping.
+
+For the separate Historical Forecast stability analysis by year, season, and quarter, see `reports/daily_outlook_backtest.md`.
