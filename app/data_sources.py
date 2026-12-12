@@ -29,6 +29,7 @@ WEATHER_API_COLUMNS = [
 WEATHER_SNAPSHOT_URL = "https://raw.githubusercontent.com/raiyan-mahmud-git/dhaka-pm25-forecaster/live-data/weather.json"
 WEATHER_FAILURE_TTL_SECONDS = 300
 WEATHER_CACHE_TTL_SECONDS = 1800
+OPENMETEO_MAX_INLINE_RETRY_AFTER_SECONDS = 2.0
 _weather_failure_until = 0.0
 _weather_failure_message: str | None = None
 _logger = logging.getLogger(__name__)
@@ -102,7 +103,7 @@ def openmeteo_request_params() -> dict[str, Any]:
     }
 
 
-def fetch_openmeteo_weather(timeout: float = 12.0, retries: int = 2) -> pd.DataFrame:
+def fetch_openmeteo_weather(timeout: float = 5.0, retries: int = 1) -> pd.DataFrame:
     """Fetch weather, retry transient errors, and briefly suppress repeat failures."""
     global _weather_failure_until, _weather_failure_message
     if _weather_failure_until > time.monotonic() and _weather_failure_message:
@@ -119,7 +120,12 @@ def fetch_openmeteo_weather(timeout: float = 12.0, retries: int = 2) -> pd.DataF
         except (requests.RequestException, ValueError) as exc:
             last_error = exc
             if attempt < retries and _should_retry_openmeteo(exc):
-                time.sleep(_openmeteo_retry_delay(exc, attempt))
+                delay = _openmeteo_retry_delay(exc, attempt)
+                if delay > OPENMETEO_MAX_INLINE_RETRY_AFTER_SECONDS:
+                    # Avoid holding up the page for a long server Retry-After;
+                    # surface the failure and let the timestamped snapshot serve instead.
+                    break
+                time.sleep(delay)
             else:
                 break
     assert last_error is not None
@@ -204,7 +210,7 @@ def parse_weather_snapshot(payload: dict[str, Any], now_label: pd.Timestamp) -> 
     return frame, age
 
 
-def fetch_weather_snapshot(now_label: pd.Timestamp, timeout: float = 8.0) -> tuple[pd.DataFrame, float]:
+def fetch_weather_snapshot(now_label: pd.Timestamp, timeout: float = 5.0) -> tuple[pd.DataFrame, float]:
     response = requests.get(weather_snapshot_url(), timeout=timeout)
     response.raise_for_status()
     return parse_weather_snapshot(response.json(), now_label)

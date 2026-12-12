@@ -18,6 +18,7 @@ from app.data_sources import (
     latest_valid_reading,
     load_pm25_with_fallbacks,
     openmeteo_request_params,
+    _openmeteo_retry_delay,
     parse_openmeteo_cams_payload,
     parse_openmeteo_payload,
     parse_recent_pm25_csv,
@@ -110,6 +111,27 @@ def test_openmeteo_429_retries_after_server_delay(monkeypatch):
     assert len(calls) == 2
     assert frame["pm25"].tolist() == [18.0, 19.0]
     assert parse_openmeteo_cams_payload(payload, pd.Timestamp("2026-12-01 10:00")).index.max() <= pd.Timestamp("2026-12-01 10:00")
+
+
+def test_weather_long_retry_after_falls_back_without_waiting(monkeypatch):
+    calls = []
+    class Response:
+        status_code = 429
+        headers = {"Retry-After": "3600"}
+        def json(self):
+            return {"reason": "shared IP limit"}
+        def raise_for_status(self):
+            raise requests.HTTPError("rate limited", response=self)
+    def fake_get(*args, **kwargs):
+        calls.append(1)
+        return Response()
+    monkeypatch.setattr("app.data_sources.requests.get", fake_get)
+    monkeypatch.setattr("app.data_sources.time.sleep", lambda _: pytest.fail("must not sleep for a long Retry-After"))
+    monkeypatch.setattr("app.data_sources._weather_failure_until", 0.0)
+    with pytest.raises(requests.HTTPError, match="HTTP 429: shared IP limit"):
+        fetch_openmeteo_weather(retries=2)
+    assert len(calls) == 1
+    assert _openmeteo_retry_delay(requests.HTTPError(response=Response()), 0) == 3600.0
 
 
 def test_weather_http_400_reports_status_and_api_reason_without_retry(monkeypatch):
