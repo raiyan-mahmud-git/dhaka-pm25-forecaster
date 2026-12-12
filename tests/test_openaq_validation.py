@@ -57,6 +57,12 @@ def test_network_group_results_cluster_shared_days_and_calculate_matched_levels(
         assert levels["network_a_to_b_mean_ratio"] == 2
         assert levels["network_a_minus_b_mean_gap_ug_m3"] == 50
         assert len(levels["pairwise_monitor_means_on_shared_hours"]) == 1
+        assert metrics["AirGradient · DPHI-C2AHR"][
+            "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae"
+        ] == openaq._clustered_day_ci(a)
+        assert openaq._daily_block_ci(
+            a.actual.to_numpy(), a.model.to_numpy(), a.baseline.to_numpy(), pd.DatetimeIndex(a.index)
+        ) == openaq._clustered_day_ci(a)
 
 
 def test_local_cache_robustness_summary_has_only_aggregates_and_keeps_day_counts():

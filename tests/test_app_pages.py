@@ -133,7 +133,7 @@ def test_seasonal_fallback_page_shows_one_card_without_48h_warning(monkeypatch):
             return record
     monkeypatch.setattr(pages, "st", FakeStreamlit())
     pages._render_forecast({
-        "now": __import__("pandas").Timestamp("2026-12-09 10:00"),
+        "now": __import__("pandas").Timestamp("2026-09-30 10:00"),
         "is_demo": False,
         "baseline_fallback": True,
         "source_warnings": ["Weather unavailable; HTTP 429: shared IP limit; using seasonal averages."],
@@ -141,14 +141,72 @@ def test_seasonal_fallback_page_shows_one_card_without_48h_warning(monkeypatch):
     headers = [args[0] for name, args, _ in calls if name == "subheader"]
     warnings = [args[0] for name, args, _ in calls if name == "warning"]
     markdown = " ".join(str(args[0]) for name, args, _ in calls if name == "markdown")
-    assert headers == ["Seasonal average for December"]
-    assert len(warnings) == 1
+    assert headers == ["Seasonal average for October"]
+    october_notes = [warning for warning in warnings if "October note: no demonstrated skill" in warning]
+    assert len(october_notes) == 1
+    assert "66.8%" in october_notes[0] and "+1.05 µg/m³" in october_notes[0]
     assert "Low confidence" not in markdown
     assert "Night 00–05" in markdown and "Evening 18–23" in markdown
 
 
 def test_live_range_explains_category_span():
     assert pages._category_span_text(140, 60, 240) == "Most likely Very Unhealthy; the range spans Unhealthy to Hazardous."
+
+
+def test_failed_48h_gate_displays_seasonal_average_instead_of_model(monkeypatch):
+    from contextlib import nullcontext
+    import pandas as pd
+
+    calls = []
+    class FakeColumn:
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+        def container(self, *args, **kwargs):
+            return nullcontext()
+
+    class FakeStreamlit:
+        def __getattr__(self, name):
+            if name == "columns":
+                return lambda *args, **kwargs: [FakeColumn(), FakeColumn()]
+            if name == "container":
+                return lambda *args, **kwargs: nullcontext()
+            def record(*args, **kwargs):
+                calls.append((name, args, kwargs))
+            return record
+
+    original_seasonal = pages.seasonal_daily_outlook
+    target24 = pd.Timestamp("2026-12-10")
+    target48 = pd.Timestamp("2026-12-11")
+    seasonal24 = original_seasonal(target24)
+    seasonal48 = original_seasonal(target48)
+    live24 = {**seasonal24, "daily_mean": {
+        **seasonal24["daily_mean"],
+        "lower": seasonal24["daily_mean"]["point"] - 10.0,
+        "upper": seasonal24["daily_mean"]["point"] + 10.0,
+    }}
+    model_outlook = {
+        "24h": {"target_date": target24, "aggregates": live24, "baseline": False, "seasonal": seasonal24},
+        "48h": {"target_date": target48, "aggregates": {**seasonal48, "daily_mean": {**seasonal48["daily_mean"], "point": 999.0, "category": "Hazardous"}}, "baseline": False, "seasonal": seasonal48},
+    }
+    monkeypatch.setattr(pages, "st", FakeStreamlit())
+    monkeypatch.setattr(pages, "load_live_models", lambda: object())
+    monkeypatch.setattr(pages, "daily_outlook_at", lambda *args, **kwargs: {"outlooks": model_outlook})
+    pages._render_forecast({
+        "now": pd.Timestamp("2026-12-09 10:00"), "is_demo": False,
+        "baseline_fallback": False, "weather": pd.DataFrame(),
+        "age_hours": 0.0, "weather_age_hours": 0.0,
+        "weather_source": "test weather source",
+    })
+
+    headings = [args[0] for name, args, _ in calls if name == "subheader"]
+    metrics = [args for name, args, _ in calls if name == "metric"]
+    notices = [args[0] for name, args, _ in calls if name in {"info", "warning"}]
+    assert any("Seasonal average · Day after tomorrow" in heading for heading in headings)
+    assert metrics[1][1] == f"{seasonal48['daily_mean']['point']:.1f} µg/m³"
+    assert metrics[1][1] != "999.0 µg/m³"
+    assert any("Showing the seasonal average for the day after tomorrow, not a model forecast" in note for note in notices)
 
 
 def test_weather_fallback_workflow_is_restricted_and_replaces_one_commit():

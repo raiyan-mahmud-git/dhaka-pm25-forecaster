@@ -634,14 +634,9 @@ def _metric_set(actual: np.ndarray, predicted: np.ndarray, timestamps: pd.Dateti
 
 def _daily_block_ci(actual: np.ndarray, model: np.ndarray, baseline: np.ndarray,
                     timestamps: pd.DatetimeIndex, *, seed: int = 42, draws: int = 2000) -> list[float]:
-    dates = timestamps.normalize().unique()
-    groups = [np.flatnonzero(timestamps.normalize() == day) for day in dates]
-    rng = np.random.default_rng(seed)
-    deltas = np.empty(draws, dtype=float)
-    for i in range(draws):
-        selected = np.concatenate([groups[j] for j in rng.integers(0, len(groups), len(groups))])
-        deltas[i] = np.mean(np.abs(model[selected] - actual[selected])) - np.mean(np.abs(baseline[selected] - actual[selected]))
-    return [float(np.quantile(deltas, 0.025)), float(np.quantile(deltas, 0.975))]
+    """Compatibility wrapper; pooled and network CIs use the same day-cluster helper."""
+    frame = pd.DataFrame({"actual": actual, "model": model, "baseline": baseline}, index=timestamps)
+    return _clustered_day_ci(frame, seed=seed, draws=draws)
 
 
 def _clustered_day_ci(frame: pd.DataFrame, *, seed: int = 42, draws: int = 2000) -> list[float]:
@@ -809,9 +804,7 @@ def _network_group_results(output: list[dict], spatial: dict) -> dict:
                 "model_mae_ug_m3": model_mae,
                 "seasonal_mean_mae_ug_m3": baseline_mae,
                 "mae_difference_model_minus_baseline_ug_m3": model_mae - baseline_mae,
-                "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": _daily_block_ci(
-                    actual, model, baseline, timestamps
-                ),
+                "paired_day_cluster_bootstrap_95pct_ci_model_minus_baseline_mae": _clustered_day_ci(frame),
             }
 
         pair_rows = []

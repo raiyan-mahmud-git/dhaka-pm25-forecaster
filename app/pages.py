@@ -473,6 +473,10 @@ def _render_forecast(context: dict) -> None:
             st.caption(f"Valid for {tomorrow:%A, %d %B %Y} · Asia/Dhaka · train-fitted month/hour averages")
             st.metric("Expected daily mean PM₂.₅", f"{aggregates['daily_mean']['point']:.1f} µg/m³")
             st.markdown(f"<span style='color:{aggregates['daily_mean']['color']};font-weight:700'>● {aggregates['daily_mean']['category']}</span>", unsafe_allow_html=True)
+            if tomorrow.month == 10:
+                st.warning(
+                    "October note: no demonstrated skill in this month. In the 2024 hindcast, the 24h hourly 80% range covered 66.8% of target hours; the daily range covered 76.5% of 17 October days. In the 2026 Smart Air check, model-minus-seasonal MAE was +1.05 µg/m³ (2 monitors, 31 days; point estimate). Treat this seasonal average as a baseline, not a reliable model outlook."
+                )
             part_rows = []
             for name, label in (("night_00_05", "Night 00–05"), ("morning_06_11", "Morning 06–11"), ("afternoon_12_17", "Afternoon 12–17"), ("evening_18_23", "Evening 18–23")):
                 part = aggregates[name]
@@ -501,6 +505,13 @@ def _render_forecast(context: dict) -> None:
                     day["target_date"] = day["target_date"]
                     day["baseline"] = False
                     day["seasonal"] = seasonal_daily_outlook(day["target_date"])
+                if not daily_report.get("adoption_decision", {}).get("horizons", {}).get("48h", {}).get("passes", False):
+                    outlooks["48h"] = {
+                        "target_date": day_after,
+                        "aggregates": seasonal_daily_outlook(day_after),
+                        "baseline": True,
+                        "baseline_reason": "The 48h daily model has no demonstrated improvement over the seasonal average.",
+                    }
             else:
                 # Retain a clear single-hour fallback if the aggregate gate is
                 # absent or fails. Each card names its actual target hour.
@@ -539,16 +550,18 @@ def _render_forecast(context: dict) -> None:
         daily = aggregates["daily_mean"]
         with col.container(key=f"forecast_{horizon}"):
             title = "Tomorrow" if horizon == "24h" else "Day after tomorrow"
-            st.subheader(f"{title} · {target_date:%a, %d %b %Y}")
+            label = "Seasonal average · " if outlook.get("baseline_reason") else ""
+            st.subheader(f"{label}{title} · {target_date:%a, %d %b %Y}")
             st.caption(f"Valid for {target_date:%A, %d %B %Y} · Asia/Dhaka")
             if context["is_demo"]:
                 st.info("Demo mode · these cards use train-fitted seasonal averages, not a live model forecast.")
+            elif outlook.get("baseline") and outlook.get("baseline_reason"):
+                st.warning("Low confidence: the 48h model has no demonstrated improvement over the seasonal average on the 2024 hindcast. Showing the seasonal average for the day after tomorrow, not a model forecast.")
             elif outlook.get("baseline"):
                 st.info("Seasonal baseline · weather input unavailable or stale; this is not a model forecast.")
-            if not context["is_demo"] and horizon == "48h" and not daily_report.get("adoption_decision", {}).get("horizons", {}).get("48h", {}).get("passes", False):
-                st.warning("Low confidence: no demonstrated improvement over the seasonal average on the 2024 hindcast.")
-            elif not context["is_demo"] and not outlook.get("baseline"):
-                st.success("Daily mean passed the paired 2024 weekly-block CI gate." if horizon == "24h" else "Daily model estimate; validation did not demonstrate an improvement over the seasonal average.")
+            if not context["is_demo"] and not outlook.get("baseline"):
+                if horizon == "24h":
+                    st.success("The 24h daily gate passes on the 2024 test only; 2023 validation showed no significant improvement at the tested 01:00 or 15:00 times. Skill depends on forecast quality, and the standalone day-1 proxy showed no improvement.")
             st.metric("Expected daily mean PM₂.₅", f"{daily['point']:.1f} µg/m³")
             st.markdown(f"<span style='color:{daily['color']};font-weight:700'>● {daily['category']}</span>", unsafe_allow_html=True)
             if not outlook.get("baseline"):
@@ -557,11 +570,12 @@ def _render_forecast(context: dict) -> None:
                 seasonal = outlook["seasonal"]["daily_mean"]["point"]
                 pct = (daily["point"] / seasonal - 1) * 100 if seasonal else 0.0
                 st.caption(f"Train-period seasonal mean for this date: {seasonal:.1f} µg/m³ · {pct:+.1f}%")
-                if target_date.month == 10:
-                    october_coverage = {"24h": 76.5, "48h": 70.6}[horizon]
-                    st.warning(f"Daily-range coverage was {october_coverage:.1f}% in October 2024, a single-year observation; post-monsoon means October only here.")
             else:
                 st.caption("Train-period seasonal mean by month and hour; no model interval is available.")
+            if target_date.month == 10:
+                st.warning(
+                    "October note: no demonstrated skill in this month. In the 2024 hindcast, the 24h hourly 80% range covered 66.8% of target hours; the daily range covered 76.5% of 17 October days. In the 2026 Smart Air check, the model-minus-seasonal MAE was +1.05 µg/m³ (2 monitors, 31 days; point estimate). Treat this month's outlook as unreliable."
+                )
             part_rows = []
             for name, label in (("night_00_05", "Night 00–05"), ("morning_06_11", "Morning 06–11"), ("afternoon_12_17", "Afternoon 12–17"), ("evening_18_23", "Evening 18–23")):
                 part = aggregates[name]
@@ -733,6 +747,10 @@ def _render_performance() -> None:
 def _render_about(context: dict) -> None:
     st.title("About / Data")
     st.caption("How forecasts are built, what the inputs mean, and where they can fail.")
+    st.info(
+        "**Start here.** This is a daily PM₂.₅ outlook from modeled Open-Meteo weather and calendar patterns; it is not a live local reading, official AQI, or a safe/unsafe verdict. **Expected accuracy:** the 24h daily mean had 20.52 µg/m³ MAE versus 23.76 for the seasonal baseline on the 2024 hindcast, but did not significantly beat it on 2023 validation. The 48h card shows the seasonal average because its backtest CI includes zero.\n\n"
+        "**Three main limitations:** (1) results depend on weather-forecast quality; the standalone day-1 forecast proxy showed no improvement; (2) training truth comes from one Darussalam station, with no measured check in 2025–2026; (3) October has no demonstrated skill: the 2024 hourly range covered 66.8% of hours and the daily range 76.5% of 17 days, while the 2026 Smart Air monitor comparison was +1.05 µg/m³ model-minus-baseline MAE (2 monitors, 31 days; point estimate)."
+    )
     if context.get("current_pm25") is not None:
         reading_ts = context.get("latest_timestamp") or context["now"]
         st.metric("Current CAMS PM₂.₅ modeled estimate (may differ from local readings)", f"{context['current_pm25']:.1f} µg/m³")
@@ -740,7 +758,7 @@ def _render_about(context: dict) -> None:
     st.subheader("Measured and modeled inputs")
     st.markdown("- **Measured training target and demo sample:** CAMS-BD Darussalam station, Mirpur, Dhaka. Attribution: Ansari and Rafi, [Mendeley Data DOI 10.17632/hwmzyh5w4w/1](https://data.mendeley.com/datasets/hwmzyh5w4w/1), CC BY 4.0. The bundled sample is historical, not live.\n- **Live outlook inputs:** Open-Meteo weather forecast variables and calendar features. The app makes one weather request per uncached page load. If that fails, it tries the latest timestamped `weather.json` from the GitHub `live-data` branch and checks the same two-hour freshness limit; the page labels which source supplied weather. Failures show sanitized HTTP status/reason diagnostics. PM₂.₅ inputs are not used by the deployed live model. An optional current CAMS PM₂.₅ value may be shown as a modeled estimate, may differ from what you see, and is display-only. Attribution: Open-Meteo and CAMS [API documentation](https://open-meteo.com/en/docs/air-quality-api). The separate Dhaka-district CAMS source used only for PM feature experiments is Rahman et al., [Mendeley Data](https://data.mendeley.com/datasets/htz4fhttr4/1), CC BY 4.0.\n- **Weather during training:** Open-Meteo Archive API default Best Match. The cache was incorrectly named and documented as ERA5 because the request omitted `models=era5`; it is not an explicit ERA5-only series. The app uses Open-Meteo forecast weather, with past-side and forecast values aligned to local hour-ending rows.\n- **Historical measured input:** AirNowTech Embassy Dhaka `DK1010001` is retired; transmission stopped in March 2025.")
     st.subheader("Forecast and interval method")
-    st.markdown("The app builds each calendar-day outlook by averaging the 24 hourly predictions for that day; the 24-hour live model predicts tomorrow's hours, while the 48-hour model predicts the day after tomorrow. It also shows night (00–05), morning (06–11), afternoon (12–17), and evening (18–23) means in Asia/Dhaka time. Daily MAE is not comparable with hourly MAE because averaging 24 hours makes the target smoother. The 24h daily-mean hindcast beats the train-period month/hour seasonal-mean baseline under the 2024 paired weekly-block CI using a tested mix of past-side weather and archived Previous Runs forecasts; at 48h, the CI includes zero, so the card is marked low confidence. Daily 80% ranges are calibrated on 2023 validation aggregates. At visit hours other than 01:00 and 15:00, the app applies the nearer tested calibration; those intermediate times were not separately scored. The earlier zero feature difference with Historical Forecast was caused by both caches using default Best Match, not explicit ERA5; details are in `reports/operational_daily_weather_validation.md`. The winter 24h interval covered about 93% of 2024 cases, wider than its 80% target. October coverage was lower in 2024, a single-year observation. This remains a hindcast: there is no measured check for 2025–2026 and no comparison with CAMS's own forecast.")
+    st.markdown("- Each calendar-day forecast averages 24 hourly predictions; day parts are night 00–05, morning 06–11, afternoon 12–17, and evening 18–23 (Asia/Dhaka).\n- Daily MAE is not comparable with hourly MAE because averaging 24 hours makes the daily target smoother.\n- The 2024 24h test CI is below zero at the checked 01:00 and 15:00 visit-time weather mixes. The 2023 validation CI includes zero at both times; Previous Runs data are incomplete for 2023 and the standalone day-1 proxy showed no improvement. Forecast skill therefore depends on weather forecast quality. On the complete Historical Forecast source, 24h daily MAE was 25.15 vs 30.24 µg/m³ in 2023 (paired 95% CI −8.44 to −1.96) and 20.52 vs 23.76 in 2024 (−6.40 to −0.36); 2024 was weaker, but not an obvious overall outlier in this two-year check.\n- The 48h model's 2024 CI includes zero, so the page shows a seasonal average for the day after tomorrow.\n- Daily 80% intervals were calibrated on 2023 aggregates. Other visit times use the nearer tested calibration and were not individually scored.\n- The 24h winter interval covered about 93% of 2024 cases, wider than the 80% target. October has no demonstrated skill: the 2024 hourly 80% range covered 66.8% of target hours, and the daily range covered 76.5% of 17 October days (a single-year observation). In the 2026 Smart Air comparison, 2 monitors across 31 days had a +1.05 µg/m³ model-minus-seasonal MAE difference at 24h (point estimate). October target dates are flagged as unreliable on the Forecast page.\n- There is no measured check in 2025–2026 and no comparison with CAMS's own operational forecast. The earlier zero difference with Historical Forecast came from both sources using Best Match.")
     st.caption("The typical 2024 likely range is about 100 µg/m³ wide and spans about 3 EPA categories.")
     try:
         live_metrics = _read_json(LIVE_METRICS_PATH)
@@ -759,7 +777,8 @@ def _render_about(context: dict) -> None:
                         below_threshold.append((horizon, split, season, rate))
         st.subheader("Underlying hourly-model interval coverage")
         st.caption("Per-hour quantile bounds before they are averaged into the daily cards; likely ranges target about 80% overall coverage and are calibrated on 2023 validation data. These hourly scores use the Archive API's historical Best Match inputs, not the forecast/past source mix scored in the daily table below. Post-monsoon means October only.")
-        st.dataframe(pd.DataFrame(live_rows), hide_index=True, width="stretch")
+        with st.expander("Hourly interval coverage by season"):
+            st.dataframe(pd.DataFrame(live_rows), hide_index=True, width="stretch")
         if below_threshold:
             summary = "; ".join(f"{h} {season} ({split}): {rate:.1f}%" for h, split, season, rate in below_threshold)
             st.warning("Hourly likely-range coverage is more than five points below the 80% target for: " + summary + ". In 2024, October hourly coverage is under 70% at both horizons.")
@@ -789,8 +808,9 @@ def _render_about(context: dict) -> None:
                         "80% range coverage": f"{value['interval']['coverage_pct']:.1f}%",
                     })
         st.subheader("Daily outlook hindcast")
-        st.caption("Daily MAE is not comparable with hourly MAE because averaging 24 hours makes the target smoother. These results use archived Previous Runs forecasts for future issue hours mixed with past-side weather, calibrated on 2023 and scored on 2024; 01:00 and 15:00 represent different amounts of forecast weather. The 24h daily gate passes both checks; 48h remains low confidence. Full day-part and seasonal interval results are in reports/operational_daily_weather_validation.md.")
-        st.dataframe(pd.DataFrame(daily_rows), hide_index=True, width="stretch")
+        st.caption("Daily MAE is not comparable with hourly MAE because averaging 24 hours makes the target smoother. The 2024 24h paired CI passes at 01:00 and 15:00 only; 2023 validation shows no significant gain at either visit time, and its Previous Runs archive is incomplete. The standalone day-1 proxy showed no improvement. Skill depends on forecast quality; 48h has no demonstrated improvement and is displayed as a seasonal average. Full day-part and seasonal results are in reports/operational_daily_weather_validation.md.")
+        with st.expander("Daily outlook hindcast results"):
+            st.dataframe(pd.DataFrame(daily_rows), hide_index=True, width="stretch")
         scorecard = daily_metrics["weather_source_scorecard_2024"]
         source_rows = []
         for label, source_key, horizon in (
@@ -817,7 +837,8 @@ def _render_about(context: dict) -> None:
                                     "Paired CI vs seasonal baseline": f"[{ci[0]:.2f}, {ci[1]:.2f}]",
                                     "80% coverage": round(metric["interval"]["coverage_pct"], 1)})
         st.subheader("Weather-source sensitivity · 2024 daily mean")
-        st.dataframe(pd.DataFrame(source_rows), hide_index=True, width="stretch")
+        with st.expander("Weather-source sensitivity table"):
+            st.dataframe(pd.DataFrame(source_rows), hide_index=True, width="stretch")
         st.caption("Each source's range delta was calibrated on 2023 validation data. Previous Runs day-1/day-2 proxies are about 24/48-hour leads; at the live forecast endpoint, future issue-time weather leads by 1–22 hours at a 01:00 visit and 1–8 hours at a 15:00 visit. Standalone Previous Runs has missing weather fields during 2023 calibration, while the tested mixes retain past-side inputs for non-future issue rows and all t−24h lags. See the operational validation report for source definitions and details.")
     except (OSError, ValueError, KeyError, TypeError):
         st.warning("Daily-outlook backtest metrics could not be loaded.")
@@ -833,7 +854,14 @@ def _render_about(context: dict) -> None:
     st.subheader("Limitations")
     st.markdown("- CAMS Global is a broad model grid, not a monitor at Darussalam; local spikes and spatial differences can be missed.\n- Mendeley and Open-Meteo expose valid-time PM estimates but not per-row CAMS initialization/lead metadata. The alignment uses only values with valid timestamps at or before the issue time, but the historical API does not provide archived run vintages for a strict as-issued replay.\n- CAMS forecast errors vary by year; see the annual source error table in `reports/live_source_decision.md`.\n- Sudden pollution spikes above 400 µg/m³ are often underpredicted. The deployed live-model winter and post-monsoon coverage is shown above; historical station-input coverage is labeled separately.\n- The training target record has a Feb–Jun 2021 measurement gap and comes from one station.\n- Weather inputs are modeled; the forecast is not an official observation or a safe/unsafe health verdict.")
     st.subheader("Terms and updates")
-    st.markdown("Open-Meteo's free API is **non-commercial use only**; see [Open-Meteo terms](https://open-meteo.com/en/terms). CAMS model data attribution is required. The Model Performance page reads a precomputed OpenAQ comparison; nearby monitors are different locations, not Darussalam validation. The refreshed OpenAQ snapshot has sensor metadata dates in 2026 only (Feb 11–Dec 9); returned hourly values are also from 2026. Nine of 12 nearby candidates returned hourly values, three returned none, and all returned histories have complete, untruncated pagination. There is no 2023–2024 overlap with Darussalam. AirGradient describes its outdoor monitors as low-cost, so those readings are indicative rather than reference-grade; OpenAQ does not state the exact device model. Histories are sparse: most returned hours fall in November–December, while three monitors have broader histories beginning in February. Pair-specific monitor means span 69.3–153.9 µg/m³ (spread 84.6). On identical shared hours, the AirGradient-provider DPHI-C2AHR network averages 136.2 µg/m³ versus 100.9 µg/m³ for Smart Air Bangladesh (1.35×; 35.3 µg/m³ gap). The monitors disagree by tens of µg/m³ across sites, so absolute bias against any single monitor is not informative. Follow [OpenAQ terms and attribution](https://docs.openaq.org/about/terms) and the monitor provider's license. AirNow archive data is historical only.\n\nThe timestamp currently selected is **" + context["now"].strftime("%Y-%m-%d %H:%M") + " Asia/Dhaka**. When demo data is shown, this is the historical sample time, not the current time.")
+    st.markdown(
+        "- Open-Meteo's free API is **non-commercial use only**; see [Open-Meteo terms](https://open-meteo.com/en/terms). CAMS model data requires attribution.\n"
+        "- The Model Performance page reads a precomputed OpenAQ comparison. Nearby monitors are different locations, not Darussalam validation. The refreshed snapshot contains 2026 data only (Feb 11–Dec 9), with complete, untruncated pagination and no 2023–2024 overlap with Darussalam.\n"
+        "- AirGradient describes its outdoor monitors as low-cost, so those readings are indicative rather than reference-grade; OpenAQ does not state the exact device model. Histories are sparse, with most returned hours in November–December.\n"
+        "- Pair-specific monitor means span 69.3–153.9 µg/m³. On shared hours, AirGradient-provider DPHI-C2AHR averages 136.2 µg/m³ versus 100.9 µg/m³ for Smart Air Bangladesh (1.35×; 35.3 µg/m³ gap). These networks disagree by tens of µg/m³, so absolute bias against any one monitor is not informative. Network and pooled paired day-clustered CIs use the same builder helper on hourly actual/model/baseline rows before report reduction; the checked-in snapshot keeps summaries only and cannot reproduce those CIs without the original row-level inputs.\n"
+        "- Follow [OpenAQ terms and attribution](https://docs.openaq.org/about/terms) and each provider's license. AirNow archive data is historical only.\n"
+        f"- Selected timestamp: **{context['now']:%Y-%m-%d %H:%M} Asia/Dhaka**. In demo mode this is the historical sample time, not the current time."
+    )
     try:
         openaq_report = _read_json(ROOT_DIR / "reports" / "openaq_comparison.json")
         network_rows = []
@@ -848,14 +876,15 @@ def _render_about(context: dict) -> None:
                 })
         if network_rows:
             st.subheader("OpenAQ comparison by provider network")
-            st.dataframe(pd.DataFrame(network_rows), hide_index=True, width="stretch", column_config={
-                "Hours": st.column_config.NumberColumn("Hours", format="%d", width="small"),
-                "Monitors": st.column_config.NumberColumn("Monitors", format="%d", width="small"),
-                "Model − baseline MAE (µg/m³)": st.column_config.NumberColumn("Model − baseline MAE (µg/m³)", format="%.1f", width="medium"),
-                "95% CI lower": st.column_config.NumberColumn("95% CI lower", format="%.1f", width="small"),
-                "95% CI upper": st.column_config.NumberColumn("95% CI upper", format="%.1f", width="small"),
-            })
-            st.caption("Both networks support lower model MAE than the seasonal baseline at 24h; both 48h intervals include zero. Paired calendar-day bootstrap resamples days while keeping all monitor rows on a sampled day together.")
+            with st.expander("Network-level OpenAQ results"):
+                st.dataframe(pd.DataFrame(network_rows), hide_index=True, width="stretch", column_config={
+                    "Hours": st.column_config.NumberColumn("Hours", format="%d", width="small"),
+                    "Monitors": st.column_config.NumberColumn("Monitors", format="%d", width="small"),
+                    "Model − baseline MAE (µg/m³)": st.column_config.NumberColumn("Model − baseline MAE (µg/m³)", format="%.1f", width="medium"),
+                    "95% CI lower": st.column_config.NumberColumn("95% CI lower", format="%.1f", width="small"),
+                    "95% CI upper": st.column_config.NumberColumn("95% CI upper", format="%.1f", width="small"),
+                })
+            st.caption("Both networks support lower model MAE than the seasonal baseline at 24h; both 48h intervals include zero. The builder computed these CIs from paired hourly actual/model/baseline rows before saving summaries, using the same day-cluster bootstrap helper as the pooled result. The checked-in report has no raw hourly predictions or weather to recompute them.")
         robustness = openaq_report.get("local_cache_robustness", {})
         reproduction = robustness.get("pooled_snapshot_reproduction", {})
         reproduction_rows = []
@@ -871,13 +900,14 @@ def _render_about(context: dict) -> None:
                 })
         if reproduction_rows:
             st.subheader("Pooled snapshot reproduction check")
-            st.dataframe(pd.DataFrame(reproduction_rows), hide_index=True, width="stretch", column_config={
-                "Hours": st.column_config.NumberColumn("Hours", format="%d", width="small"),
-                "Monitors": st.column_config.NumberColumn("Monitors", format="%d", width="small"),
-                "Model − seasonal MAE (µg/m³)": st.column_config.NumberColumn("Model − seasonal MAE (µg/m³)", format="%.1f", width="medium"),
-                "95% CI lower": st.column_config.NumberColumn("95% CI lower", format="%.1f", width="small"),
-                "95% CI upper": st.column_config.NumberColumn("95% CI upper", format="%.1f", width="small"),
-            })
+            with st.expander("Pooled snapshot results"):
+                st.dataframe(pd.DataFrame(reproduction_rows), hide_index=True, width="stretch", column_config={
+                    "Hours": st.column_config.NumberColumn("Hours", format="%d", width="small"),
+                    "Monitors": st.column_config.NumberColumn("Monitors", format="%d", width="small"),
+                    "Model − seasonal MAE (µg/m³)": st.column_config.NumberColumn("Model − seasonal MAE (µg/m³)", format="%.1f", width="medium"),
+                    "95% CI lower": st.column_config.NumberColumn("95% CI lower", format="%.1f", width="small"),
+                    "95% CI upper": st.column_config.NumberColumn("95% CI upper", format="%.1f", width="small"),
+                })
             st.caption(f"The 7-monitor values match the historical report at commit {reproduction.get('earlier_snapshot_commit')}; this is snapshot verification, not a fresh historical weather-model rerun.")
         common = robustness.get("common_window", {})
         if common:
