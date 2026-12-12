@@ -4,6 +4,10 @@ An end-to-end machine learning project that forecasts hourly **PM2.5 (µg/m³)**
 
 > **Project status (2026-12-12):** Live outlooks use modeled Open-Meteo forecast weather and calendar features, not today’s measured PM₂.₅. The 24h daily-mean gate passed on the 2024 test only; the 2023 validation CIs include zero at both tested visit times, and the 2023 Previous Runs data are incomplete. A standalone day-1 forecast proxy showed no improvement, so usefulness depends on the quality of weather forecasts used. The 48h card shows the train-fitted seasonal average because its backtest CI includes zero. Validation is a hindcast, with no measured check for 2025–2026 and no comparison with CAMS’s own operational forecast. October has no demonstrated skill; its 2024 range coverage was low. If weather is stale or unavailable, the app shows a labeled seasonal baseline. See [`reports/operational_daily_weather_validation.md`](reports/operational_daily_weather_validation.md) and [`reports/archive_best_match_vs_era5.md`](reports/archive_best_match_vs_era5.md).
 
+## Live app
+
+Try the [Dhaka Air outlook](https://dhaka-air-forecast.streamlit.app/). If Streamlit has paused the app after inactivity, click **“Yes, get this app back up!”** on the app page and wait for it to wake.
+
 ---
 
 ## 1. Data Sources, Attribution & Usage Terms (**Measured** vs **Modeled**)
