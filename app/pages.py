@@ -42,6 +42,10 @@ METRICS_PATH = ROOT_DIR / "models" / "metrics.json"
 LIVE_METRICS_PATH = ROOT_DIR / "models" / "live_metrics.json"
 ANALYSIS_PATH = ROOT_DIR / "models" / "phase3_analysis.json"
 README_PATH = ROOT_DIR / "README.md"
+OCTOBER_RELIABILITY_NOTE = (
+    "Less reliable in October: limited evidence (13 of 17 October days covered in 2024; "
+    "one 2026 point estimate from 2 monitors)"
+)
 
 
 @st.cache_data(ttl=WEATHER_CACHE_TTL_SECONDS, show_spinner=False)
@@ -474,9 +478,7 @@ def _render_forecast(context: dict) -> None:
             st.metric("Expected daily mean PM₂.₅", f"{aggregates['daily_mean']['point']:.1f} µg/m³")
             st.markdown(f"<span style='color:{aggregates['daily_mean']['color']};font-weight:700'>● {aggregates['daily_mean']['category']}</span>", unsafe_allow_html=True)
             if tomorrow.month == 10:
-                st.warning(
-                    "October note: no demonstrated skill in this month. In the 2024 hindcast, the 24h hourly 80% range covered 66.8% of target hours; the daily range covered 76.5% of 17 October days. In the 2026 Smart Air check, model-minus-seasonal MAE was +1.05 µg/m³ (2 monitors, 31 days; point estimate). Treat this seasonal average as a baseline, not a reliable model outlook."
-                )
+                st.warning(OCTOBER_RELIABILITY_NOTE)
             part_rows = []
             for name, label in (("night_00_05", "Night 00–05"), ("morning_06_11", "Morning 06–11"), ("afternoon_12_17", "Afternoon 12–17"), ("evening_18_23", "Evening 18–23")):
                 part = aggregates[name]
@@ -573,9 +575,7 @@ def _render_forecast(context: dict) -> None:
             else:
                 st.caption("Train-period seasonal mean by month and hour; no model interval is available.")
             if target_date.month == 10:
-                st.warning(
-                    "October note: no demonstrated skill in this month. In the 2024 hindcast, the 24h hourly 80% range covered 66.8% of target hours; the daily range covered 76.5% of 17 October days. In the 2026 Smart Air check, the model-minus-seasonal MAE was +1.05 µg/m³ (2 monitors, 31 days; point estimate). Treat this month's outlook as unreliable."
-                )
+                st.warning(OCTOBER_RELIABILITY_NOTE)
             part_rows = []
             for name, label in (("night_00_05", "Night 00–05"), ("morning_06_11", "Morning 06–11"), ("afternoon_12_17", "Afternoon 12–17"), ("evening_18_23", "Evening 18–23")):
                 part = aggregates[name]
@@ -749,7 +749,7 @@ def _render_about(context: dict) -> None:
     st.caption("How forecasts are built, what the inputs mean, and where they can fail.")
     st.info(
         "**Start here.** This is a daily PM₂.₅ outlook from modeled Open-Meteo weather and calendar patterns; it is not a live local reading, official AQI, or a safe/unsafe verdict. **Expected accuracy:** the 24h daily mean had 20.52 µg/m³ MAE versus 23.76 for the seasonal baseline on the 2024 hindcast, but did not significantly beat it on 2023 validation. The 48h card shows the seasonal average because its backtest CI includes zero.\n\n"
-        "**Three main limitations:** (1) results depend on weather-forecast quality; the standalone day-1 forecast proxy showed no improvement; (2) training truth comes from one Darussalam station, with no measured check in 2025–2026; (3) October has no demonstrated skill: the 2024 hourly range covered 66.8% of hours and the daily range 76.5% of 17 days, while the 2026 Smart Air monitor comparison was +1.05 µg/m³ model-minus-baseline MAE (2 monitors, 31 days; point estimate)."
+        "**Three main limitations:** (1) results depend on weather-forecast quality; the standalone day-1 forecast proxy showed no improvement; (2) training truth comes from one Darussalam station, with no measured check in 2025–2026; (3) " + OCTOBER_RELIABILITY_NOTE + "."
     )
     if context.get("current_pm25") is not None:
         reading_ts = context.get("latest_timestamp") or context["now"]
@@ -758,7 +758,7 @@ def _render_about(context: dict) -> None:
     st.subheader("Measured and modeled inputs")
     st.markdown("- **Measured training target and demo sample:** CAMS-BD Darussalam station, Mirpur, Dhaka. Attribution: Ansari and Rafi, [Mendeley Data DOI 10.17632/hwmzyh5w4w/1](https://data.mendeley.com/datasets/hwmzyh5w4w/1), CC BY 4.0. The bundled sample is historical, not live.\n- **Live outlook inputs:** Open-Meteo weather forecast variables and calendar features. The app makes one weather request per uncached page load. If that fails, it tries the latest timestamped `weather.json` from the GitHub `live-data` branch and checks the same two-hour freshness limit; the page labels which source supplied weather. Failures show sanitized HTTP status/reason diagnostics. PM₂.₅ inputs are not used by the deployed live model. An optional current CAMS PM₂.₅ value may be shown as a modeled estimate, may differ from what you see, and is display-only. Attribution: Open-Meteo and CAMS [API documentation](https://open-meteo.com/en/docs/air-quality-api). The separate Dhaka-district CAMS source used only for PM feature experiments is Rahman et al., [Mendeley Data](https://data.mendeley.com/datasets/htz4fhttr4/1), CC BY 4.0.\n- **Weather during training:** Open-Meteo Archive API default Best Match. The cache was incorrectly named and documented as ERA5 because the request omitted `models=era5`; it is not an explicit ERA5-only series. The app uses Open-Meteo forecast weather, with past-side and forecast values aligned to local hour-ending rows.\n- **Historical measured input:** AirNowTech Embassy Dhaka `DK1010001` is retired; transmission stopped in March 2025.")
     st.subheader("Forecast and interval method")
-    st.markdown("- Each calendar-day forecast averages 24 hourly predictions; day parts are night 00–05, morning 06–11, afternoon 12–17, and evening 18–23 (Asia/Dhaka).\n- Daily MAE is not comparable with hourly MAE because averaging 24 hours makes the daily target smoother.\n- The 2024 24h test CI is below zero at the checked 01:00 and 15:00 visit-time weather mixes. The 2023 validation CI includes zero at both times; Previous Runs data are incomplete for 2023 and the standalone day-1 proxy showed no improvement. Forecast skill therefore depends on weather forecast quality. On the complete Historical Forecast source, 24h daily MAE was 25.15 vs 30.24 µg/m³ in 2023 (paired 95% CI −8.44 to −1.96) and 20.52 vs 23.76 in 2024 (−6.40 to −0.36); 2024 was weaker, but not an obvious overall outlier in this two-year check.\n- The 48h model's 2024 CI includes zero, so the page shows a seasonal average for the day after tomorrow.\n- Daily 80% intervals were calibrated on 2023 aggregates. Other visit times use the nearer tested calibration and were not individually scored.\n- The 24h winter interval covered about 93% of 2024 cases, wider than the 80% target. October has no demonstrated skill: the 2024 hourly 80% range covered 66.8% of target hours, and the daily range covered 76.5% of 17 October days (a single-year observation). In the 2026 Smart Air comparison, 2 monitors across 31 days had a +1.05 µg/m³ model-minus-seasonal MAE difference at 24h (point estimate). October target dates are flagged as unreliable on the Forecast page.\n- There is no measured check in 2025–2026 and no comparison with CAMS's own operational forecast. The earlier zero difference with Historical Forecast came from both sources using Best Match.")
+    st.markdown("- Each calendar-day forecast averages 24 hourly predictions; day parts are night 00–05, morning 06–11, afternoon 12–17, and evening 18–23 (Asia/Dhaka).\n- Daily MAE is not comparable with hourly MAE because averaging 24 hours makes the daily target smoother.\n- The 2024 24h test CI is below zero at the checked 01:00 and 15:00 visit-time weather mixes. The 2023 validation CI includes zero at both times; Previous Runs data are incomplete for 2023 and the standalone day-1 proxy showed no improvement. Forecast skill therefore depends on weather forecast quality. On the complete Historical Forecast source, 24h daily MAE was 25.15 vs 30.24 µg/m³ in 2023 (paired 95% CI −8.44 to −1.96) and 20.52 vs 23.76 in 2024 (−6.40 to −0.36); 2024 was weaker, but not an obvious overall outlier in this two-year check.\n- The 48h model's 2024 CI includes zero, so the page shows a seasonal average for the day after tomorrow.\n- Daily 80% intervals were calibrated on 2023 aggregates. Other visit times use the nearer tested calibration and were not individually scored.\n- The 24h winter interval covered about 93% of 2024 cases, wider than the 80% target. " + OCTOBER_RELIABILITY_NOTE + ". October target dates show this limited-evidence note on the Forecast page.\n- There is no measured check in 2025–2026 and no comparison with CAMS's own operational forecast. The earlier zero difference with Historical Forecast came from both sources using Best Match.")
     st.caption("The typical 2024 likely range is about 100 µg/m³ wide and spans about 3 EPA categories.")
     try:
         live_metrics = _read_json(LIVE_METRICS_PATH)

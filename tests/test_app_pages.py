@@ -142,9 +142,9 @@ def test_seasonal_fallback_page_shows_one_card_without_48h_warning(monkeypatch):
     warnings = [args[0] for name, args, _ in calls if name == "warning"]
     markdown = " ".join(str(args[0]) for name, args, _ in calls if name == "markdown")
     assert headers == ["Seasonal average for October"]
-    october_notes = [warning for warning in warnings if "October note: no demonstrated skill" in warning]
+    october_notes = [warning for warning in warnings if warning == pages.OCTOBER_RELIABILITY_NOTE]
     assert len(october_notes) == 1
-    assert "66.8%" in october_notes[0] and "+1.05 µg/m³" in october_notes[0]
+    assert october_notes[0] == "Less reliable in October: limited evidence (13 of 17 October days covered in 2024; one 2026 point estimate from 2 monitors)"
     assert "Low confidence" not in markdown
     assert "Night 00–05" in markdown and "Evening 18–23" in markdown
 
