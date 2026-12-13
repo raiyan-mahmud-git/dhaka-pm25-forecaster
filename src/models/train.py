@@ -270,7 +270,6 @@ def main() -> None:
         for fset in ("A", "B"):
             fcols = get_feature_cols(fset, horizon)
 
-            # Ridge
             ridge_model, best_alpha = tune_ridge(tr_df[fcols], tr_df[tcol].values)
             va_ridge = np.clip(ridge_model.predict(va_df[fcols]), 0.0, None)
             te_ridge = np.clip(ridge_model.predict(te_df[fcols]), 0.0, None)
@@ -281,7 +280,6 @@ def main() -> None:
                 "test": compute_metrics(te_df[tcol].values, te_ridge),
             }
 
-            # LightGBM
             lgbm_model, best_params = tune_lgbm(tr_df[fcols], tr_df[tcol].values)
             va_lgbm = np.clip(lgbm_model.predict(va_df[fcols]), 0.0, None)
             te_lgbm = np.clip(lgbm_model.predict(te_df[fcols]), 0.0, None)
@@ -343,7 +341,6 @@ def main() -> None:
         h_res["test_shared_rows"] = sh_table
         all_results["horizons"][f"{horizon}h"] = h_res
 
-        # Print summary table
         print(f"Val (N={len(va_df):,}) & Test (N={len(te_df):,}) — Common rows:")
         for bname in ("persistence", "seasonal", "damped_seasonal_anomaly"):
             vm = h_res["baselines"]["val"][bname]

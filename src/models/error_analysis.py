@@ -62,7 +62,6 @@ def run_shap_and_importance(models: dict, va_dfs: dict) -> dict:
         explainer = shap.TreeExplainer(model)
         shap_vals = explainer.shap_values(X_sample)
 
-        # Beeswarm plot
         plt.figure(figsize=(10, 6.5))
         shap.summary_plot(shap_vals, X_sample, max_display=15, show=False)
         plt.title(f"SHAP Summary (LightGBM Set A, t+{horizon}h, Validation Sample)")
@@ -70,7 +69,6 @@ def run_shap_and_importance(models: dict, va_dfs: dict) -> dict:
         plt.savefig(FIGURES_DIR / f"0{5 + idx}_shap_summary_{horizon}h.png", dpi=150)
         plt.close()
 
-        # Mean |SHAP| + gain importance
         mean_abs_shap = np.abs(shap_vals).mean(axis=0)
         s_imp = pd.Series(mean_abs_shap, index=FEATURE_COLS_A).sort_values(ascending=False)
         imp_summary[horizon] = s_imp.head(15).round(3).to_dict()

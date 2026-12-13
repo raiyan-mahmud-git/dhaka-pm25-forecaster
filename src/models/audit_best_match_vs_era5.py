@@ -30,7 +30,6 @@ API_VARIABLES = {
 
 
 def _explicit_payload(year: int, session: requests.Session) -> dict:
-    # 2023/24 were previously downloaded specifically with models=era5.
     path = RAW / f"explicit_era5_{year}.json"
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
