@@ -185,9 +185,9 @@ For full plain-language error analysis, see [reports/findings.md](reports/findin
 
 The app has four pages: **Forecast**, **History Explorer**, **Model Performance**, and **About / Data**. The forecast page uses stable, date-labeled daily cards for tomorrow and the day after tomorrow, including four day-part means; the sidebar **Dark mode** toggle switches the dashboard colors. Live forecasts use separate weather/calendar-only models with a **Likely range (about 80%)** for the daily mean. They do not use today’s measured PM₂.₅. An optional CAMS PM₂.₅ estimate is kept on About / Data only; it is display-only and may differ from a local reading. The old measured-input models remain available for historical/demo analysis. The Streamlit dashboard implementation was contributed by [@4-22](https://github.com/4-22).
 
-![Forecast page preview](docs/screenshots/forecast-demo.png)
+![Forecast page preview showing the daily outlook, likely range, day-part summaries, and seasonal-average fallback for the 48-hour horizon](docs/screenshots/forecast-demo.png)
 
-*Preview screenshot showing a labeled simulated fallback. The value shown is not a live reading.*
+*Example dashboard view captured on 13 Dec 2026. Forecast values are model estimates for the dates shown; they are not monitor readings or a guarantee that the external weather service is currently available.*
 
 ### Run locally
 
@@ -287,4 +287,4 @@ To enable the fallback, push this workflow to the repository's default branch. I
 4. Leave `LIVE_PM25_CSV_URL` and `OPENMETEO_FALLBACK_URL` unset for the default setup. The live model uses Open-Meteo weather forecast variables and needs no API key for non-commercial use. Optional current CAMS PM display also needs no token. Confirm the deployment complies with Open-Meteo's terms and displays attribution.
 5. Do not re-enable the retired AirNow workflow; it does not update the app's live input.
 
-The screenshot above documents the offline/demo state. It does not show a live forecast or prove the external feeds are currently available.
+The screenshot above shows an example forecast-page state. It does not prove the external feeds are currently available at the time you view this README.
