@@ -112,7 +112,6 @@ def run_pred_vs_actual(models: dict, te_dfs: dict) -> dict:
             "n_ge_225_5": int(vhigh_mask.sum()),
         }
 
-        # Plot time series (daily mean) + hourly scatter
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5), gridspec_kw={"width_ratios": [1.5, 1]})
         df_plot = pd.DataFrame({"actual": y_true, "pred": y_pred}, index=target_ts).resample("D").mean()
         ax1.plot(df_plot.index, df_plot["actual"], label="Actual (Measured)", color="#1f77b4", linewidth=1.1)
