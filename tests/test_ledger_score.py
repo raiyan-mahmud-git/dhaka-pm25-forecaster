@@ -1,6 +1,8 @@
 from datetime import date, datetime, timezone
 
-from src.data.score_ledger import fetch_monitor_day, active_monitors, default_target_date
+import pandas as pd
+
+from src.data.score_ledger import fetch_monitor_day, active_monitors, pending_monitor_days, main
 
 
 class Response:
@@ -39,7 +41,31 @@ def test_active_monitor_selection_uses_recent_nonempty_records():
     assert [monitor["monitor_id"] for monitor in monitors] == ["1"]
 
 
-def test_default_target_date_uses_previous_dhaka_day_at_utc_schedule():
-    # 18:20 UTC is 00:20 the next calendar day in Dhaka.
-    now = datetime(2026, 12, 22, 18, 20, tzinfo=timezone.utc)
-    assert default_target_date(now) == date(2026, 12, 22)
+def test_pending_score_days_catches_up_and_retries_too_few_hours_for_five_days():
+    issued = pd.DataFrame({"target_date_24h": ["2026-12-17", "2026-12-18", "2026-12-22", "2026-12-23"]})
+    observed = pd.DataFrame([
+        {"target_date": "2026-12-17", "monitor_id": "1", "status": "too_few_hours"},
+        {"target_date": "2026-12-18", "monitor_id": "1", "status": "too_few_hours"},
+        {"target_date": "2026-12-21", "monitor_id": "1", "status": "ok"},
+    ])
+    monitors = [{"monitor_id": "1"}]
+    now = datetime(2026, 12, 23, 6, 0, tzinfo=timezone.utc)  # noon Dhaka
+    fetches, finalize = pending_monitor_days(issued, observed, monitors, now=now)
+    assert [(day.isoformat(), monitor["monitor_id"]) for day, monitor in fetches] == [("2026-12-18", "1"), ("2026-12-22", "1")]
+    assert finalize == [(date(2026, 12, 17), "1")]
+
+
+def test_empty_api_key_skips_without_touching_ledger(monkeypatch, tmp_path, capsys):
+    import src.data.score_ledger as scorer
+
+    root = tmp_path
+    ledger_dir = root / "data" / "ledger"
+    ledger_dir.mkdir(parents=True)
+    issued = ledger_dir / "issued.csv"
+    issued.write_text("sentinel", encoding="utf-8")
+    monkeypatch.setattr(scorer, "ROOT_DIR", root)
+    monkeypatch.delenv("OPENAQ_API_KEY", raising=False)
+    monkeypatch.setattr("sys.argv", ["score_ledger"])
+    assert main() == 0
+    assert capsys.readouterr().out.strip() == "skipped: no key"
+    assert issued.read_text(encoding="utf-8") == "sentinel"

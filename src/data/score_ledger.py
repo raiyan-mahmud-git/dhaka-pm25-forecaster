@@ -20,16 +20,6 @@ API = "https://api.openaq.org/v3"
 FIELDS = ["target_date", "monitor_id", "monitor", "provider", "license", "units", "daily_mean_ug_m3", "valid_hours", "status", "attribution"]
 
 
-def default_target_date(now: datetime | None = None) -> date:
-    """Return the previous completed Asia/Dhaka calendar day."""
-    local_now = now or datetime.now(ZoneInfo("Asia/Dhaka"))
-    if local_now.tzinfo is None:
-        local_now = local_now.replace(tzinfo=ZoneInfo("Asia/Dhaka"))
-    else:
-        local_now = local_now.astimezone(ZoneInfo("Asia/Dhaka"))
-    return local_now.date() - timedelta(days=1)
-
-
 def active_monitors(report: dict) -> list[dict]:
     rows = []
     for item in report.get("locations", []):
@@ -108,16 +98,75 @@ def score_day(target_date: date, monitors: list[dict], api_key: str, *, session=
     return rows
 
 
+def pending_monitor_days(issued: pd.DataFrame, observed: pd.DataFrame, monitors: list[dict], *, now: datetime | None = None) -> tuple[list[tuple[date, dict]], list[tuple[date, str]]]:
+    """Return fetches and too-few-hour rows that have aged past the retry window."""
+    local_now = now or datetime.now(ZoneInfo("Asia/Dhaka"))
+    if local_now.tzinfo is None:
+        local_now = local_now.replace(tzinfo=ZoneInfo("Asia/Dhaka"))
+    else:
+        local_now = local_now.astimezone(ZoneInfo("Asia/Dhaka"))
+    completed_through = local_now.date() - timedelta(days=1)
+    target_dates: set[date] = set()
+    for col in ("target_date_24h", "target_date_48h"):
+        if col in issued:
+            target_dates.update(pd.to_datetime(issued[col], errors="coerce").dropna().dt.date)
+    scored = {}
+    if not observed.empty and {"target_date", "monitor_id", "status"}.issubset(observed.columns):
+        for row in observed.to_dict("records"):
+            try:
+                scored[(date.fromisoformat(str(row["target_date"])), str(row["monitor_id"]))] = str(row["status"])
+            except (TypeError, ValueError):
+                continue
+    to_fetch, to_finalize = [], []
+    for target in sorted(day for day in target_dates if day <= completed_through):
+        age = (local_now.date() - target).days
+        for monitor in monitors:
+            monitor_id = str(monitor["monitor_id"])
+            status = scored.get((target, monitor_id))
+            if status is None or (status == "too_few_hours" and age <= 5):
+                to_fetch.append((target, monitor))
+            elif status == "too_few_hours" and age > 5:
+                to_finalize.append((target, monitor_id))
+    return to_fetch, to_finalize
+
+
+def mark_final_too_few_hours(output: Path, keys: list[tuple[date, str]]) -> None:
+    if not keys or not output.exists():
+        return
+    with output.open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    finalize = {(day.isoformat(), monitor_id) for day, monitor_id in keys}
+    for row in rows:
+        if (row.get("target_date"), str(row.get("monitor_id"))) in finalize and row.get("status") == "too_few_hours":
+            row["status"] = "final_too_few_hours"
+    with output.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--target-date", type=date.fromisoformat, default=default_target_date())
     parser.add_argument("--issued", type=Path, default=ROOT_DIR / "data/ledger/issued.csv")
     parser.add_argument("--output", type=Path, default=ROOT_DIR / "data/ledger/observed.csv")
     args = parser.parse_args()
     key = os.environ.get("OPENAQ_API_KEY", "")
+    if not key:
+        print("skipped: no key")
+        return 0
+    if not args.issued.exists():
+        print("ledger_score no issued ledger yet")
+        return 0
     report = json.loads((ROOT_DIR / "reports/openaq_comparison.json").read_text(encoding="utf-8"))
-    rows = score_day(args.target_date, active_monitors(report), key, output=args.output)
-    print(f"ledger_score target_date={args.target_date} monitors={len(rows)} qualifying={sum(r['status'] == 'ok' for r in rows)}")
+    monitors = active_monitors(report)
+    issued = pd.read_csv(args.issued)
+    observed = pd.read_csv(args.output) if args.output.exists() else pd.DataFrame(columns=FIELDS)
+    fetches, finalize = pending_monitor_days(issued, observed, monitors)
+    rows = []
+    for target, monitor in fetches:
+        rows.extend(score_day(target, [monitor], key, output=args.output))
+    mark_final_too_few_hours(args.output, finalize)
+    print(f"ledger_score monitor_days={len(rows)} qualifying={sum(r['status'] == 'ok' for r in rows)} finalized={len(finalize)}")
     return 0
 
 
