@@ -6,44 +6,34 @@ from src.data import issue_ledger as ledger
 from app.data_sources import parse_openmeteo_payload
 
 
-def _fake_outlook(*args, **kwargs):
-    def aggregate(value):
-        return {
-            "daily_mean": {"point": value, "lower": value - 10, "upper": value + 10},
-            "night_00_05": {"point": value - 3},
-            "morning_06_11": {"point": value - 1},
-            "afternoon_12_17": {"point": value + 1},
-            "evening_18_23": {"point": value + 3},
-        }
-    return {
-        "24h": {"target_date": pd.Timestamp("2026-12-20"), "aggregates": aggregate(100)},
-        "48h": {"target_date": pd.Timestamp("2026-12-21"), "aggregates": aggregate(110)},
-    }
+def _synthetic_openmeteo_weather():
+    starts = pd.date_range("2026-12-13 00:00", periods=24 * 11, freq="h")
+    hours = list(range(len(starts)))
+    return parse_openmeteo_payload({"hourly": {
+        "time": starts.strftime("%Y-%m-%dT%H:%M").tolist(),
+        "temperature_2m": [21 + (hour % 24) / 5 for hour in hours],
+        "relative_humidity_2m": [60 + hour % 20 for hour in hours],
+        "wind_speed_10m": [1 + (hour % 7) / 3 for hour in hours],
+        "wind_direction_10m": [hour % 360 for hour in hours],
+        "precipitation": [0.2 if hour % 13 == 0 else 0 for hour in hours],
+        "surface_pressure": [1005 + (hour % 12) / 3 for hour in hours],
+    }})
 
 
 def test_issue_ledger_success_uses_shared_daily_inference(monkeypatch, tmp_path):
-    calls = []
-    monkeypatch.setattr(ledger, "daily_outlook_at", lambda *a, **k: (calls.append((a, k)) or _fake_outlook()))
-    monkeypatch.setattr(ledger, "load_live_models", lambda: object())
-    monkeypatch.setattr(ledger, "seasonal_daily_outlook", lambda date: {"daily_mean": {"point": 90 if date.day == 20 else 95}, "night_00_05": {}, "morning_06_11": {}, "afternoon_12_17": {}, "evening_18_23": {}})
     now = datetime(2026, 12, 18, 19, 17, tzinfo=timezone.utc)
-    # Exact index convention from parse_openmeteo_payload: naive Dhaka labels,
-    # shifted from source-hour starts to local hour-ending timestamps.
-    weather = parse_openmeteo_payload({"hourly": {
-        "time": ["2026-12-18T23:00"],
-        "temperature_2m": [25], "relative_humidity_2m": [70], "wind_speed_10m": [2],
-        "wind_direction_10m": [180], "precipitation": [0], "surface_pressure": [1000],
-    }})
-    assert weather.index.equals(pd.DatetimeIndex(["2026-12-19 00:00"], name="timestamp"))
+    weather = _synthetic_openmeteo_weather()
+    assert weather.index.name == "timestamp" and weather.index.tz is None
+    assert {"era5_temp", "era5_rh", "era5_ws", "era5_wd", "era5_precip", "era5_pressure", "weather_data_type"}.issubset(weather.columns)
     row = ledger.issue_row(now, weather_loader=lambda: weather)
     assert row["status"] == "issued"
     assert row["flags"] == ""
     assert row["nominal_slot"] == "01:00"
     assert row["issued_at_local"] == "2026-12-19T01:17:00+06:00"
-    assert row["forecast_24h_mean"] == 100
-    assert row["seasonal_24h_mean"] == 90
-    assert calls
-    assert calls[0][0][1] == pd.Timestamp("2026-12-19 01:00")
+    assert row["target_date_24h"] == "2026-12-20"
+    assert row["target_date_48h"] == "2026-12-21"
+    assert 5 < row["forecast_24h_mean"] < 400
+    assert 5 < row["forecast_48h_mean"] < 400
     assert ledger.append_issue(tmp_path / "issued.csv", row)
     assert not ledger.append_issue(tmp_path / "issued.csv", row)
 
@@ -124,10 +114,7 @@ def test_final_failed_attempt_writes_failure_row(monkeypatch, tmp_path):
 
 
 def test_final_attempt_accepts_and_flags_aged_snapshot(monkeypatch):
-    monkeypatch.setattr(ledger, "daily_outlook_at", lambda *a, **k: _fake_outlook())
-    monkeypatch.setattr(ledger, "seasonal_daily_outlook", lambda date: {"daily_mean": {"point": 90}})
-    monkeypatch.setattr(ledger, "load_live_models", lambda: object())
-    weather = pd.DataFrame({"era5_temp": [25]}, index=pd.DatetimeIndex(["2026-12-19 00:00"]))
+    weather = _synthetic_openmeteo_weather()
     def fail(*args, **kwargs):
         raise RuntimeError("mocked HTTP 429")
     row = ledger.issue_row(
@@ -141,4 +128,20 @@ def test_final_attempt_accepts_and_flags_aged_snapshot(monkeypatch):
     assert row["weather_source"] == "github-weather-snapshot"
     assert row["weather_age_hours"] == 3.25
     assert "snapshot_aged" in row["flags"]
+    assert 5 < row["forecast_24h_mean"] < 400
+
+
+def test_inference_failure_emits_traceback_and_sanitized_status(monkeypatch, capsys):
+    monkeypatch.setattr(ledger, "daily_outlook_at", lambda *args, **kwargs: (_ for _ in ()).throw(KeyError("broken parse C:\\private\\model.bin")))
+    weather = _synthetic_openmeteo_weather()
+    row = ledger.issue_row(
+        datetime(2026, 12, 18, 19, 17, tzinfo=timezone.utc),
+        weather_loader=lambda: weather,
+    )
+    captured = capsys.readouterr()
+    assert row["status"] == "inference_failed"
+    assert row["weather_error"].startswith("KeyError:")
+    assert len(row["weather_error"]) <= 300
+    assert "C:\\private\\model.bin" not in row["weather_error"]
+    assert "Traceback (most recent call last)" in captured.err
 

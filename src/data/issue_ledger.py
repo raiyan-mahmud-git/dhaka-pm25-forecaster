@@ -6,6 +6,9 @@ import argparse
 import csv
 import hashlib
 import json
+import re
+import sys
+import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -49,6 +52,19 @@ def _slot(local_now: datetime) -> str:
     return min(("01:00", "15:00"), key=lambda value: min(abs(local_now.hour - int(value[:2])), 24 - abs(local_now.hour - int(value[:2]))))
 
 
+def _inference_failure(row: dict, exc: Exception) -> None:
+    traceback.print_exc(file=sys.stderr)
+    message = " ".join(str(exc).split())
+    message = re.sub(r"(?:[A-Za-z]:[\\/]|/)(?:[^\\/\s:]+[\\/])*[^\\/\s:]*", "<path>", message)
+    row["status"] = "inference_failed"
+    row["weather_error"] = f"{type(exc).__name__}: {message}"[:300]
+
+
+def _is_parse_failure(exc: Exception) -> bool:
+    parse_errors = (ValueError, TypeError, KeyError, AttributeError)
+    return isinstance(exc, parse_errors) or isinstance(getattr(exc, "__cause__", None), parse_errors)
+
+
 def issue_row(now_utc: datetime | None = None, *, weather_loader=None, snapshot_loader=None, models=None, calibration=None, model_commit="unknown", final=False, max_snapshot_age_hours=2.0) -> dict:
     now_utc = now_utc or datetime.now(timezone.utc)
     if now_utc.tzinfo is None:
@@ -67,19 +83,30 @@ def issue_row(now_utc: datetime | None = None, *, weather_loader=None, snapshot_
     weather_error = ""
     try:
         weather = weather_loader()
-        source = "open-meteo-forecast"
-        weather.index = pd.DatetimeIndex(weather.index)
-        if weather.index.tz is not None:
-            weather.index = weather.index.tz_convert(LOCAL).tz_localize(None)
-        current = weather.index[weather.index <= inference_now]
-        age = max(0.0, (inference_now - current.max()).total_seconds() / 3600) if len(current) else 999.0
     except Exception as exc:
+        if _is_parse_failure(exc):
+            _inference_failure(row, exc)
+            return row
         weather_error = describe_openmeteo_error(exc)
         try:
             weather, age = snapshot_loader(inference_now)
             source = "github-weather-snapshot"
         except Exception as snapshot_exc:
-            row["weather_error"] = (weather_error + "; snapshot: " + describe_openmeteo_error(snapshot_exc))[:500]
+            if _is_parse_failure(snapshot_exc):
+                _inference_failure(row, snapshot_exc)
+            else:
+                row["weather_error"] = (weather_error + "; snapshot: " + describe_openmeteo_error(snapshot_exc))[:300]
+            return row
+    else:
+        source = "open-meteo-forecast"
+        try:
+            weather.index = pd.DatetimeIndex(weather.index)
+            if weather.index.tz is not None:
+                weather.index = weather.index.tz_convert(LOCAL).tz_localize(None)
+            current = weather.index[weather.index <= inference_now]
+            age = max(0.0, (inference_now - current.max()).total_seconds() / 3600) if len(current) else 999.0
+        except Exception as exc:
+            _inference_failure(row, exc)
             return row
     row["weather_source"] = source
     row["weather_age_hours"] = round(float(age), 3)
@@ -91,21 +118,22 @@ def issue_row(now_utc: datetime | None = None, *, weather_loader=None, snapshot_
     try:
         result = daily_outlook_at(weather, inference_now, models=models or load_live_models(), calibration=calibration)
         for horizon in (24, 48):
-            outlook = result[f"{horizon}h"]["aggregates"]
+            outlook_result = result["outlooks"][f"{horizon}h"]
+            outlook = outlook_result["aggregates"]
+            row[f"target_date_{horizon}h"] = pd.Timestamp(outlook_result["target_date"]).date().isoformat()
             prefix = f"forecast_{horizon}h"
             row[f"{prefix}_mean"] = outlook["daily_mean"]["point"]
             row[f"{prefix}_lower"] = outlook["daily_mean"]["lower"]
             row[f"{prefix}_upper"] = outlook["daily_mean"]["upper"]
             row[f"{prefix}_dayparts_json"] = json.dumps({k: v["point"] for k, v in outlook.items() if k != "daily_mean"}, separators=(",", ":"))
-            baseline = seasonal_daily_outlook(result[f"{horizon}h"]["target_date"])
+            baseline = seasonal_daily_outlook(outlook_result["target_date"])
             row[f"seasonal_{horizon}h_mean"] = baseline["daily_mean"]["point"]
         if source == "github-weather-snapshot" and age > 2:
             flags = [value for value in row["flags"].split(";") if value]
             row["flags"] = ";".join(dict.fromkeys([*flags, "snapshot_aged"]))
         row["status"] = "issued"
     except Exception as exc:
-        row["status"] = "weather_failed"
-        row["weather_error"] = (str(row["weather_error"]) + "; inference: " + type(exc).__name__)[:500]
+        _inference_failure(row, exc)
     return row
 
 
