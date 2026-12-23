@@ -1,0 +1,113 @@
+"""Summarize operational forecast errors against each monitor's own daily data."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from src.config import ROOT_DIR
+
+MIN_DAYS = 30
+
+
+def _network(provider: str) -> str:
+    if "airgradient" in str(provider).casefold():
+        return "AirGradient-provider DPHI-C2AHR"
+    return str(provider or "Unknown provider")
+
+
+def _paired_ci(frame: pd.DataFrame, *, draws: int, seed: int) -> list[float] | None:
+    days = frame["target_date"].unique()
+    if len(days) < MIN_DAYS:
+        return None
+    rng = np.random.default_rng(seed)
+    grouped = {day: frame.loc[frame["target_date"] == day, "delta"].to_numpy(float) for day in days}
+    values = np.empty(draws)
+    for i in range(draws):
+        chosen = rng.choice(days, size=len(days), replace=True)
+        values[i] = np.mean(np.concatenate([grouped[day] for day in chosen]))
+    return [float(x) for x in np.quantile(values, [0.025, 0.975])]
+
+
+def report_from_frames(issued: pd.DataFrame, observed: pd.DataFrame, *, min_days: int = MIN_DAYS, draws: int = 2000, seed: int = 42) -> dict:
+    issued = issued.copy()
+    observed = observed.copy()
+    for frame in (issued, observed):
+        if "target_date" in frame:
+            frame["target_date"] = pd.to_datetime(frame["target_date"], errors="coerce").dt.strftime("%Y-%m-%d")
+    if not issued.empty:
+        issued["target_date_24h"] = pd.to_datetime(issued["target_date_24h"], errors="coerce").dt.strftime("%Y-%m-%d")
+        issued["target_date_48h"] = pd.to_datetime(issued["target_date_48h"], errors="coerce").dt.strftime("%Y-%m-%d")
+    output = {"status": "ok", "minimum_days_for_interpretation": min_days, "comparison_note": "Errors are calculated within each monitor against its own observations; monitor level differences are not compared.", "horizons": {}}
+    for horizon in (24, 48):
+        forecast_date_col = f"target_date_{horizon}h"
+        point_col, base_col = f"forecast_{horizon}h_mean", f"seasonal_{horizon}h_mean"
+        lower_col, upper_col = f"forecast_{horizon}h_lower", f"forecast_{horizon}h_upper"
+        horizon_out = {}
+        for slot in sorted(set(issued.get("nominal_slot", pd.Series(dtype=str)).dropna().astype(str)) | {"01:00", "15:00"}):
+            forecasts = issued.loc[issued.get("nominal_slot", pd.Series(index=issued.index, dtype=str)).astype(str) == slot].copy() if not issued.empty else pd.DataFrame()
+            expected = forecasts[[forecast_date_col, "status"]].rename(columns={forecast_date_col: "target_date"}) if not forecasts.empty else pd.DataFrame(columns=["target_date", "status"])
+            obs = observed.copy()
+            joined = obs.merge(forecasts, left_on="target_date", right_on=forecast_date_col, how="left", suffixes=("", "_forecast")) if not obs.empty else pd.DataFrame()
+            if not joined.empty:
+                joined["network"] = joined["provider"].map(_network)
+                joined["missing_forecast"] = joined["status_forecast"].ne("issued") | joined[point_col].isna()
+                good = joined.loc[(joined["status"] == "ok") & ~joined["missing_forecast"]].copy()
+                good["observed"] = pd.to_numeric(good["daily_mean_ug_m3"], errors="coerce")
+                good["model"] = pd.to_numeric(good[point_col], errors="coerce")
+                good["baseline"] = pd.to_numeric(good[base_col], errors="coerce")
+                good["delta"] = (good["model"] - good["observed"]).abs() - (good["baseline"] - good["observed"]).abs()
+                low = pd.to_numeric(good[lower_col], errors="coerce")
+                high = pd.to_numeric(good[upper_col], errors="coerce")
+                good["covered"] = (good["observed"] >= low) & (good["observed"] <= high)
+            else:
+                good = pd.DataFrame(columns=["target_date", "network", "delta", "covered"])
+            missing_count = int(joined["missing_forecast"].sum()) if not joined.empty else int(len(obs))
+
+            def summarize(part: pd.DataFrame, key: str) -> dict:
+                days = int(part["target_date"].nunique()) if not part.empty else 0
+                ready = days >= min_days
+                return {"status": "ready" if ready else "collecting", "days_scored": days, "monitor_days_scored": int(len(part)), "mae_difference_model_minus_seasonal": float(part["delta"].mean()) if ready else None, "paired_day_clustered_95pct_ci": _paired_ci(part, draws=draws, seed=seed + horizon + len(key)) if ready else None, "range_coverage_pct": float(part["covered"].mean() * 100) if ready else None}
+
+            groups = {"pooled": good}
+            if not good.empty:
+                for network, data in good.groupby("network"):
+                    groups[f"network:{network}"] = data
+                for monitor_id, data in good.groupby("monitor_id"):
+                    groups[f"monitor:{monitor_id}"] = data
+            summaries = {name: summarize(frame, name) for name, frame in groups.items()}
+            monthly = []
+            if not good.empty:
+                good["month"] = good["target_date"].str[:7]
+                for month, data in good.groupby("month"):
+                    days = int(data["target_date"].nunique())
+                    monthly.append({"month": month, "monitor_days": int(len(data)), "days": days, "coverage_pct": round(float(data["covered"].mean() * 100), 2), "flag": "fewer_than_20_days" if days < 20 else None})
+            horizon_out[slot] = {"summaries": summaries, "coverage_by_month": monthly, "missing_forecast_count": missing_count}
+        output["horizons"][f"{horizon}h"] = horizon_out
+    return output
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--issued", type=Path, default=ROOT_DIR / "data/ledger/issued.csv")
+    parser.add_argument("--observed", type=Path, default=ROOT_DIR / "data/ledger/observed.csv")
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    if not args.issued.exists() or not args.observed.exists():
+        result = {"status": "collecting", "message": "No complete operational ledger data yet."}
+    else:
+        result = report_from_frames(pd.read_csv(args.issued), pd.read_csv(args.observed))
+    text = json.dumps(result, indent=2, allow_nan=False)
+    if args.output:
+        args.output.write_text(text + "\n", encoding="utf-8")
+    else:
+        print(text)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
