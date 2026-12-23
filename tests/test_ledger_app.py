@@ -43,7 +43,8 @@ def test_operational_tables_convert_to_arrow(monkeypatch):
     days = pd.date_range("2026-11-01", periods=30, freq="D").strftime("%Y-%m-%d")
     issued = pd.DataFrame([{
         "nominal_slot": "01:00", "target_date_24h": day, "target_date_48h": day,
-        "status": "issued", "forecast_24h_mean": 40, "forecast_24h_lower": 20, "forecast_24h_upper": 60,
+        "status": "issued", "weather_source": "github-weather-snapshot", "flags": "snapshot_aged",
+        "forecast_24h_mean": 40, "forecast_24h_lower": 20, "forecast_24h_upper": 60,
         "seasonal_24h_mean": 45, "forecast_48h_mean": 42, "forecast_48h_lower": 20,
         "forecast_48h_upper": 60, "seasonal_48h_mean": 45,
     } for day in days])
@@ -52,11 +53,15 @@ def test_operational_tables_convert_to_arrow(monkeypatch):
         "license": "CC BY 4.0", "units": "µg/m³", "daily_mean_ug_m3": 50,
         "valid_hours": 24, "status": "ok", "attribution": "OpenAQ",
     } for day in days])
+    captions = []
     class FakeStreamlit:
         def __getattr__(self, name):
             if name == "dataframe":
                 return lambda frame, *args, **kwargs: pa.Table.from_pandas(frame, preserve_index=False)
+            if name == "caption":
+                return lambda value, *args, **kwargs: captions.append(value)
             return lambda *args, **kwargs: None
     monkeypatch.setattr(pages, "st", FakeStreamlit())
     monkeypatch.setattr(pages, "_cached_ledger_frames", lambda: (issued, observed))
     pages._render_operational_record()
+    assert any("Forecasts that used a snapshot more than 2 hours old: 30" in caption for caption in captions)
