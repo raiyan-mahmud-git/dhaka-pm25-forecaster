@@ -34,6 +34,8 @@ from app.inference import (
     seasonal_baseline_forecast,
     seasonal_daily_outlook,
 )
+from app.ledger_sources import fetch_ledger_frames
+from src.analysis.ledger_report import report_from_frames
 from src.config import EPA_PM25_CATEGORIES, FIGURES_DIR, ROOT_DIR
 from src.features.build_features import pm25_to_epa_category
 
@@ -46,6 +48,11 @@ OCTOBER_RELIABILITY_NOTE = (
     "Less reliable in October: limited evidence (13 of 17 October days covered in 2024; "
     "one 2026 point estimate from 2 monitors)"
 )
+
+
+@st.cache_data(ttl=1800, show_spinner=False)
+def _cached_ledger_frames() -> tuple[pd.DataFrame, pd.DataFrame]:
+    return fetch_ledger_frames()
 
 
 @st.cache_data(ttl=WEATHER_CACHE_TTL_SECONDS, show_spinner=False)
@@ -671,6 +678,7 @@ def _render_performance() -> None:
     if gate_rows.get("48h", {}).get("status") == "low_confidence":
         st.warning("48h is low confidence: no demonstrated improvement over the seasonal average on the 2024 hindcast; its paired 95% CI includes zero.")
     _render_openaq_comparison()
+    _render_operational_record()
     st.subheader("Measured-input historical Set A model")
     st.caption("The results below describe the historical measured-Darussalam-input Set A model; these metrics are not the live weather/calendar scores.")
     published = _load_published_summary()
@@ -968,6 +976,40 @@ def _render_about(context: dict) -> None:
                 st.caption("Seasonal baseline MAE is recomputed from cached readings and the train-fitted month/hour means. Seasonal and leave-one-out values are point estimates; no confidence intervals are available in the local hourly-weather cache.")
     except (OSError, ValueError, KeyError, TypeError):
         st.info("OpenAQ network-level results are unavailable in this report snapshot.")
+
+
+def _render_operational_record() -> None:
+    st.subheader("Operational record")
+    st.caption("Forecasts are compared with each monitor's own daily values; monitors are at different sites and AirGradient-provider devices are low-cost indicative sensors.")
+    try:
+        issued, observed = _cached_ledger_frames()
+        report = report_from_frames(issued, observed)
+    except Exception:
+        st.info("No operational ledger data yet. The scoring workflow will publish daily monitor aggregates when available.")
+        return
+    if issued.empty and observed.empty:
+        st.info("No operational ledger data yet.")
+        return
+    for horizon in ("24h", "48h"):
+        st.markdown(f"**{horizon} forecast**")
+        rows = []
+        for slot, section in report.get("horizons", {}).get(horizon, {}).items():
+            pooled = section["summaries"].get("pooled", {})
+            ci = pooled.get("paired_day_clustered_95pct_ci")
+            rows.append({
+                "Visit slot": slot,
+                "Days scored": pooled.get("days_scored", 0),
+                "Status": pooled.get("status", "collecting"),
+                "Model − seasonal MAE (µg/m³)": pooled.get("mae_difference_model_minus_seasonal"),
+                "Paired day-clustered 95% CI": f"[{ci[0]:.2f}, {ci[1]:.2f}]" if ci else "collecting",
+                "Missing forecast rows": section.get("missing_forecast_count", 0),
+            })
+            if section.get("coverage_by_month"):
+                coverage = pd.DataFrame(section["coverage_by_month"])
+                st.caption(f"{slot} range coverage by month")
+                st.dataframe(coverage.rename(columns={"month": "Month", "days": "Days", "monitor_days": "Monitor-days", "coverage_pct": "Range coverage (%)", "flag": "Note"}), hide_index=True, width="stretch")
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+    st.caption("Results are not meaningful until at least 30 distinct target days are scored. Monthly coverage flags months with fewer than 20 scored days. Monitor values are different sites from Darussalam; they are not reference-grade ground truth.")
 
 
 def render_page(page: str, context: dict) -> None:

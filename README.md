@@ -90,6 +90,17 @@ GitHub scheduled runs may start late under load and may be paused after about 60
 
 </details>
 
+<details>
+<summary>Optional operational forecast ledger</summary>
+
+The issuing and scoring workflow files are provided here; the ledger stays empty until the workflows are pushed to the default branch and run. Issuance runs at 19:00 and 09:00 UTC (01:00 and 15:00 Asia/Dhaka); scoring runs daily after the previous local target date is complete. They append forecast rows and per-monitor daily aggregates to the orphan `ledger` branch. The app reads those public CSVs without an API key. You can set `FORECAST_LEDGER_BASE_URL` in Streamlit Secrets to read a different ledger location.
+
+To enable scoring, add `OPENAQ_API_KEY` under **Settings → Secrets and variables → Actions → New repository secret**. The secret is passed only to the scoring job; do not add it to source, logs, or the ledger branch. The key is not needed for the app or issuing workflow. The workflow repository guard currently permits only `raiyan-mahmud-git/dhaka-pm25-forecaster`; a copy in another repository must update that guard before its workflows can run. OpenAQ readings are daily averages for nearby monitors at different sites, and AirGradient-provider devices are low-cost indicative sensors. The ledger stores no raw hourly readings; provider and licence details are recorded on the branch.
+
+GitHub may start scheduled runs late and may pause them after about 60 days without repository activity. Check Actions for run status and use **Run workflow** to backfill only the target run you choose; the ledger does not fabricate missed forecasts.
+
+</details>
+
 </details>
 
 ## Detailed results and project notes

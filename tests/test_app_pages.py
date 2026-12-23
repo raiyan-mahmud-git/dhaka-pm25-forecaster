@@ -271,6 +271,7 @@ def test_all_page_tables_and_charts_convert_to_arrow(monkeypatch):
             return lambda *args, **kwargs: None
 
     monkeypatch.setattr(pages, "st", FakeStreamlit())
+    monkeypatch.setattr(pages, "_cached_ledger_frames", lambda: (pd.DataFrame(), pd.DataFrame()))
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         pages.render_page("Forecast", {
