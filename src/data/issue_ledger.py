@@ -49,7 +49,7 @@ def _slot(local_now: datetime) -> str:
     return min(("01:00", "15:00"), key=lambda value: min(abs(local_now.hour - int(value[:2])), 24 - abs(local_now.hour - int(value[:2]))))
 
 
-def issue_row(now_utc: datetime | None = None, *, weather_loader=None, snapshot_loader=None, models=None, calibration=None, model_commit="unknown") -> dict:
+def issue_row(now_utc: datetime | None = None, *, weather_loader=None, snapshot_loader=None, models=None, calibration=None, model_commit="unknown", final=False, max_snapshot_age_hours=2.0) -> dict:
     now_utc = now_utc or datetime.now(timezone.utc)
     if now_utc.tzinfo is None:
         raise ValueError("now_utc must be timezone-aware")
@@ -84,7 +84,8 @@ def issue_row(now_utc: datetime | None = None, *, weather_loader=None, snapshot_
     row["weather_source"] = source
     row["weather_age_hours"] = round(float(age), 3)
     row["weather_error"] = weather_error
-    if age > 2:
+    allowed_age = max_snapshot_age_hours if final and source == "github-weather-snapshot" else 2.0
+    if age > allowed_age:
         row["status"] = "stale"
         return row
     try:
@@ -98,6 +99,9 @@ def issue_row(now_utc: datetime | None = None, *, weather_loader=None, snapshot_
             row[f"{prefix}_dayparts_json"] = json.dumps({k: v["point"] for k, v in outlook.items() if k != "daily_mean"}, separators=(",", ":"))
             baseline = seasonal_daily_outlook(result[f"{horizon}h"]["target_date"])
             row[f"seasonal_{horizon}h_mean"] = baseline["daily_mean"]["point"]
+        if source == "github-weather-snapshot" and age > 2:
+            flags = [value for value in row["flags"].split(";") if value]
+            row["flags"] = ";".join(dict.fromkeys([*flags, "snapshot_aged"]))
         row["status"] = "issued"
     except Exception as exc:
         row["status"] = "weather_failed"
@@ -126,18 +130,39 @@ def append_issue(path: Path, row: dict) -> bool:
     return True
 
 
+def _already_issued(path: Path, row: dict) -> bool:
+    if not path.exists():
+        return False
+    identity = (row["nominal_slot"], row["target_date_24h"], row["target_date_48h"])
+    with path.open(encoding="utf-8", newline="") as handle:
+        return any(
+            item.get("status") == "issued"
+            and (item.get("nominal_slot"), item.get("target_date_24h"), item.get("target_date_48h")) == identity
+            for item in csv.DictReader(handle)
+        )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, default=ROOT_DIR / "data/ledger/issued.csv")
     parser.add_argument("--commit", default="unknown")
     parser.add_argument("--event", default="schedule", choices=("schedule", "workflow_dispatch"))
+    parser.add_argument("--final", action="store_true")
+    parser.add_argument("--max-snapshot-age-hours", type=float, default=2.0)
+    parser.add_argument("--result-file", type=Path)
     args = parser.parse_args()
-    row = issue_row(model_commit=args.commit)
+    row = issue_row(model_commit=args.commit, final=args.final, max_snapshot_age_hours=args.max_snapshot_age_hours)
     if args.event == "workflow_dispatch":
         flags = [value for value in row["flags"].split(";") if value]
         row["flags"] = ";".join(dict.fromkeys([*flags, "manual"]))
-    added = append_issue(args.output, row)
-    print(f"ledger_issue status={row['status']} source={row['weather_source']} age_hours={row['weather_age_hours']} appended={added}")
+    already_issued = _already_issued(args.output, row)
+    should_append = args.final or row["status"] == "issued"
+    added = append_issue(args.output, row) if should_append else False
+    issued = row["status"] == "issued" or already_issued
+    if args.result_file:
+        args.result_file.parent.mkdir(parents=True, exist_ok=True)
+        args.result_file.write_text("true" if issued else "false", encoding="utf-8")
+    print(f"ledger_issue status={row['status']} source={row['weather_source']} age_hours={row['weather_age_hours']} appended={added} issued={str(issued).lower()}")
     return 0
 
 
