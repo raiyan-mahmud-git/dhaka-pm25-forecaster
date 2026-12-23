@@ -1,0 +1,55 @@
+name: Issue operational forecasts
+
+on:
+  schedule:
+    - cron: "0 19 * * *"
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: forecast-ledger
+  cancel-in-progress: false
+
+jobs:
+  issue:
+    if: github.repository == 'raiyan-mahmud-git/dhaka-pm25-forecaster'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version-file: .python-version
+      - run: python -m pip install -r requirements.txt
+      - name: Restore and append ledger row
+        shell: bash
+        env:
+          MODEL_COMMIT: ${{ github.sha }}
+        run: |
+          mkdir -p data/ledger
+          if git fetch origin refs/heads/ledger:refs/remotes/origin/ledger 2>/dev/null; then
+            git show origin/ledger:data/ledger/issued.csv > data/ledger/issued.csv
+          fi
+          python -m src.data.issue_ledger --commit "$MODEL_COMMIT"
+          ledger_dir="$RUNNER_TEMP/ledger-worktree"
+          if git show-ref --verify --quiet refs/remotes/origin/ledger; then
+            git worktree add --detach "$ledger_dir" origin/ledger
+          else
+            git worktree add --orphan -b ledger-first "$ledger_dir"
+          fi
+          mkdir -p "$ledger_dir/data/ledger"
+          cp data/ledger/issued.csv "$ledger_dir/data/ledger/issued.csv"
+          git -C "$ledger_dir" config user.name "github-actions[bot]"
+          git -C "$ledger_dir" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$ledger_dir" add data/ledger/issued.csv
+          if git -C "$ledger_dir" diff --cached --quiet; then
+            echo "No new ledger row; duplicate issue was ignored."
+            exit 0
+          fi
+          git -C "$ledger_dir" commit -m "Append issued forecast"
+          git -C "$ledger_dir" push origin HEAD:refs/heads/ledger
