@@ -53,9 +53,11 @@ def issue_row(now_utc: datetime | None = None, *, weather_loader=None, snapshot_
     now_utc = now_utc or datetime.now(timezone.utc)
     if now_utc.tzinfo is None:
         raise ValueError("now_utc must be timezone-aware")
-    local_now = now_utc.astimezone(LOCAL).replace(minute=0, second=0, microsecond=0)
+    actual_local_now = now_utc.astimezone(LOCAL)
+    local_now = actual_local_now.replace(minute=0, second=0, microsecond=0)
+    inference_now = pd.Timestamp(local_now.replace(tzinfo=None))
     row = {key: "" for key in FIELDS}
-    row.update({"issued_at_utc": now_utc.isoformat(), "issued_at_local": local_now.isoformat(), "nominal_slot": _slot(local_now), "model_commit": model_commit, "status": "weather_failed", "weather_source": "unavailable"})
+    row.update({"issued_at_utc": now_utc.isoformat(), "issued_at_local": actual_local_now.isoformat(), "nominal_slot": _slot(local_now), "model_commit": model_commit, "status": "weather_failed", "weather_source": "unavailable"})
     row["model_sha256"] = _model_hash()
     row["target_date_24h"] = (pd.Timestamp(local_now).normalize() + pd.Timedelta(days=1)).date().isoformat()
     row["target_date_48h"] = (pd.Timestamp(local_now).normalize() + pd.Timedelta(days=2)).date().isoformat()
@@ -66,12 +68,15 @@ def issue_row(now_utc: datetime | None = None, *, weather_loader=None, snapshot_
     try:
         weather = weather_loader()
         source = "open-meteo-forecast"
-        current = weather.index[weather.index <= pd.Timestamp(local_now)]
-        age = max(0.0, (pd.Timestamp(local_now) - current.max()).total_seconds() / 3600) if len(current) else 999.0
+        weather.index = pd.DatetimeIndex(weather.index)
+        if weather.index.tz is not None:
+            weather.index = weather.index.tz_convert(LOCAL).tz_localize(None)
+        current = weather.index[weather.index <= inference_now]
+        age = max(0.0, (inference_now - current.max()).total_seconds() / 3600) if len(current) else 999.0
     except Exception as exc:
         weather_error = describe_openmeteo_error(exc)
         try:
-            weather, age = snapshot_loader(pd.Timestamp(local_now))
+            weather, age = snapshot_loader(inference_now)
             source = "github-weather-snapshot"
         except Exception as snapshot_exc:
             row["weather_error"] = (weather_error + "; snapshot: " + describe_openmeteo_error(snapshot_exc))[:500]
@@ -83,7 +88,7 @@ def issue_row(now_utc: datetime | None = None, *, weather_loader=None, snapshot_
         row["status"] = "stale"
         return row
     try:
-        result = daily_outlook_at(weather, pd.Timestamp(local_now), models=models or load_live_models(), calibration=calibration)
+        result = daily_outlook_at(weather, inference_now, models=models or load_live_models(), calibration=calibration)
         for horizon in (24, 48):
             outlook = result[f"{horizon}h"]["aggregates"]
             prefix = f"forecast_{horizon}h"
@@ -107,7 +112,11 @@ def append_issue(path: Path, row: dict) -> bool:
         with path.open(encoding="utf-8", newline="") as handle:
             existing = list(csv.DictReader(handle))
     identity = (row["nominal_slot"], row["target_date_24h"], row["target_date_48h"])
-    if any((item.get("nominal_slot"), item.get("target_date_24h"), item.get("target_date_48h")) == identity for item in existing):
+    if any(
+        item.get("status") == "issued"
+        and (item.get("nominal_slot"), item.get("target_date_24h"), item.get("target_date_48h")) == identity
+        for item in existing
+    ):
         return False
     with path.open("a", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=FIELDS)
@@ -121,8 +130,12 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, default=ROOT_DIR / "data/ledger/issued.csv")
     parser.add_argument("--commit", default="unknown")
+    parser.add_argument("--event", default="schedule", choices=("schedule", "workflow_dispatch"))
     args = parser.parse_args()
     row = issue_row(model_commit=args.commit)
+    if args.event == "workflow_dispatch":
+        flags = [value for value in row["flags"].split(";") if value]
+        row["flags"] = ";".join(dict.fromkeys([*flags, "manual"]))
     added = append_issue(args.output, row)
     print(f"ledger_issue status={row['status']} source={row['weather_source']} age_hours={row['weather_age_hours']} appended={added}")
     return 0
