@@ -990,7 +990,7 @@ def _render_operational_record() -> None:
     if issued.empty and observed.empty:
         st.info("No operational ledger data yet.")
         return
-    st.caption(f"Forecasts that used a snapshot more than 2 hours old: {report.get('aged_snapshot_forecasts', 0)}.")
+    st.caption(f"Forecasts that used a snapshot more than 2 hours old: {report.get('aged_snapshot_forecasts', 0)} · model or parsing failures: {report.get('inference_failed_count', 0)}.")
     for horizon in ("24h", "48h"):
         st.markdown(f"**{horizon} forecast**")
         rows = []

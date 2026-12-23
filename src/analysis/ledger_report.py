@@ -78,9 +78,11 @@ def report_from_frames(issued: pd.DataFrame, observed: pd.DataFrame, *, min_days
         issued["target_date_24h"] = pd.to_datetime(issued["target_date_24h"], errors="coerce").dt.strftime("%Y-%m-%d")
         issued["target_date_48h"] = pd.to_datetime(issued["target_date_48h"], errors="coerce").dt.strftime("%Y-%m-%d")
     aged_count = 0
+    issue_status_counts: dict[str, int] = {}
     if not issued.empty:
+        issue_status_counts = {str(status): int(count) for status, count in issued["status"].fillna("unknown").astype(str).value_counts().items()}
         aged_count = int(issued.loc[issued["status"].eq("issued"), "flags"].fillna("").astype(str).str.contains(r"(?:^|[;,])\s*snapshot_aged\s*(?:$|[;,])", case=False, regex=True).sum()) if "flags" in issued else 0
-    output = {"status": "ok", "minimum_days_for_interpretation": min_days, "excluded_forecasts": excluded_counts, "aged_snapshot_forecasts": aged_count, "comparison_note": "Errors are calculated within each monitor against its own observations; monitor level differences are not compared.", "horizons": {}}
+    output = {"status": "ok", "minimum_days_for_interpretation": min_days, "excluded_forecasts": excluded_counts, "issue_status_counts": issue_status_counts, "inference_failed_count": issue_status_counts.get("inference_failed", 0), "aged_snapshot_forecasts": aged_count, "comparison_note": "Errors are calculated within each monitor against its own observations; monitor level differences are not compared.", "horizons": {}}
     for horizon in (24, 48):
         forecast_date_col = f"target_date_{horizon}h"
         point_col, base_col = f"forecast_{horizon}h_mean", f"seasonal_{horizon}h_mean"
@@ -90,11 +92,12 @@ def report_from_frames(issued: pd.DataFrame, observed: pd.DataFrame, *, min_days
             forecasts = issued.loc[issued.get("nominal_slot", pd.Series(index=issued.index, dtype=str)).astype(str) == slot].copy() if not issued.empty else pd.DataFrame()
             if not forecasts.empty:
                 forecasts = forecasts.loc[forecasts["status"].eq("issued")].copy()
+            if not forecasts.empty:
                 sort_col = "issued_at_utc" if "issued_at_utc" in forecasts else None
                 if sort_col:
                     forecasts = forecasts.sort_values(sort_col, kind="stable")
                 forecasts = forecasts.drop_duplicates(subset=["nominal_slot", forecast_date_col], keep="first")
-            else:
+            if forecasts.empty:
                 forecasts = pd.DataFrame(columns=[forecast_date_col, "status", point_col, base_col, lower_col, upper_col, "nominal_slot", "issued_at_utc"])
             obs = observed.copy()
             joined = obs.merge(forecasts, left_on="target_date", right_on=forecast_date_col, how="left", suffixes=("", "_forecast")) if not obs.empty else pd.DataFrame()

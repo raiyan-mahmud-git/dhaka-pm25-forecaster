@@ -90,3 +90,16 @@ def test_report_breaks_out_weather_source_and_aged_snapshot_days():
     assert section["by_snapshot_age"]["fresh"]["days_scored"] == 2
     assert report["aged_snapshot_forecasts"] == 2
 
+
+def test_report_counts_inference_failures_as_nonissued():
+    issued = pd.DataFrame([{
+        "nominal_slot": "01:00", "issued_at_local": "2026-12-01T01:17:00+06:00",
+        "status": "inference_failed", "flags": "", "target_date_24h": "2026-12-02",
+        "target_date_48h": "2026-12-03",
+    }])
+    observed = pd.DataFrame([{"target_date": "2026-12-02", "monitor_id": "1", "provider": "AirGradient", "daily_mean_ug_m3": 20, "status": "ok"}])
+    report = report_from_frames(issued, observed, draws=10)
+    assert report["inference_failed_count"] == 1
+    assert report["issue_status_counts"]["inference_failed"] == 1
+    assert report["horizons"]["24h"]["01:00"]["missing_forecast_count"] == 1
+

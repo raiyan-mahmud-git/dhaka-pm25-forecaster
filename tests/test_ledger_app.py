@@ -65,3 +65,4 @@ def test_operational_tables_convert_to_arrow(monkeypatch):
     monkeypatch.setattr(pages, "_cached_ledger_frames", lambda: (issued, observed))
     pages._render_operational_record()
     assert any("Forecasts that used a snapshot more than 2 hours old: 30" in caption for caption in captions)
+    assert any("model or parsing failures: 0" in caption for caption in captions)
