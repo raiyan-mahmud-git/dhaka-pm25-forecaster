@@ -1,0 +1,68 @@
+name: Score operational forecast ledger
+
+on:
+  schedule:
+    - cron: "20 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: forecast-ledger
+  cancel-in-progress: false
+
+jobs:
+  score:
+    if: github.repository == 'raiyan-mahmud-git/dhaka-pm25-forecaster'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version-file: .python-version
+      - run: python -m pip install -r requirements.txt
+      - name: Restore ledger branch data
+        shell: bash
+        run: |
+          mkdir -p data/ledger
+          if git fetch origin refs/heads/ledger:refs/remotes/origin/ledger 2>/dev/null; then
+            for file in issued.csv observed.csv README.md; do
+              if git cat-file -e "origin/ledger:data/ledger/$file" 2>/dev/null; then
+                git show "origin/ledger:data/ledger/$file" > "data/ledger/$file"
+              fi
+            done
+          fi
+      - name: Fetch daily monitor aggregates
+        env:
+          OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
+        run: python -m src.data.score_ledger
+      - name: Append scoring data to ledger branch
+        shell: bash
+        run: |
+          cat > data/ledger/README.md <<'EOF'
+          # Forecast ledger data
+
+          `issued.csv` contains the model forecast issued at each run. `observed.csv` contains only per-monitor daily means and valid-hour counts; hourly readings are not stored here. Monitor provider, units, licence, and OpenAQ attribution are recorded with each aggregate. Values are from different locations than Darussalam; AirGradient-provider devices are low-cost indicative sensors, not reference-grade. Compare model-vs-seasonal errors within a monitor and pool paired errors by target day; do not interpret cross-monitor level differences as model bias.
+
+          Source data attribution and licence terms follow OpenAQ and each listed provider. See [OpenAQ terms and attribution](https://docs.openaq.org/about/terms).
+          EOF
+          ledger_dir="$RUNNER_TEMP/ledger-worktree"
+          if git show-ref --verify --quiet refs/remotes/origin/ledger; then
+            git worktree add --detach "$ledger_dir" origin/ledger
+          else
+            git worktree add --orphan -b ledger-first "$ledger_dir"
+          fi
+          mkdir -p "$ledger_dir/data/ledger"
+          cp data/ledger/issued.csv "$ledger_dir/data/ledger/issued.csv" 2>/dev/null || true
+          cp data/ledger/observed.csv "$ledger_dir/data/ledger/observed.csv"
+          cp data/ledger/README.md "$ledger_dir/data/ledger/README.md"
+          git -C "$ledger_dir" config user.name "github-actions[bot]"
+          git -C "$ledger_dir" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$ledger_dir" add data/ledger
+          if git -C "$ledger_dir" diff --cached --quiet; then exit 0; fi
+          git -C "$ledger_dir" commit -m "Append daily monitor aggregates"
+          git -C "$ledger_dir" push origin HEAD:refs/heads/ledger
