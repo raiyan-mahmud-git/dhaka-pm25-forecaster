@@ -77,7 +77,10 @@ def report_from_frames(issued: pd.DataFrame, observed: pd.DataFrame, *, min_days
     if not issued.empty:
         issued["target_date_24h"] = pd.to_datetime(issued["target_date_24h"], errors="coerce").dt.strftime("%Y-%m-%d")
         issued["target_date_48h"] = pd.to_datetime(issued["target_date_48h"], errors="coerce").dt.strftime("%Y-%m-%d")
-    output = {"status": "ok", "minimum_days_for_interpretation": min_days, "excluded_forecasts": excluded_counts, "comparison_note": "Errors are calculated within each monitor against its own observations; monitor level differences are not compared.", "horizons": {}}
+    aged_count = 0
+    if not issued.empty:
+        aged_count = int(issued.loc[issued["status"].eq("issued"), "flags"].fillna("").astype(str).str.contains(r"(?:^|[;,])\s*snapshot_aged\s*(?:$|[;,])", case=False, regex=True).sum()) if "flags" in issued else 0
+    output = {"status": "ok", "minimum_days_for_interpretation": min_days, "excluded_forecasts": excluded_counts, "aged_snapshot_forecasts": aged_count, "comparison_note": "Errors are calculated within each monitor against its own observations; monitor level differences are not compared.", "horizons": {}}
     for horizon in (24, 48):
         forecast_date_col = f"target_date_{horizon}h"
         point_col, base_col = f"forecast_{horizon}h_mean", f"seasonal_{horizon}h_mean"
@@ -103,6 +106,9 @@ def report_from_frames(issued: pd.DataFrame, observed: pd.DataFrame, *, min_days
                 good["model"] = pd.to_numeric(good[point_col], errors="coerce")
                 good["baseline"] = pd.to_numeric(good[base_col], errors="coerce")
                 good["delta"] = (good["model"] - good["observed"]).abs() - (good["baseline"] - good["observed"]).abs()
+                good["weather_source_group"] = good.get("weather_source", pd.Series(index=good.index, dtype=object)).fillna("unknown").replace("", "unknown")
+                flags = good.get("flags", pd.Series(index=good.index, dtype=object)).fillna("").astype(str)
+                good["snapshot_age_group"] = flags.str.contains(r"(?:^|[;,])\s*snapshot_aged\s*(?:$|[;,])", case=False, regex=True).map({True: "snapshot_aged", False: "fresh"})
                 low = pd.to_numeric(good[lower_col], errors="coerce")
                 high = pd.to_numeric(good[upper_col], errors="coerce")
                 good["covered"] = (good["observed"] >= low) & (good["observed"] <= high)
@@ -122,13 +128,18 @@ def report_from_frames(issued: pd.DataFrame, observed: pd.DataFrame, *, min_days
                 for monitor_id, data in good.groupby("monitor_id"):
                     groups[f"monitor:{monitor_id}"] = data
             summaries = {name: summarize(frame, name) for name, frame in groups.items()}
+            by_weather_source = {str(source): summarize(data, f"weather:{source}") for source, data in good.groupby("weather_source_group")} if not good.empty else {}
+            snapshot_groups = {
+                label: summarize(good.loc[good["snapshot_age_group"] == label], f"snapshot:{label}")
+                for label in ("fresh", "snapshot_aged")
+            }
             monthly = []
             if not good.empty:
                 good["month"] = good["target_date"].str[:7]
                 for month, data in good.groupby("month"):
                     days = int(data["target_date"].nunique())
                     monthly.append({"month": month, "monitor_days": int(len(data)), "days": days, "coverage_pct": round(float(data["covered"].mean() * 100), 2), "flag": "fewer_than_20_days" if days < 20 else None})
-            horizon_out[slot] = {"summaries": summaries, "coverage_by_month": monthly, "missing_forecast_count": missing_count}
+            horizon_out[slot] = {"summaries": summaries, "by_weather_source": by_weather_source, "by_snapshot_age": snapshot_groups, "coverage_by_month": monthly, "missing_forecast_count": missing_count}
         output["horizons"][f"{horizon}h"] = horizon_out
     return output
 

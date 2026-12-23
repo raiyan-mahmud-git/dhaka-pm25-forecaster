@@ -66,3 +66,27 @@ def test_report_with_only_excluded_rows_counts_missing_forecast_without_error():
     report = report_from_frames(issued, observed, draws=10)
     assert report["horizons"]["24h"]["01:00"]["missing_forecast_count"] == 1
 
+
+def test_report_breaks_out_weather_source_and_aged_snapshot_days():
+    days = pd.date_range("2026-11-01", periods=4, freq="D").strftime("%Y-%m-%d")
+    issued = pd.DataFrame([{
+        "nominal_slot": "15:00", "target_date_24h": day, "target_date_48h": day,
+        "issued_at_local": f"{day}T15:17:00+06:00", "issued_at_utc": f"{day}T09:17:00Z",
+        "status": "issued", "weather_source": "github-weather-snapshot" if index % 2 else "open-meteo-forecast",
+        "flags": "snapshot_aged" if index % 2 else "", "forecast_24h_mean": 10,
+        "forecast_24h_lower": 0, "forecast_24h_upper": 20, "seasonal_24h_mean": 15,
+        "forecast_48h_mean": 12, "forecast_48h_lower": 0, "forecast_48h_upper": 20,
+        "seasonal_48h_mean": 15,
+    } for index, day in enumerate(days)])
+    observed = pd.DataFrame([{
+        "target_date": day, "monitor_id": "1", "provider": "AirGradient",
+        "daily_mean_ug_m3": 12, "status": "ok",
+    } for day in days])
+    report = report_from_frames(issued, observed, min_days=1, draws=10)
+    section = report["horizons"]["24h"]["15:00"]
+    assert section["by_weather_source"]["open-meteo-forecast"]["days_scored"] == 2
+    assert section["by_weather_source"]["github-weather-snapshot"]["days_scored"] == 2
+    assert section["by_snapshot_age"]["snapshot_aged"]["days_scored"] == 2
+    assert section["by_snapshot_age"]["fresh"]["days_scored"] == 2
+    assert report["aged_snapshot_forecasts"] == 2
+
