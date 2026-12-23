@@ -7,8 +7,9 @@ import csv
 import json
 import os
 import time
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import requests
@@ -17,6 +18,16 @@ from src.config import ROOT_DIR
 
 API = "https://api.openaq.org/v3"
 FIELDS = ["target_date", "monitor_id", "monitor", "provider", "license", "units", "daily_mean_ug_m3", "valid_hours", "status", "attribution"]
+
+
+def default_target_date(now: datetime | None = None) -> date:
+    """Return the previous completed Asia/Dhaka calendar day."""
+    local_now = now or datetime.now(ZoneInfo("Asia/Dhaka"))
+    if local_now.tzinfo is None:
+        local_now = local_now.replace(tzinfo=ZoneInfo("Asia/Dhaka"))
+    else:
+        local_now = local_now.astimezone(ZoneInfo("Asia/Dhaka"))
+    return local_now.date() - timedelta(days=1)
 
 
 def active_monitors(report: dict) -> list[dict]:
@@ -99,7 +110,7 @@ def score_day(target_date: date, monitors: list[dict], api_key: str, *, session=
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--target-date", type=date.fromisoformat, default=datetime.now(timezone.utc).date() - timedelta(days=1))
+    parser.add_argument("--target-date", type=date.fromisoformat, default=default_target_date())
     parser.add_argument("--issued", type=Path, default=ROOT_DIR / "data/ledger/issued.csv")
     parser.add_argument("--output", type=Path, default=ROOT_DIR / "data/ledger/observed.csv")
     args = parser.parse_args()

@@ -1,6 +1,6 @@
-from datetime import date
+from datetime import date, datetime, timezone
 
-from src.data.score_ledger import fetch_monitor_day, active_monitors
+from src.data.score_ledger import fetch_monitor_day, active_monitors, default_target_date
 
 
 class Response:
@@ -37,3 +37,9 @@ def test_active_monitor_selection_uses_recent_nonempty_records():
         {"sensor_id": 2, "latest_measurement": None, "hourly_values_in_query": 0, "location": "B"},
     ]})
     assert [monitor["monitor_id"] for monitor in monitors] == ["1"]
+
+
+def test_default_target_date_uses_previous_dhaka_day_at_utc_schedule():
+    # 18:20 UTC is 00:20 the next calendar day in Dhaka.
+    now = datetime(2026, 12, 22, 18, 20, tzinfo=timezone.utc)
+    assert default_target_date(now) == date(2026, 12, 22)
