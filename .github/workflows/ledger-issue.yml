@@ -14,10 +14,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  issue:
+  attempt1:
     if: github.repository == 'raiyan-mahmud-git/dhaka-pm25-forecaster'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      issued: ${{ steps.issue.outputs.issued }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -26,31 +28,132 @@ jobs:
         with:
           python-version: "3.14"
       - run: python -m pip install -r requirements.txt
-      - name: Restore and append ledger row
+      - name: Restore ledger branch and try issue
+        id: issue
         shell: bash
         env:
           MODEL_COMMIT: ${{ github.sha }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           mkdir -p data/ledger
-          if git fetch origin refs/heads/ledger:refs/remotes/origin/ledger 2>/dev/null; then
+          if git fetch origin refs/heads/ledger:refs/remotes/origin/ledger 2>/dev/null && git cat-file -e origin/ledger:data/ledger/issued.csv 2>/dev/null; then
             git show origin/ledger:data/ledger/issued.csv > data/ledger/issued.csv
           fi
-          python -m src.data.issue_ledger --commit "$MODEL_COMMIT" --event "$EVENT_NAME"
-          ledger_dir="$RUNNER_TEMP/ledger-worktree"
-          if git show-ref --verify --quiet refs/remotes/origin/ledger; then
-            git worktree add --detach "$ledger_dir" origin/ledger
-          else
-            git worktree add --orphan -b ledger-first "$ledger_dir"
+          python -m src.data.issue_ledger --commit "$MODEL_COMMIT" --event "$EVENT_NAME" --result-file "$RUNNER_TEMP/issued"
+          issued="$(cat "$RUNNER_TEMP/issued")"
+          if [ -f data/ledger/issued.csv ]; then
+            ledger_dir="$RUNNER_TEMP/ledger-worktree"
+            if git show-ref --verify --quiet refs/remotes/origin/ledger; then
+              git worktree add --detach "$ledger_dir" origin/ledger
+            else
+              git worktree add --orphan -b ledger-first "$ledger_dir"
+            fi
+            mkdir -p "$ledger_dir/data/ledger"
+            cp data/ledger/issued.csv "$ledger_dir/data/ledger/issued.csv"
+            git -C "$ledger_dir" config user.name "github-actions[bot]"
+            git -C "$ledger_dir" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git -C "$ledger_dir" add data/ledger/issued.csv
+            if ! git -C "$ledger_dir" diff --cached --quiet; then
+              git -C "$ledger_dir" commit -m "Append issued forecast"
+              git -C "$ledger_dir" push origin HEAD:refs/heads/ledger
+            fi
           fi
-          mkdir -p "$ledger_dir/data/ledger"
-          cp data/ledger/issued.csv "$ledger_dir/data/ledger/issued.csv"
-          git -C "$ledger_dir" config user.name "github-actions[bot]"
-          git -C "$ledger_dir" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git -C "$ledger_dir" add data/ledger/issued.csv
-          if git -C "$ledger_dir" diff --cached --quiet; then
-            echo "No new ledger row; duplicate issue was ignored."
-            exit 0
+          echo "issued=$issued" >> "$GITHUB_OUTPUT"
+
+  attempt2:
+    needs: attempt1
+    if: always() && github.repository == 'raiyan-mahmud-git/dhaka-pm25-forecaster' && needs.attempt1.outputs.issued != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      issued: ${{ steps.issue.outputs.issued }}
+    steps:
+      - name: Wait before retry
+        run: sleep 240
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.14"
+      - run: python -m pip install -r requirements.txt
+      - name: Restore ledger branch and try issue
+        id: issue
+        shell: bash
+        env:
+          MODEL_COMMIT: ${{ github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          mkdir -p data/ledger
+          if git fetch origin refs/heads/ledger:refs/remotes/origin/ledger 2>/dev/null && git cat-file -e origin/ledger:data/ledger/issued.csv 2>/dev/null; then
+            git show origin/ledger:data/ledger/issued.csv > data/ledger/issued.csv
           fi
-          git -C "$ledger_dir" commit -m "Append issued forecast"
-          git -C "$ledger_dir" push origin HEAD:refs/heads/ledger
+          python -m src.data.issue_ledger --commit "$MODEL_COMMIT" --event "$EVENT_NAME" --result-file "$RUNNER_TEMP/issued"
+          issued="$(cat "$RUNNER_TEMP/issued")"
+          if [ -f data/ledger/issued.csv ]; then
+            ledger_dir="$RUNNER_TEMP/ledger-worktree"
+            if git show-ref --verify --quiet refs/remotes/origin/ledger; then
+              git worktree add --detach "$ledger_dir" origin/ledger
+            else
+              git worktree add --orphan -b ledger-first "$ledger_dir"
+            fi
+            mkdir -p "$ledger_dir/data/ledger"
+            cp data/ledger/issued.csv "$ledger_dir/data/ledger/issued.csv"
+            git -C "$ledger_dir" config user.name "github-actions[bot]"
+            git -C "$ledger_dir" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git -C "$ledger_dir" add data/ledger/issued.csv
+            if ! git -C "$ledger_dir" diff --cached --quiet; then
+              git -C "$ledger_dir" commit -m "Append issued forecast retry 2"
+              git -C "$ledger_dir" push origin HEAD:refs/heads/ledger
+            fi
+          fi
+          echo "issued=$issued" >> "$GITHUB_OUTPUT"
+
+  attempt3:
+    needs: [attempt1, attempt2]
+    if: always() && github.repository == 'raiyan-mahmud-git/dhaka-pm25-forecaster' && needs.attempt1.outputs.issued != 'true' && needs.attempt2.outputs.issued != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      issued: ${{ steps.issue.outputs.issued }}
+    steps:
+      - name: Wait before final retry
+        run: sleep 240
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.14"
+      - run: python -m pip install -r requirements.txt
+      - name: Restore ledger branch and final issue attempt
+        id: issue
+        shell: bash
+        env:
+          MODEL_COMMIT: ${{ github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          mkdir -p data/ledger
+          if git fetch origin refs/heads/ledger:refs/remotes/origin/ledger 2>/dev/null && git cat-file -e origin/ledger:data/ledger/issued.csv 2>/dev/null; then
+            git show origin/ledger:data/ledger/issued.csv > data/ledger/issued.csv
+          fi
+          python -m src.data.issue_ledger --commit "$MODEL_COMMIT" --event "$EVENT_NAME" --final --max-snapshot-age-hours 8 --result-file "$RUNNER_TEMP/issued"
+          issued="$(cat "$RUNNER_TEMP/issued")"
+          if [ -f data/ledger/issued.csv ]; then
+            ledger_dir="$RUNNER_TEMP/ledger-worktree"
+            if git show-ref --verify --quiet refs/remotes/origin/ledger; then
+              git worktree add --detach "$ledger_dir" origin/ledger
+            else
+              git worktree add --orphan -b ledger-first "$ledger_dir"
+            fi
+            mkdir -p "$ledger_dir/data/ledger"
+            cp data/ledger/issued.csv "$ledger_dir/data/ledger/issued.csv"
+            git -C "$ledger_dir" config user.name "github-actions[bot]"
+            git -C "$ledger_dir" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git -C "$ledger_dir" add data/ledger/issued.csv
+            if ! git -C "$ledger_dir" diff --cached --quiet; then
+              git -C "$ledger_dir" commit -m "Append final issued forecast"
+              git -C "$ledger_dir" push origin HEAD:refs/heads/ledger
+            fi
+          fi
+          echo "issued=$issued" >> "$GITHUB_OUTPUT"

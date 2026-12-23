@@ -19,3 +19,15 @@ def test_score_workflow_guards_missing_ledger_copies():
     workflow = (ROOT / ".github/workflows/ledger-score.yml").read_text(encoding="utf-8")
     assert 'if [ -f data/ledger/issued.csv ]; then' in workflow
     assert 'if [ -f data/ledger/observed.csv ]; then' in workflow
+
+
+def test_issue_workflow_has_three_conditional_fresh_runner_attempts():
+    workflow = (ROOT / ".github/workflows/ledger-issue.yml").read_text(encoding="utf-8")
+    for name in ("attempt1:", "attempt2:", "attempt3:"):
+        assert name in workflow
+    assert workflow.count("runs-on: ubuntu-24.04") == 3
+    assert workflow.count("group: forecast-ledger") == 1
+    assert workflow.count("run: sleep 240") == 2
+    assert "needs.attempt1.outputs.issued != 'true'" in workflow
+    assert "needs.attempt2.outputs.issued != 'true'" in workflow
+    assert "--final --max-snapshot-age-hours 8" in workflow
