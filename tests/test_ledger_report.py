@@ -8,6 +8,7 @@ def test_report_marks_short_sample_collecting_and_counts_unscored_day():
     dates = pd.date_range("2026-12-01", periods=4, freq="D").strftime("%Y-%m-%d")
     issued = pd.DataFrame([{
         "nominal_slot": "01:00", "target_date_24h": d, "target_date_48h": d,
+        "issued_at_local": f"{(pd.Timestamp(d) - pd.Timedelta(days=1)).date()}T01:17:00+06:00",
         "status": "issued", "forecast_24h_mean": 40, "forecast_24h_lower": 20, "forecast_24h_upper": 60,
         "seasonal_24h_mean": 45, "forecast_48h_mean": 42, "forecast_48h_lower": 20,
         "forecast_48h_upper": 60, "seasonal_48h_mean": 45,
@@ -29,6 +30,7 @@ def test_report_clusters_paired_difference_by_day_after_minimum():
     days = pd.date_range("2026-10-01", periods=31, freq="D").strftime("%Y-%m-%d")
     issued = pd.DataFrame([{
         "nominal_slot": "15:00", "target_date_24h": d, "target_date_48h": d,
+        "issued_at_local": f"{(pd.Timestamp(d) - pd.Timedelta(days=1)).date()}T15:17:00+06:00",
         "status": "issued", "forecast_24h_mean": 10, "forecast_24h_lower": 0, "forecast_24h_upper": 20,
         "seasonal_24h_mean": 30, "forecast_48h_mean": 12, "forecast_48h_lower": 0,
         "forecast_48h_upper": 20, "seasonal_48h_mean": 30,
@@ -45,7 +47,7 @@ def test_report_clusters_paired_difference_by_day_after_minimum():
     assert len(summary["paired_day_clustered_95pct_ci"]) == 2
 
 
-def test_report_excludes_manual_and_off_slot_and_uses_earliest_issued_row():
+def test_report_excludes_manual_keeps_late_and_uses_earliest_issued_row():
     issued = pd.DataFrame([
         {"nominal_slot": "01:00", "issued_at_local": "2026-12-01T01:15:00+06:00", "issued_at_utc": "2026-11-30T19:15:00+00:00", "flags": "manual", "target_date_24h": "2026-12-02", "target_date_48h": "2026-12-03", "status": "issued", "forecast_24h_mean": 999, "seasonal_24h_mean": 0, "forecast_48h_mean": 999, "seasonal_48h_mean": 0, "forecast_24h_lower": 0, "forecast_24h_upper": 1000, "forecast_48h_lower": 0, "forecast_48h_upper": 1000},
         {"nominal_slot": "01:00", "issued_at_local": "2026-12-02T05:00:00+06:00", "issued_at_utc": "2026-12-01T23:00:00+00:00", "flags": "", "target_date_24h": "2026-12-03", "target_date_48h": "2026-12-04", "status": "issued", "forecast_24h_mean": 999, "seasonal_24h_mean": 0, "forecast_48h_mean": 999, "seasonal_48h_mean": 0, "forecast_24h_lower": 0, "forecast_24h_upper": 1000, "forecast_48h_lower": 0, "forecast_48h_upper": 1000},
@@ -54,8 +56,10 @@ def test_report_excludes_manual_and_off_slot_and_uses_earliest_issued_row():
     ])
     observed = pd.DataFrame([{"target_date": "2026-12-04", "monitor_id": "1", "provider": "AirGradient", "daily_mean_ug_m3": 20, "status": "ok"}])
     report = report_from_frames(issued, observed, min_days=1, draws=20)
-    assert report["excluded_forecasts"] == {"manual": 1, "more_than_3_hours_from_nominal_slot": 1}
+    assert report["excluded_forecasts"] == {"manual": 1}
     slot = report["horizons"]["24h"]["01:00"]
+    assert slot["late_count"] == 1
+    assert slot["by_issue_delay"]["3_to_8h"]["issued_count"] == 1
     assert slot["summaries"]["pooled"]["monitor_days_scored"] == 1
     assert slot["summaries"]["pooled"]["mae_difference_model_minus_seasonal"] == -10
 
@@ -71,7 +75,7 @@ def test_report_breaks_out_weather_source_and_aged_snapshot_days():
     days = pd.date_range("2026-11-01", periods=4, freq="D").strftime("%Y-%m-%d")
     issued = pd.DataFrame([{
         "nominal_slot": "15:00", "target_date_24h": day, "target_date_48h": day,
-        "issued_at_local": f"{day}T15:17:00+06:00", "issued_at_utc": f"{day}T09:17:00Z",
+        "issued_at_local": f"{(pd.Timestamp(day) - pd.Timedelta(days=1)).date()}T15:17:00+06:00",
         "status": "issued", "weather_source": "github-weather-snapshot" if index % 2 else "open-meteo-forecast",
         "flags": "snapshot_aged" if index % 2 else "", "forecast_24h_mean": 10,
         "forecast_24h_lower": 0, "forecast_24h_upper": 20, "seasonal_24h_mean": 15,

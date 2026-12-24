@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -36,7 +37,7 @@ def _paired_ci(frame: pd.DataFrame, *, draws: int, seed: int) -> list[float] | N
 
 
 def _filter_issued(issued: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
-    excluded = {"manual": 0, "more_than_3_hours_from_nominal_slot": 0}
+    excluded = {"manual": 0}
     keep = []
     for _, row in issued.iterrows():
         flags = {flag.strip().casefold() for flag in str(row.get("flags", "")).replace(",", ";").split(";") if flag.strip()}
@@ -44,30 +45,50 @@ def _filter_issued(issued: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
             excluded["manual"] += 1
             keep.append(False)
             continue
-        issued_at = pd.to_datetime(row.get("issued_at_local"), errors="coerce")
-        if pd.isna(issued_at):
-            issued_at = pd.to_datetime(row.get("issued_at_utc"), errors="coerce", utc=True)
-        slot = str(row.get("nominal_slot", ""))
-        try:
-            hour, minute = (int(part) for part in slot.split(":", 1))
-            nominal_minutes = hour * 60 + minute
-        except (TypeError, ValueError):
-            nominal_minutes = None
-        if pd.notna(issued_at) and nominal_minutes is not None:
-            stamp = pd.Timestamp(issued_at)
-            if stamp.tzinfo is not None:
-                stamp = stamp.tz_convert(LOCAL)
-            actual_minutes = stamp.hour * 60 + stamp.minute
-            gap = abs(actual_minutes - nominal_minutes)
-            if min(gap, 1440 - gap) > 180:
-                excluded["more_than_3_hours_from_nominal_slot"] += 1
-                keep.append(False)
-                continue
         keep.append(True)
     return issued.loc[keep].copy(), excluded
 
 
-def report_from_frames(issued: pd.DataFrame, observed: pd.DataFrame, *, min_days: int = MIN_DAYS, draws: int = 2000, seed: int = 42) -> dict:
+def _timing(row: pd.Series, horizon: int) -> tuple[float, bool]:
+    stamp = pd.to_datetime(row.get("issued_at_utc"), errors="coerce", utc=True)
+    if pd.isna(stamp):
+        stamp = pd.to_datetime(row.get("issued_at_local"), errors="coerce", utc=True)
+    target = pd.to_datetime(row.get(f"target_date_{horizon}h"), errors="coerce")
+    if pd.isna(stamp) or pd.isna(target):
+        return float("nan"), False
+    local = stamp.tz_convert(LOCAL)
+    after_start = local >= pd.Timestamp(target.date(), tz=LOCAL)
+    delay = pd.to_numeric(row.get("issue_delay_hours"), errors="coerce")
+    if pd.isna(delay):
+        first_target = pd.to_datetime(row.get("target_date_24h"), errors="coerce")
+        try:
+            hour, minute = map(int, str(row["nominal_slot"]).split(":"))
+            nominal = pd.Timestamp(first_target.date() - timedelta(days=1), tz=LOCAL) + pd.Timedelta(hours=hour, minutes=minute)
+            delay = (local - nominal).total_seconds() / 3600
+        except (KeyError, TypeError, ValueError, AttributeError):
+            return float("nan"), after_start
+    return float(delay), after_start
+
+
+def _missed_slots(issued: pd.DataFrame, slot: str, valid: pd.DataFrame, as_of: datetime) -> int:
+    dates = pd.to_datetime(issued.get("target_date_24h", pd.Series(dtype=str)), errors="coerce").dropna()
+    if dates.empty:
+        return 0
+    first = dates.min().date() - timedelta(days=1)
+    local_now = pd.Timestamp(as_of).tz_convert(LOCAL)
+    hour, minute = map(int, slot.split(":"))
+    expected = set()
+    day = first
+    while day <= local_now.date():
+        if pd.Timestamp(day, tz=LOCAL) + pd.Timedelta(hours=hour, minutes=minute) <= local_now:
+            expected.add((day + timedelta(days=1)).isoformat())
+        day += timedelta(days=1)
+    present = set(valid.get("target_date_24h", pd.Series(dtype=str)).dropna())
+    return len(expected - present)
+
+
+def report_from_frames(issued: pd.DataFrame, observed: pd.DataFrame, *, min_days: int = MIN_DAYS, draws: int = 2000, seed: int = 42, as_of: datetime | None = None) -> dict:
+    as_of = as_of or datetime.now(timezone.utc)
     issued = issued.copy()
     observed = observed.copy()
     for frame in (issued, observed):
@@ -92,19 +113,33 @@ def report_from_frames(issued: pd.DataFrame, observed: pd.DataFrame, *, min_days
             forecasts = issued.loc[issued.get("nominal_slot", pd.Series(index=issued.index, dtype=str)).astype(str) == slot].copy() if not issued.empty else pd.DataFrame()
             if not forecasts.empty:
                 forecasts = forecasts.loc[forecasts["status"].eq("issued")].copy()
+            after_target_count = 0
+            if not forecasts.empty:
+                timing = [_timing(row, horizon) for _, row in forecasts.iterrows()]
+                forecasts["_delay"] = [item[0] for item in timing]
+                forecasts["_after_start"] = [item[1] for item in timing]
+                after_target_count = int(forecasts["_after_start"].sum())
+                forecasts = forecasts.loc[~forecasts["_after_start"]].copy()
             if not forecasts.empty:
                 sort_col = "issued_at_utc" if "issued_at_utc" in forecasts else None
                 if sort_col:
                     forecasts = forecasts.sort_values(sort_col, kind="stable")
                 forecasts = forecasts.drop_duplicates(subset=["nominal_slot", forecast_date_col], keep="first")
             if forecasts.empty:
-                forecasts = pd.DataFrame(columns=[forecast_date_col, "status", point_col, base_col, lower_col, upper_col, "nominal_slot", "issued_at_utc"])
+                forecasts = pd.DataFrame(columns=list(dict.fromkeys(["target_date_24h", forecast_date_col, "status", point_col, base_col, lower_col, upper_col, "nominal_slot", "issued_at_utc", "_delay"])))
+            forecasts["_delay"] = pd.to_numeric(forecasts["_delay"], errors="coerce")
+            forecasts["delay_group"] = pd.cut(
+                forecasts["_delay"], bins=[float("-inf"), 3, 8, float("inf")],
+                labels=["up_to_3h", "3_to_8h", "above_8h"]
+            ).astype(object).fillna("unknown")
+            missed_slots = _missed_slots(issued, slot, forecasts, as_of)
             obs = observed.copy()
             joined = obs.merge(forecasts, left_on="target_date", right_on=forecast_date_col, how="left", suffixes=("", "_forecast")) if not obs.empty else pd.DataFrame()
             if not joined.empty:
                 joined["network"] = joined["provider"].map(_network)
                 joined["missing_forecast"] = joined.get("status_forecast", pd.Series(index=joined.index, dtype=object)).ne("issued") | joined[point_col].isna()
-                good = joined.loc[(joined["status"] == "ok") & ~joined["missing_forecast"]].copy()
+                good_all = joined.loc[(joined["status"] == "ok") & ~joined["missing_forecast"]].copy()
+                good = good_all
                 good["observed"] = pd.to_numeric(good["daily_mean_ug_m3"], errors="coerce")
                 good["model"] = pd.to_numeric(good[point_col], errors="coerce")
                 good["baseline"] = pd.to_numeric(good[base_col], errors="coerce")
@@ -117,6 +152,7 @@ def report_from_frames(issued: pd.DataFrame, observed: pd.DataFrame, *, min_days
                 good["covered"] = (good["observed"] >= low) & (good["observed"] <= high)
             else:
                 good = pd.DataFrame(columns=["target_date", "network", "delta", "covered"])
+                good_all = good
             missing_count = int(joined["missing_forecast"].sum()) if not joined.empty else int(len(obs))
 
             def summarize(part: pd.DataFrame, key: str) -> dict:
@@ -124,6 +160,11 @@ def report_from_frames(issued: pd.DataFrame, observed: pd.DataFrame, *, min_days
                 ready = days >= min_days
                 return {"status": "ready" if ready else "collecting", "days_scored": days, "monitor_days_scored": int(len(part)), "mae_difference_model_minus_seasonal": float(part["delta"].mean()) if ready else None, "paired_day_clustered_95pct_ci": _paired_ci(part, draws=draws, seed=seed + horizon + len(key)) if ready else None, "range_coverage_pct": float(part["covered"].mean() * 100) if ready else None}
 
+            by_delay = {}
+            for label in ("up_to_3h", "3_to_8h", "above_8h", "unknown"):
+                part = good_all.loc[good_all["delay_group"].eq(label)] if "delay_group" in good_all else good_all
+                by_delay[label] = {**summarize(part, label), "issued_count": int(forecasts["delay_group"].eq(label).sum())}
+            good = good.loc[good["delay_group"].eq("up_to_3h")].copy() if "delay_group" in good else good
             groups = {"pooled": good}
             if not good.empty:
                 for network, data in good.groupby("network"):
@@ -142,7 +183,11 @@ def report_from_frames(issued: pd.DataFrame, observed: pd.DataFrame, *, min_days
                 for month, data in good.groupby("month"):
                     days = int(data["target_date"].nunique())
                     monthly.append({"month": month, "monitor_days": int(len(data)), "days": days, "coverage_pct": round(float(data["covered"].mean() * 100), 2), "flag": "fewer_than_20_days" if days < 20 else None})
-            horizon_out[slot] = {"summaries": summaries, "by_weather_source": by_weather_source, "by_snapshot_age": snapshot_groups, "coverage_by_month": monthly, "missing_forecast_count": missing_count}
+            horizon_out[slot] = {"summaries": summaries, "by_weather_source": by_weather_source, "by_snapshot_age": snapshot_groups,
+                                 "by_issue_delay": by_delay, "headline_count": int(forecasts["delay_group"].eq("up_to_3h").sum()),
+                                 "late_count": int(forecasts["delay_group"].isin(["3_to_8h", "above_8h"]).sum()),
+                                 "missed_slot_count": missed_slots, "excluded_after_target_count": after_target_count,
+                                 "coverage_by_month": monthly, "missing_forecast_count": missing_count}
         output["horizons"][f"{horizon}h"] = horizon_out
     return output
 
