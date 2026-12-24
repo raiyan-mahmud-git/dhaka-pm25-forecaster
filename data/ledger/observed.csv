@@ -1,0 +1,10 @@
+target_date,monitor_id,monitor,provider,license,units,daily_mean_ug_m3,valid_hours,status,attribution
+2026-12-24,17769322,"Mirpur-Tolarbag [DPHI-C2AHR Unit, JU (s3)]",AirGradient,CC BY 4.0,µg/m³,269.0,24,ok,OpenAQ (source attribution not supplied)
+2026-12-24,17769162,"Shyamoli-Ring Road [DPHI-C2AHR Unit, JU (s15)]",AirGradient,CC BY 4.0,µg/m³,,0,too_few_hours,OpenAQ (source attribution not supplied)
+2026-12-24,17769327,"Mohammadpur-Dhaka Uddan  [DPHI-C2AHR Unit, JU (s14)]",AirGradient,CC BY 4.0,µg/m³,188.25,24,ok,OpenAQ (source attribution not supplied)
+2026-12-24,17769294,"Mohammadpur-Kaderabad Housing [DPHI-C2AHR Unit, JU (s13)]",AirGradient,CC BY 4.0,µg/m³,231.91666666666666,24,ok,OpenAQ (source attribution not supplied)
+2026-12-24,15530269,"Mirpur, Shewrapara | Dhaka | Smart Air Bangladesh",AirGradient,CC BY 4.0,µg/m³,,0,too_few_hours,OpenAQ (source attribution not supplied)
+2026-12-24,17769264,"Mohammadpur-Bosila [DPHI-C2AHR Unit, JU (s12)]",AirGradient,CC BY 4.0,µg/m³,265.6666666666667,24,ok,OpenAQ (source attribution not supplied)
+2026-12-24,17769089,"Mirpur-Kafrul [DPHI-C2AHR Unit, JU (s4)]",AirGradient,CC BY 4.0,µg/m³,215.875,24,ok,OpenAQ (source attribution not supplied)
+2026-12-24,15445821,"Dhanmondi, Road No. 7 | Dhaka l Smart Air Bangladesh",AirGradient,CC BY 4.0,µg/m³,187.79565217391306,23,ok,OpenAQ (source attribution not supplied)
+2026-12-24,15420149,"Hazaribagh, Jigatola | Dhaka | Smart Air Bangladesh",AirGradient,CC BY 4.0,µg/m³,213.3375,24,ok,OpenAQ (source attribution not supplied)
