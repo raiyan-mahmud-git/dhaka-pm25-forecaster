@@ -9,7 +9,7 @@ import json
 import re
 import sys
 import traceback
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -30,7 +30,13 @@ FIELDS = [
     "forecast_24h_mean", "forecast_24h_dayparts_json", "forecast_24h_lower", "forecast_24h_upper",
     "seasonal_24h_mean", "forecast_48h_mean", "forecast_48h_dayparts_json", "forecast_48h_lower",
     "forecast_48h_upper", "seasonal_48h_mean", "status", "flags",
+    "issue_delay_hours",
 ]
+
+SCHEDULE_SLOTS = {
+    "17 19 * * *": "01:00", "47 19 * * *": "01:00", "17 20 * * *": "01:00",
+    "17 9 * * *": "15:00", "47 9 * * *": "15:00", "17 10 * * *": "15:00",
+}
 
 
 def _model_hash() -> str:
@@ -52,6 +58,32 @@ def _slot(local_now: datetime) -> str:
     return min(("01:00", "15:00"), key=lambda value: min(abs(local_now.hour - int(value[:2])), 24 - abs(local_now.hour - int(value[:2]))))
 
 
+def issue_identity(now_utc: datetime, schedule: str = "") -> dict:
+    """Resolve the scheduled trigger's date independently of runner start time."""
+    if now_utc.tzinfo is None:
+        raise ValueError("now_utc must be timezone-aware")
+    now_utc = now_utc.astimezone(timezone.utc)
+    local = now_utc.astimezone(LOCAL)
+    if schedule:
+        if schedule not in SCHEDULE_SLOTS:
+            raise ValueError("Unknown ledger schedule")
+        minute, hour = (int(part) for part in schedule.split()[:2])
+        trigger = now_utc.replace(hour=hour, minute=minute, second=0, microsecond=0)
+        if trigger > now_utc:
+            trigger -= timedelta(days=1)
+        local = trigger.astimezone(LOCAL)
+        slot = SCHEDULE_SLOTS[schedule]
+    else:
+        slot = _slot(local)
+    nominal = local.replace(hour=int(slot[:2]), minute=0, second=0, microsecond=0)
+    return {
+        "nominal_slot": slot,
+        "target_date_24h": (local.date() + timedelta(days=1)).isoformat(),
+        "target_date_48h": (local.date() + timedelta(days=2)).isoformat(),
+        "issue_delay_hours": round((now_utc - nominal.astimezone(timezone.utc)).total_seconds() / 3600, 4),
+    }
+
+
 def _inference_failure(row: dict, exc: Exception) -> None:
     traceback.print_exc(file=sys.stderr)
     message = " ".join(str(exc).split())
@@ -65,7 +97,7 @@ def _is_parse_failure(exc: Exception) -> bool:
     return isinstance(exc, parse_errors) or isinstance(getattr(exc, "__cause__", None), parse_errors)
 
 
-def issue_row(now_utc: datetime | None = None, *, weather_loader=None, snapshot_loader=None, models=None, calibration=None, model_commit="unknown", final=False, max_snapshot_age_hours=2.0) -> dict:
+def issue_row(now_utc: datetime | None = None, *, weather_loader=None, snapshot_loader=None, models=None, calibration=None, model_commit="unknown", final=False, max_snapshot_age_hours=2.0, schedule="") -> dict:
     now_utc = now_utc or datetime.now(timezone.utc)
     if now_utc.tzinfo is None:
         raise ValueError("now_utc must be timezone-aware")
@@ -73,11 +105,13 @@ def issue_row(now_utc: datetime | None = None, *, weather_loader=None, snapshot_
     local_now = actual_local_now.replace(minute=0, second=0, microsecond=0)
     inference_now = pd.Timestamp(local_now.replace(tzinfo=None))
     row = {key: "" for key in FIELDS}
-    row.update({"issued_at_utc": now_utc.isoformat(), "issued_at_local": actual_local_now.isoformat(), "nominal_slot": _slot(local_now), "model_commit": model_commit, "status": "weather_failed", "weather_source": "unavailable"})
+    identity = issue_identity(now_utc, schedule)
+    row.update({"issued_at_utc": now_utc.isoformat(), "issued_at_local": actual_local_now.isoformat(), "model_commit": model_commit, "status": "weather_failed", "weather_source": "unavailable", **identity})
     row["model_sha256"] = _model_hash()
-    row["target_date_24h"] = (pd.Timestamp(local_now).normalize() + pd.Timedelta(days=1)).date().isoformat()
-    row["target_date_48h"] = (pd.Timestamp(local_now).normalize() + pd.Timedelta(days=2)).date().isoformat()
-    row["flags"] = "october" if local_now.month == 10 else ""
+    anchor_date = datetime.fromisoformat(identity["target_date_24h"]).date() - timedelta(days=1)
+    inference_anchor = (pd.Timestamp(anchor_date) + pd.Timedelta(hours=int(identity["nominal_slot"][:2]))
+                        if schedule else pd.Timestamp(local_now).tz_localize(None))
+    row["flags"] = "october" if any(identity[f"target_date_{h}h"][5:7] == "10" for h in (24, 48)) else ""
     weather_loader = weather_loader or fetch_openmeteo_weather
     snapshot_loader = snapshot_loader or fetch_weather_snapshot
     weather_error = ""
@@ -116,7 +150,7 @@ def issue_row(now_utc: datetime | None = None, *, weather_loader=None, snapshot_
         row["status"] = "stale"
         return row
     try:
-        result = daily_outlook_at(weather, inference_now, models=models or load_live_models(), calibration=calibration)
+        result = daily_outlook_at(weather, inference_anchor, models=models or load_live_models(), calibration=calibration)
         for horizon in (24, 48):
             outlook_result = result["outlooks"][f"{horizon}h"]
             outlook = outlook_result["aggregates"]
@@ -140,9 +174,12 @@ def issue_row(now_utc: datetime | None = None, *, weather_loader=None, snapshot_
 def append_issue(path: Path, row: dict) -> bool:
     path.parent.mkdir(parents=True, exist_ok=True)
     existing = []
+    header = []
     if path.exists():
         with path.open(encoding="utf-8", newline="") as handle:
-            existing = list(csv.DictReader(handle))
+            reader = csv.DictReader(handle)
+            header = reader.fieldnames or []
+            existing = list(reader)
     identity = (row["nominal_slot"], row["target_date_24h"], row["target_date_48h"])
     if any(
         item.get("status") == "issued"
@@ -150,6 +187,11 @@ def append_issue(path: Path, row: dict) -> bool:
         for item in existing
     ):
         return False
+    if header and header != FIELDS:
+        with path.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=FIELDS, extrasaction="ignore")
+            writer.writeheader()
+            writer.writerows(existing)
     with path.open("a", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=FIELDS)
         if not path.stat().st_size:
@@ -175,11 +217,21 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=ROOT_DIR / "data/ledger/issued.csv")
     parser.add_argument("--commit", default="unknown")
     parser.add_argument("--event", default="schedule", choices=("schedule", "workflow_dispatch"))
+    parser.add_argument("--schedule", default="")
     parser.add_argument("--final", action="store_true")
     parser.add_argument("--max-snapshot-age-hours", type=float, default=2.0)
     parser.add_argument("--result-file", type=Path)
     args = parser.parse_args()
-    row = issue_row(model_commit=args.commit, final=args.final, max_snapshot_age_hours=args.max_snapshot_age_hours)
+    now = datetime.now(timezone.utc)
+    schedule = args.schedule if args.event == "schedule" else ""
+    identity = issue_identity(now, schedule)
+    if _already_issued(args.output, identity):
+        if args.result_file:
+            args.result_file.parent.mkdir(parents=True, exist_ok=True)
+            args.result_file.write_text("true", encoding="utf-8")
+        print("slot already issued; skipping")
+        return 0
+    row = issue_row(now_utc=now, schedule=schedule, model_commit=args.commit, final=args.final, max_snapshot_age_hours=args.max_snapshot_age_hours)
     if args.event == "workflow_dispatch":
         flags = [value for value in row["flags"].split(";") if value]
         row["flags"] = ";".join(dict.fromkeys([*flags, "manual"]))
