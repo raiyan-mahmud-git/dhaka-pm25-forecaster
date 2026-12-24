@@ -3,7 +3,11 @@ name: Issue operational forecasts
 on:
   schedule:
     - cron: "17 19 * * *"
+    - cron: "47 19 * * *"
+    - cron: "17 20 * * *"
     - cron: "17 9 * * *"
+    - cron: "47 9 * * *"
+    - cron: "17 10 * * *"
   workflow_dispatch:
 
 permissions:
@@ -34,12 +38,13 @@ jobs:
         env:
           MODEL_COMMIT: ${{ github.sha }}
           EVENT_NAME: ${{ github.event_name }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
         run: |
           mkdir -p data/ledger
           if git fetch origin refs/heads/ledger:refs/remotes/origin/ledger 2>/dev/null && git cat-file -e origin/ledger:data/ledger/issued.csv 2>/dev/null; then
             git show origin/ledger:data/ledger/issued.csv > data/ledger/issued.csv
           fi
-          python -m src.data.issue_ledger --commit "$MODEL_COMMIT" --event "$EVENT_NAME" --result-file "$RUNNER_TEMP/issued"
+          python -m src.data.issue_ledger --commit "$MODEL_COMMIT" --event "$EVENT_NAME" --schedule "$EVENT_SCHEDULE" --result-file "$RUNNER_TEMP/issued"
           issued="$(cat "$RUNNER_TEMP/issued")"
           if [ -f data/ledger/issued.csv ]; then
             ledger_dir="$RUNNER_TEMP/ledger-worktree"
@@ -83,12 +88,13 @@ jobs:
         env:
           MODEL_COMMIT: ${{ github.sha }}
           EVENT_NAME: ${{ github.event_name }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
         run: |
           mkdir -p data/ledger
           if git fetch origin refs/heads/ledger:refs/remotes/origin/ledger 2>/dev/null && git cat-file -e origin/ledger:data/ledger/issued.csv 2>/dev/null; then
             git show origin/ledger:data/ledger/issued.csv > data/ledger/issued.csv
           fi
-          python -m src.data.issue_ledger --commit "$MODEL_COMMIT" --event "$EVENT_NAME" --result-file "$RUNNER_TEMP/issued"
+          python -m src.data.issue_ledger --commit "$MODEL_COMMIT" --event "$EVENT_NAME" --schedule "$EVENT_SCHEDULE" --result-file "$RUNNER_TEMP/issued"
           issued="$(cat "$RUNNER_TEMP/issued")"
           if [ -f data/ledger/issued.csv ]; then
             ledger_dir="$RUNNER_TEMP/ledger-worktree"
@@ -132,12 +138,13 @@ jobs:
         env:
           MODEL_COMMIT: ${{ github.sha }}
           EVENT_NAME: ${{ github.event_name }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
         run: |
           mkdir -p data/ledger
           if git fetch origin refs/heads/ledger:refs/remotes/origin/ledger 2>/dev/null && git cat-file -e origin/ledger:data/ledger/issued.csv 2>/dev/null; then
             git show origin/ledger:data/ledger/issued.csv > data/ledger/issued.csv
           fi
-          python -m src.data.issue_ledger --commit "$MODEL_COMMIT" --event "$EVENT_NAME" --final --max-snapshot-age-hours 8 --result-file "$RUNNER_TEMP/issued"
+          python -m src.data.issue_ledger --commit "$MODEL_COMMIT" --event "$EVENT_NAME" --schedule "$EVENT_SCHEDULE" --final --max-snapshot-age-hours 8 --result-file "$RUNNER_TEMP/issued"
           issued="$(cat "$RUNNER_TEMP/issued")"
           if [ -f data/ledger/issued.csv ]; then
             ledger_dir="$RUNNER_TEMP/ledger-worktree"
