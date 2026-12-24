@@ -12,7 +12,7 @@ class Response:
         pass
     def json(self):
         return {"meta": {"found": 17}, "results": [
-            {"period": {"datetimeTo": {"local": f"2026-12-22T{hour:02}:00:00+06:00"}}, "value": 10 + hour}
+            {"period": {"datetimeFrom": {"local": f"2026-12-22T{hour:02}:00:00+06:00"}}, "value": 10 + hour}
             for hour in range(17)
         ]}
 
@@ -31,6 +31,23 @@ def test_monitor_day_with_too_few_hours_keeps_only_count_and_status():
     assert row["daily_mean_ug_m3"] == ""
     assert row["status"] == "too_few_hours"
     assert session.calls[0][1]["headers"]["X-API-Key"] == "mock-key"
+
+
+def test_complete_local_day_counts_hour_starts_and_excludes_next_midnight():
+    class FullDayResponse(Response):
+        def json(self):
+            rows = [{"period": {"datetimeFrom": {"utc": f"2026-12-22T{hour:02}:00:00+06:00"}}, "value": 10 + hour} for hour in range(24)]
+            rows.append({"period": {"datetimeFrom": {"local": "2026-12-23T00:00:00+06:00"}}, "value": 999})
+            return {"meta": {"found": 25}, "results": rows}
+
+    session = Session()
+    session.get = lambda *args, **kwargs: (session.calls.append((args, kwargs)) or FullDayResponse())
+    row = fetch_monitor_day(session, {"monitor_id": "55"}, date(2026, 12, 22), "mock-key")
+    assert row["valid_hours"] == 24
+    assert row["status"] == "ok"
+    assert row["daily_mean_ug_m3"] == 21.5
+    assert session.calls[0][1]["params"]["datetime_from"] == "2026-12-21T18:00:00Z"
+    assert session.calls[0][1]["params"]["datetime_to"] == "2026-12-22T18:00:00Z"
 
 
 def test_active_monitor_selection_uses_recent_nonempty_records():

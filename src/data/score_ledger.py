@@ -30,7 +30,7 @@ def active_monitors(report: dict) -> list[dict]:
 
 def fetch_monitor_day(session, monitor: dict, target_date: date, api_key: str, *, sleep=time.sleep) -> dict:
     start = pd.Timestamp(target_date, tz="Asia/Dhaka").tz_convert("UTC").isoformat().replace("+00:00", "Z")
-    end = (pd.Timestamp(target_date, tz="Asia/Dhaka") + pd.Timedelta(days=1) - pd.Timedelta(seconds=1)).tz_convert("UTC").isoformat().replace("+00:00", "Z")
+    end = (pd.Timestamp(target_date, tz="Asia/Dhaka") + pd.Timedelta(days=1)).tz_convert("UTC").isoformat().replace("+00:00", "Z")
     values, page, found = [], 1, None
     while True:
         response = None
@@ -61,7 +61,7 @@ def fetch_monitor_day(session, monitor: dict, target_date: date, api_key: str, *
     hourly = {}
     for item in values:
         period = item.get("period") or {}
-        stamp = period.get("datetimeTo") or period.get("datetime_to") or {}
+        stamp = period.get("datetimeFrom") or period.get("datetime_from") or {}
         stamp = stamp.get("local") or stamp.get("utc") if isinstance(stamp, dict) else stamp
         if not stamp:
             continue
@@ -69,7 +69,7 @@ def fetch_monitor_day(session, monitor: dict, target_date: date, api_key: str, *
         if ts.tzinfo is not None:
             ts = ts.tz_convert("Asia/Dhaka").tz_localize(None)
         val = pd.to_numeric(item.get("value"), errors="coerce")
-        if pd.notna(val) and float(val) >= 0:
+        if ts.date() == target_date and pd.notna(val) and float(val) >= 0:
             hourly[ts.floor("h")] = float(val)
     count = len(hourly)
     return {**monitor, "target_date": target_date.isoformat(), "valid_hours": count, "daily_mean_ug_m3": sum(hourly.values()) / count if count >= 18 else "", "status": "ok" if count >= 18 else "too_few_hours"}
