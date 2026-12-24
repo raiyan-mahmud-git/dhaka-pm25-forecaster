@@ -1003,9 +1003,13 @@ def _render_operational_record() -> None:
                 "Status": pooled.get("status", "collecting"),
                 "Model − seasonal MAE (µg/m³)": pooled.get("mae_difference_model_minus_seasonal"),
                 "Paired day-clustered 95% CI": f"[{ci[0]:.2f}, {ci[1]:.2f}]" if ci else "collecting",
+                "Headline forecasts": section.get("headline_count", 0),
+                "Late forecasts": section.get("late_count", 0),
+                "Missed slots": section.get("missed_slot_count", 0),
+                "Excluded after target started": section.get("excluded_after_target_count", 0),
                 "Missing forecast rows": section.get("missing_forecast_count", 0),
             })
-            if section.get("coverage_by_month"):
+            if pooled.get("status") == "ready" and section.get("coverage_by_month"):
                 coverage = pd.DataFrame(section["coverage_by_month"])
                 st.caption(f"{slot} range coverage by month")
                 st.dataframe(coverage.rename(columns={"month": "Month", "days": "Days", "monitor_days": "Monitor-days", "coverage_pct": "Range coverage (%)", "flag": "Note"}), hide_index=True, width="stretch")
