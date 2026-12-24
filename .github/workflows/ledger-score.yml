@@ -41,6 +41,7 @@ jobs:
           OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
         run: python -m src.data.score_ledger
       - name: Append scoring data to ledger branch
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           cat > data/ledger/README.md <<'EOF'

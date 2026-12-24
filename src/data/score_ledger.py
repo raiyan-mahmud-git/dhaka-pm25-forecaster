@@ -20,6 +20,22 @@ API = "https://api.openaq.org/v3"
 FIELDS = ["target_date", "monitor_id", "monitor", "provider", "license", "units", "daily_mean_ug_m3", "valid_hours", "status", "attribution"]
 
 
+class RequestPacer:
+    def __init__(self, interval=1.1, clock=time.monotonic, sleep=time.sleep):
+        self.interval, self.clock, self.sleep = interval, clock, sleep
+        self.last = None
+
+    def wait(self):
+        if self.last is not None:
+            delay = self.interval - (self.clock() - self.last)
+            if delay > 0:
+                self.sleep(delay)
+        self.last = self.clock()
+
+
+_request_pacer = RequestPacer()
+
+
 def active_monitors(report: dict) -> list[dict]:
     rows = []
     for item in report.get("locations", []):
@@ -28,13 +44,15 @@ def active_monitors(report: dict) -> list[dict]:
     return rows
 
 
-def fetch_monitor_day(session, monitor: dict, target_date: date, api_key: str, *, sleep=time.sleep) -> dict:
+def fetch_monitor_day(session, monitor: dict, target_date: date, api_key: str, *, sleep=time.sleep, pace=None) -> dict:
+    pace = pace or _request_pacer.wait
     start = pd.Timestamp(target_date, tz="Asia/Dhaka").tz_convert("UTC").isoformat().replace("+00:00", "Z")
     end = (pd.Timestamp(target_date, tz="Asia/Dhaka") + pd.Timedelta(days=1)).tz_convert("UTC").isoformat().replace("+00:00", "Z")
     values, page, found = [], 1, None
     while True:
         response = None
         for attempt in range(3):
+            pace()
             response = session.get(f"{API}/sensors/{monitor['monitor_id']}/hours", headers={"X-API-Key": api_key}, params={"datetime_from": start, "datetime_to": end, "limit": 1000, "page": page}, timeout=20)
             if response.status_code < 500 and response.status_code != 429:
                 response.raise_for_status()
@@ -81,7 +99,13 @@ def score_day(target_date: date, monitors: list[dict], api_key: str, *, session=
     owns_session = session is None
     session = session or requests.Session()
     try:
-        rows = [fetch_monitor_day(session, monitor, target_date, api_key) for monitor in monitors]
+        rows = []
+        for monitor in monitors:
+            try:
+                rows.append(fetch_monitor_day(session, monitor, target_date, api_key))
+            except Exception:
+                rows.append({**monitor, "target_date": target_date.isoformat(), "valid_hours": 0,
+                             "daily_mean_ug_m3": "", "status": "fetch_error"})
     finally:
         if owns_session:
             session.close()
@@ -90,7 +114,18 @@ def score_day(target_date: date, monitors: list[dict], api_key: str, *, session=
         old = list(csv.DictReader(output.open(encoding="utf-8", newline=""))) if output.exists() else []
         keyed = {(r["target_date"], r["monitor_id"]): r for r in old}
         for row in rows:
-            keyed[(row["target_date"], row["monitor_id"])] = row
+            key = (row["target_date"], row["monitor_id"])
+            previous = keyed.get(key)
+            if previous:
+                try:
+                    old_hours = int(previous.get("valid_hours") or 0)
+                except (TypeError, ValueError):
+                    old_hours = 0
+                if previous.get("status") != "fetch_error" and (
+                    row["status"] == "fetch_error" or int(row["valid_hours"]) < old_hours
+                ):
+                    continue
+            keyed[key] = row
         with output.open("w", encoding="utf-8", newline="") as handle:
             writer = csv.DictWriter(handle, fieldnames=FIELDS)
             writer.writeheader()
@@ -114,7 +149,7 @@ def pending_monitor_days(issued: pd.DataFrame, observed: pd.DataFrame, monitors:
     if not observed.empty and {"target_date", "monitor_id", "status"}.issubset(observed.columns):
         for row in observed.to_dict("records"):
             try:
-                scored[(date.fromisoformat(str(row["target_date"])), str(row["monitor_id"]))] = str(row["status"])
+                scored[(date.fromisoformat(str(row["target_date"])), str(row["monitor_id"]))] = row
             except (TypeError, ValueError):
                 continue
     to_fetch, to_finalize = [], []
@@ -122,8 +157,11 @@ def pending_monitor_days(issued: pd.DataFrame, observed: pd.DataFrame, monitors:
         age = (local_now.date() - target).days
         for monitor in monitors:
             monitor_id = str(monitor["monitor_id"])
-            status = scored.get((target, monitor_id))
-            if status is None or (status == "too_few_hours" and age <= 5):
+            previous = scored.get((target, monitor_id))
+            status = str(previous.get("status")) if previous else None
+            hours = pd.to_numeric(previous.get("valid_hours"), errors="coerce") if previous else None
+            if (status is None or status == "fetch_error" or (status == "too_few_hours" and age <= 5)
+                    or (status == "ok" and pd.notna(hours) and hours < 24 and age <= 2)):
                 to_fetch.append((target, monitor))
             elif status == "too_few_hours" and age > 5:
                 to_finalize.append((target, monitor_id))
@@ -154,11 +192,14 @@ def main() -> int:
     if not key:
         print("skipped: no key")
         return 0
+    report = json.loads((ROOT_DIR / "reports/openaq_comparison.json").read_text(encoding="utf-8"))
+    monitors = active_monitors(report)
+    print(f"active monitors={len(monitors)}")
+    if not monitors:
+        return 1
     if not args.issued.exists():
         print("ledger_score no issued ledger yet")
         return 0
-    report = json.loads((ROOT_DIR / "reports/openaq_comparison.json").read_text(encoding="utf-8"))
-    monitors = active_monitors(report)
     issued = pd.read_csv(args.issued)
     observed = pd.read_csv(args.output) if args.output.exists() else pd.DataFrame(columns=FIELDS)
     fetches, finalize = pending_monitor_days(issued, observed, monitors)
