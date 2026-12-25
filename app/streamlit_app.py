@@ -21,7 +21,7 @@ def main() -> None:
             label_visibility="collapsed",
         )
         st.divider()
-        st.caption("Live outlooks use weather and calendar inputs. Optional CAMS PM₂.₅ is modeled, not a local monitor reading. Fallback demo uses historical observations; preview values are simulated.")
+        st.caption("Live outlooks use weather and calendar inputs only. Optional CAMS PM₂.₅ is a modeled estimate, not a local monitor reading. “Preview with simulated data” shows made-up values for layout previews only.")
         st.session_state["offline_demo"] = st.toggle(
             "Preview with simulated data",
             value=False,
