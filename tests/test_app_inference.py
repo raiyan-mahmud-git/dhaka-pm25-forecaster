@@ -361,6 +361,19 @@ def test_weather_api_429_uses_fresh_published_snapshot_and_reports_source(monkey
     assert "published GitHub weather snapshot" in context["source_warnings"][0]
 
 
+def test_published_snapshot_older_than_two_hours_uses_seasonal_baseline(monkeypatch):
+    from app import pages
+    now = pd.Timestamp("2024-07-15 12:00")
+    weather = _weather_at(pd.DatetimeIndex([now], name="timestamp"))
+    monkeypatch.setattr(pages, "_now_label", lambda: now)
+    monkeypatch.setattr(pages, "live_models_gate_passed", lambda: True)
+    monkeypatch.setattr(pages, "_cached_weather", lambda: (_ for _ in ()).throw(requests.HTTPError("unavailable")))
+    monkeypatch.setattr(pages, "_cached_weather_snapshot", lambda timestamp: (weather, 3.4))
+    context = pages.get_forecast_context()
+    assert context["baseline_fallback"] is True
+    assert "3.4 hours old" in context["source_warnings"][0]
+
+
 def test_cams_api_failure_does_not_fallback_weather_only_model(monkeypatch):
     from app import pages
     now = pd.Timestamp("2024-01-15 12:00")

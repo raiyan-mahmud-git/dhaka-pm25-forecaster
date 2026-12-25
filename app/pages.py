@@ -453,6 +453,16 @@ def _render_openaq_comparison() -> None:
     st.caption("OpenAQ hourly averages are from different sites and are not Darussalam truth or model inputs. AirGradient describes its outdoor monitors as low-cost; these AirGradient-provider readings are indicative, not reference-grade, while OpenAQ does not identify the exact model. Other sensor types are not inferred. Forecast comparisons use retrospective Open-Meteo Historical Forecast weather. [AirGradient monitor description](https://www.airgradient.com/outdoor/). [OpenAQ terms and attribution](https://docs.openaq.org/about/terms).")
 
 
+def _weather_source_caption(context: dict) -> str:
+    source = context.get("weather_source", "Open-Meteo Weather Forecast API")
+    if source == "GitHub live-data weather snapshot (Open-Meteo)":
+        age = context.get("weather_age_hours", context.get("age_hours"))
+        timing = f"snapshot from {age:.1f} hours ago"
+    else:
+        timing = "fetched just now"
+    return f"Weather source: {source} · {timing} · PM₂.₅ readings are not model inputs."
+
+
 def _render_forecast(context: dict) -> None:
     st.title("Dhaka air outlook")
     st.caption("Expected PM₂.₅ outlook for tomorrow and the day after tomorrow. It does not use today's measured readings.")
@@ -462,8 +472,7 @@ def _render_forecast(context: dict) -> None:
     elif context["is_demo"]:
         st.warning(f"DEMO MODE · {context['source']}. Sample timestamp: {ts.strftime('%d %b %Y, %H:%M')} Asia/Dhaka. This is not a current outlook.")
     else:
-        source = context.get("weather_source", "Open-Meteo Weather Forecast API")
-        st.caption(f"Weather source: {source} · data age: {context.get('weather_age_hours', context['age_hours']):.1f} hours · PM₂.₅ readings are not model inputs.")
+        st.caption(_weather_source_caption(context))
         if context.get("weather_error"):
             st.caption(f"Weather diagnostics: direct Open-Meteo request failed ({context['weather_error']}); fallback source is shown above.")
         for warning in context.get("source_warnings", []):

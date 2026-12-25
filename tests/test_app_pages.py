@@ -6,6 +6,22 @@ from app.pages import parse_published_readme_summary
 from app import pages
 
 
+def test_direct_weather_caption_omits_uninformative_age():
+    caption = pages._weather_source_caption({
+        "weather_source": "Open-Meteo Weather Forecast API", "weather_age_hours": 0.0,
+    })
+    assert "fetched just now" in caption
+    assert "0.0 hours" not in caption
+
+
+def test_snapshot_weather_caption_shows_measured_age():
+    caption = pages._weather_source_caption({
+        "weather_source": "GitHub live-data weather snapshot (Open-Meteo)",
+        "weather_age_hours": 1.4,
+    })
+    assert "snapshot from 1.4 hours ago" in caption
+
+
 def test_published_baseline_and_base_rates_are_read_from_readme():
     readme = Path(__file__).parents[1] / "README.md"
     summary = parse_published_readme_summary(readme.read_text(encoding="utf-8"))
