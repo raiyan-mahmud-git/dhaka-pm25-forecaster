@@ -36,13 +36,14 @@ def test_operational_section_gracefully_handles_missing_data(monkeypatch):
     monkeypatch.setattr(pages, "st", FakeStreamlit())
     monkeypatch.setattr(pages, "_cached_ledger_frames", lambda: (_ for _ in ()).throw(FileNotFoundError()))
     pages._render_operational_record()
-    assert any(name == "info" and "No operational ledger data yet" in args[0] for name, args in messages)
+    assert any(name == "info" and "temporarily unavailable" in args[0] for name, args in messages)
 
 
 def test_operational_tables_convert_to_arrow(monkeypatch):
     days = pd.date_range("2026-11-01", periods=30, freq="D").strftime("%Y-%m-%d")
     issued = pd.DataFrame([{
         "nominal_slot": "01:00", "target_date_24h": day, "target_date_48h": day,
+        "issued_at_local": f"{(pd.Timestamp(day) - pd.Timedelta(days=1)).date()}T01:17:00+06:00",
         "status": "issued", "weather_source": "github-weather-snapshot", "flags": "snapshot_aged",
         "forecast_24h_mean": 40, "forecast_24h_lower": 20, "forecast_24h_upper": 60,
         "seasonal_24h_mean": 45, "forecast_48h_mean": 42, "forecast_48h_lower": 20,
@@ -62,7 +63,7 @@ def test_operational_tables_convert_to_arrow(monkeypatch):
                 return lambda value, *args, **kwargs: captions.append(value)
             return lambda *args, **kwargs: None
     monkeypatch.setattr(pages, "st", FakeStreamlit())
-    monkeypatch.setattr(pages, "_cached_ledger_frames", lambda: (issued, observed))
+    monkeypatch.setattr(pages, "_cached_ledger_frames", lambda: ledger_sources.LedgerSnapshot(issued, observed, "ok", "ok"))
     pages._render_operational_record()
     assert any("Forecasts that used a snapshot more than 2 hours old: 30" in caption for caption in captions)
     assert any("model or parsing failures: 0" in caption for caption in captions)

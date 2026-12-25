@@ -87,6 +87,36 @@ def _missed_slots(issued: pd.DataFrame, slot: str, valid: pd.DataFrame, as_of: d
     return len(expected - present)
 
 
+def issuance_summary(issued: pd.DataFrame, *, as_of: datetime | None = None) -> dict:
+    """Summarize issuance independently of monitor observations."""
+    as_of = as_of or datetime.now(timezone.utc)
+    rows, excluded = _filter_issued(issued)
+    if "target_date_24h" in rows:
+        rows["target_date_24h"] = pd.to_datetime(rows["target_date_24h"], errors="coerce").dt.strftime("%Y-%m-%d")
+    statuses = rows.get("status", pd.Series(dtype=str)).fillna("unknown").value_counts()
+    forecasts = rows.loc[rows.get("status", pd.Series(index=rows.index, dtype=str)).eq("issued")].copy()
+    flags = forecasts.get("flags", pd.Series(index=forecasts.index, dtype=str)).fillna("").astype(str)
+    aged = int(flags.str.contains(r"(?:^|[;,])\s*snapshot_aged\s*(?:$|[;,])", case=False, regex=True).sum())
+    timing = [_timing(row, 24) for _, row in forecasts.iterrows()]
+    delays = pd.Series([value[0] for value in timing], index=forecasts.index, dtype=float)
+    bins = {"up_to_3h": int(delays.le(3).sum()), "3_to_8h": int((delays.gt(3) & delays.le(8)).sum()),
+            "above_8h": int(delays.gt(8).sum()), "unknown": int(delays.isna().sum())}
+    valid = forecasts.loc[[not value[1] for value in timing]]
+    missed = 0
+    for slot in ("01:00", "15:00"):
+        slot_rows = valid.loc[valid.get("nominal_slot", pd.Series(index=valid.index, dtype=str)).eq(slot)]
+        missed += _missed_slots(rows, slot, slot_rows, as_of)
+    stamps = pd.to_datetime(forecasts.get("issued_at_utc", pd.Series(index=forecasts.index, dtype=str)), errors="coerce", utc=True)
+    if stamps.isna().any() and "issued_at_local" in forecasts:
+        fallback = pd.to_datetime(forecasts["issued_at_local"], errors="coerce", utc=True)
+        stamps = stamps.fillna(fallback)
+    last = stamps.max()
+    return {"issued_count": len(forecasts), "status_counts": {str(k): int(v) for k, v in statuses.items()},
+            "aged_snapshot_count": aged, "delay_counts": bins, "missed_slot_count": missed,
+            "manual_excluded": excluded["manual"],
+            "last_issued_local": None if pd.isna(last) else last.tz_convert(LOCAL).isoformat()}
+
+
 def report_from_frames(issued: pd.DataFrame, observed: pd.DataFrame, *, min_days: int = MIN_DAYS, draws: int = 2000, seed: int = 42, as_of: datetime | None = None) -> dict:
     as_of = as_of or datetime.now(timezone.utc)
     issued = issued.copy()

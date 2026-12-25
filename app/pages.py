@@ -34,8 +34,8 @@ from app.inference import (
     seasonal_baseline_forecast,
     seasonal_daily_outlook,
 )
-from app.ledger_sources import fetch_ledger_frames
-from src.analysis.ledger_report import report_from_frames
+from app.ledger_sources import LedgerSnapshot, fetch_ledger_snapshot
+from src.analysis.ledger_report import issuance_summary, report_from_frames
 from src.config import EPA_PM25_CATEGORIES, FIGURES_DIR, ROOT_DIR
 from src.features.build_features import pm25_to_epa_category
 
@@ -50,9 +50,9 @@ OCTOBER_RELIABILITY_NOTE = (
 )
 
 
-@st.cache_data(ttl=1800, show_spinner=False)
-def _cached_ledger_frames() -> tuple[pd.DataFrame, pd.DataFrame]:
-    return fetch_ledger_frames()
+@st.cache_data(ttl=300, show_spinner=False)
+def _cached_ledger_frames() -> LedgerSnapshot:
+    return fetch_ledger_snapshot()
 
 
 @st.cache_data(ttl=WEATHER_CACHE_TTL_SECONDS, show_spinner=False)
@@ -982,21 +982,54 @@ def _render_operational_record() -> None:
     st.subheader("Operational record")
     st.caption("Forecasts are compared with each monitor's own daily values; monitors are at different sites and AirGradient-provider devices are low-cost indicative sensors.")
     try:
-        issued, observed = _cached_ledger_frames()
-        report = report_from_frames(issued, observed)
+        snapshot = _cached_ledger_frames()
     except Exception:
-        st.info("No operational ledger data yet. The scoring workflow will publish daily monitor aggregates when available.")
+        st.info("Operational ledger temporarily unavailable. Please try again later.")
         return
-    if issued.empty and observed.empty:
-        st.info("No operational ledger data yet.")
+    if snapshot.issued_state == "missing":
+        st.info("No operational ledger data yet. The ledger branch or issued.csv is not available.")
         return
-    st.caption(f"Forecasts that used a snapshot more than 2 hours old: {report.get('aged_snapshot_forecasts', 0)} · model or parsing failures: {report.get('inference_failed_count', 0)}.")
+    if snapshot.issued_state == "empty":
+        st.info("No operational ledger data yet. issued.csv is empty.")
+        return
+    if snapshot.issued_state != "ok":
+        st.info("Operational ledger temporarily unavailable. Please try again later.")
+        return
+    issued, observed = snapshot.issued, snapshot.observed
+    try:
+        summary = issuance_summary(issued)
+    except (KeyError, TypeError, ValueError):
+        st.info("Operational ledger temporarily unavailable. Please try again later.")
+        return
+    counts = summary["status_counts"]
+    st.caption(f"Forecasts issued: {summary['issued_count']} · issued: {counts.get('issued', 0)} · stale: {counts.get('stale', 0)} · weather failed: {counts.get('weather_failed', 0)} · inference failed: {counts.get('inference_failed', 0)}.")
+    st.caption(f"Forecasts that used a snapshot more than 2 hours old: {summary['aged_snapshot_count']} · model or parsing failures: {counts.get('inference_failed', 0)}.")
+    delays = summary["delay_counts"]
+    st.caption(f"Delay up to 3h: {delays['up_to_3h']} · 3–8h: {delays['3_to_8h']} · above 8h: {delays['above_8h']} · missed slots: {summary['missed_slot_count']}.")
+    if delays["unknown"]:
+        st.caption(f"Forecasts with unknown delay: {delays['unknown']}.")
+    last = summary["last_issued_local"]
+    st.caption(f"Last issued forecast: {last or 'none'} · Asia/Dhaka.")
+    if snapshot.observed_state != "ok":
+        if snapshot.observed_state in ("missing", "empty"):
+            st.info("Collecting scored days. observed.csv is not available yet.")
+        else:
+            st.info("Scoring data temporarily unavailable. Please try again later.")
+        return
+    try:
+        report = report_from_frames(issued, observed)
+    except (KeyError, TypeError, ValueError):
+        st.info("Scoring data temporarily unavailable. Please try again later.")
+        return
     for horizon in ("24h", "48h"):
         st.markdown(f"**{horizon} forecast**")
         rows = []
         for slot, section in report.get("horizons", {}).get(horizon, {}).items():
             pooled = section["summaries"].get("pooled", {})
             ci = pooled.get("paired_day_clustered_95pct_ci")
+            if pooled.get("status") != "ready":
+                st.caption(f"{slot} · {pooled.get('days_scored', 0)} scored days · collecting (at least 30 required).")
+                continue
             rows.append({
                 "Visit slot": slot,
                 "Days scored": pooled.get("days_scored", 0),
@@ -1013,7 +1046,8 @@ def _render_operational_record() -> None:
                 coverage = pd.DataFrame(section["coverage_by_month"])
                 st.caption(f"{slot} range coverage by month")
                 st.dataframe(coverage.rename(columns={"month": "Month", "days": "Days", "monitor_days": "Monitor-days", "coverage_pct": "Range coverage (%)", "flag": "Note"}), hide_index=True, width="stretch")
-        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+        if rows:
+            st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
     st.caption("Results are not meaningful until at least 30 distinct target days are scored. Monthly coverage flags months with fewer than 20 scored days. Monitor values are different sites from Darussalam; they are not reference-grade ground truth.")
 
 

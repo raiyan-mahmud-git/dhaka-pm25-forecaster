@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from dataclasses import dataclass
 from io import StringIO
 
 import pandas as pd
@@ -22,12 +23,38 @@ def ledger_base_url() -> str:
     return str(value or DEFAULT_LEDGER_BASE_URL).rstrip("/")
 
 
-def fetch_ledger_frames(*, base_url: str | None = None, session=None, timeout: float = 8.0) -> tuple[pd.DataFrame, pd.DataFrame]:
+@dataclass
+class LedgerSnapshot:
+    issued: pd.DataFrame
+    observed: pd.DataFrame
+    issued_state: str
+    observed_state: str
+
+
+def _read_csv(session, url: str, timeout: float) -> tuple[pd.DataFrame, str]:
+    try:
+        response = session.get(url, timeout=timeout)
+        if getattr(response, "status_code", 200) == 404:
+            return pd.DataFrame(), "missing"
+        response.raise_for_status()
+        frame = pd.read_csv(StringIO(response.text))
+        return frame, "empty" if frame.empty else "ok"
+    except pd.errors.EmptyDataError:
+        return pd.DataFrame(), "empty"
+    except (requests.RequestException, OSError, pd.errors.ParserError, UnicodeError):
+        return pd.DataFrame(), "unavailable"
+
+
+def fetch_ledger_snapshot(*, base_url: str | None = None, session=None, timeout: float = 8.0) -> LedgerSnapshot:
     base_url = (base_url or ledger_base_url()).rstrip("/")
     session = session or requests
-    frames = []
-    for name in ("issued.csv", "observed.csv"):
-        response = session.get(f"{base_url}/{name}", timeout=timeout)
-        response.raise_for_status()
-        frames.append(pd.read_csv(StringIO(response.text)))
-    return frames[0], frames[1]
+    issued, issued_state = _read_csv(session, f"{base_url}/issued.csv", timeout)
+    if issued_state != "ok":
+        return LedgerSnapshot(issued, pd.DataFrame(), issued_state, "not_requested")
+    observed, observed_state = _read_csv(session, f"{base_url}/observed.csv", timeout)
+    return LedgerSnapshot(issued, observed, issued_state, observed_state)
+
+
+def fetch_ledger_frames(**kwargs) -> tuple[pd.DataFrame, pd.DataFrame]:
+    snapshot = fetch_ledger_snapshot(**kwargs)
+    return snapshot.issued, snapshot.observed

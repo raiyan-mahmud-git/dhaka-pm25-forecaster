@@ -1,0 +1,3 @@
+target_date,monitor_id,provider,daily_mean_ug_m3,valid_hours,status
+2026-12-03,1,AirGradient,50,24,ok
+2026-12-04,1,AirGradient,48,24,ok
