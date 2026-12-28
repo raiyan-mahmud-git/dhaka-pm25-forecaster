@@ -541,7 +541,7 @@ def _render_forecast(context: dict) -> None:
                     seasonal_value = seasonal_baseline_forecast(target - pd.Timedelta(hours=int(horizon[:-1])), int(horizon[:-1]))["point"]
                     pct = (forecast["point"] / seasonal_value - 1) * 100 if seasonal_value else 0
                     category_color = forecast["color"]
-                    with col.container(key=f"forecast_{horizon}"):
+                    with col.container(key=f"forecast_{horizon}", height="stretch", border=False):
                         st.subheader(f"Expected PM₂.₅ at {target:%H:%M} on {target:%a %d %b}")
                         st.caption(f"Valid for {target:%A, %d %B %Y} · Asia/Dhaka")
                         st.metric("Expected PM₂.₅", f"{forecast['point']:.1f} µg/m³")
@@ -558,25 +558,25 @@ def _render_forecast(context: dict) -> None:
                 "48h": {"target_date": day_after, "aggregates": seasonal_daily_outlook(day_after), "baseline": True},
             }
 
-    columns = st.columns(2)
+    columns = st.columns(2, gap="medium")
     for col, horizon, date_label in zip(columns, ("24h", "48h"), (tomorrow, day_after), strict=True):
         outlook = outlooks[horizon]
         target_date = outlook["target_date"]
         aggregates = outlook["aggregates"]
         daily = aggregates["daily_mean"]
-        with col.container(key=f"forecast_{horizon}"):
+        with col.container(key=f"forecast_{horizon}", height="stretch", border=False):
             title = "Tomorrow" if horizon == "24h" else "Day after tomorrow"
             label = "Seasonal average · " if outlook.get("baseline_reason") else ""
             st.subheader(f"{label}{title} · {target_date:%a, %d %b %Y}")
             st.caption(f"Valid for {target_date:%A, %d %B %Y} · Asia/Dhaka")
-            if context["is_demo"]:
-                st.info("Demo mode · these cards use train-fitted seasonal averages, not a live model forecast.")
-            elif outlook.get("baseline") and outlook.get("baseline_reason"):
-                st.warning("Low confidence: the 48h model has no demonstrated improvement over the seasonal average on the 2024 hindcast. Showing the seasonal average for the day after tomorrow, not a model forecast.")
-            elif outlook.get("baseline"):
-                st.info("Seasonal baseline · weather input unavailable or stale; this is not a model forecast.")
-            if not context["is_demo"] and not outlook.get("baseline"):
-                if horizon == "24h":
+            with st.container(key=f"confidence_{horizon}", border=False):
+                if context["is_demo"]:
+                    st.info("Demo mode · these cards use train-fitted seasonal averages, not a live model forecast.")
+                elif outlook.get("baseline") and outlook.get("baseline_reason"):
+                    st.warning("Low confidence: the 48h model has no demonstrated improvement over the seasonal average on the 2024 hindcast. Showing the seasonal average for the day after tomorrow, not a model forecast.")
+                elif outlook.get("baseline"):
+                    st.info("Seasonal baseline · weather input unavailable or stale; this is not a model forecast.")
+                elif horizon == "24h":
                     st.success("The 24h daily gate passes on the 2024 test only; 2023 validation showed no significant improvement at the tested 01:00 or 15:00 times. Skill depends on forecast quality, and the standalone day-1 proxy showed no improvement.")
             st.metric("Expected daily mean PM₂.₅", f"{daily['point']:.1f} µg/m³")
             st.markdown(f"<span style='color:{daily['color']};font-weight:700'>● {daily['category']}</span>", unsafe_allow_html=True)

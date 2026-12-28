@@ -103,6 +103,17 @@ def main() -> None:
       [data-testid="stHorizontalBlock"] { align-items: stretch !important; }
       [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { display: flex; flex-direction: column; }
       [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] > div { flex: 1; }
+      [data-testid="stHorizontalBlock"]:has(.st-key-forecast_24h):has(.st-key-forecast_48h) {
+        align-items: stretch !important;
+      }
+      [data-testid="stColumn"]:has(.st-key-forecast_24h),
+      [data-testid="stColumn"]:has(.st-key-forecast_48h) {
+        display: flex; flex-direction: column; min-width: 0;
+      }
+      [data-testid="stColumn"]:has(.st-key-forecast_24h) > [data-testid="stVerticalBlock"],
+      [data-testid="stColumn"]:has(.st-key-forecast_48h) > [data-testid="stVerticalBlock"] {
+        flex: 1 1 auto;
+      }
       div[data-testid="stMetric"] {
         background: var(--app-surface); color: var(--app-text);
         border: 1px solid var(--app-border); border-radius: 12px; padding: .8rem;
@@ -121,6 +132,15 @@ def main() -> None:
       }
       @media (max-width: 760px) {
         .block-container { padding: 1.25rem 1rem 2rem; }
+        [data-testid="stHorizontalBlock"]:has(.st-key-forecast_24h):has(.st-key-forecast_48h) {
+          flex-direction: column;
+        }
+        [data-testid="stColumn"]:has(.st-key-forecast_24h),
+        [data-testid="stColumn"]:has(.st-key-forecast_48h) {
+          width: 100% !important; flex: 1 1 auto !important;
+        }
+        .st-key-forecast_24h, .st-key-forecast_48h { height: auto; }
+        .st-key-confidence_24h, .st-key-confidence_48h { min-height: 0; }
       }
     </style>
     """
