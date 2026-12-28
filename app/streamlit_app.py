@@ -39,12 +39,24 @@ def main() -> None:
         "sidebar": "#0B2029" if dark_mode else "#102F3B",
         "shadow": "#00000055" if dark_mode else "#102F3B12",
     }
+    category_colors = {
+        "00e400": ("#116329", "#69DB88"),
+        "ffff00": ("#705900", "#F4DB58"),
+        "ff7e00": ("#954500", "#FFAD66"),
+        "ff0000": ("#B91C1C", "#FF7777"),
+        "8f3f97": ("#793489", "#E4A0EC"),
+        "7e0023": ("#820029", "#FF91AF"),
+    }
+    category_styles = " ".join(
+        f"--category-{name}: {colors[int(dark_mode)]};" for name, colors in category_colors.items()
+    )
     css = """
     <style>
       :root {
         --app-bg: __BG__; --app-surface: __SURFACE__; --app-surface-alt: __SURFACE_ALT__;
         --app-text: __TEXT__; --app-muted: __MUTED__; --app-border: __BORDER__;
         --app-accent: __ACCENT__; --app-sidebar: __SIDEBAR__; --app-shadow: __SHADOW__;
+        __CATEGORIES__
       }
       .stApp, [data-testid="stAppViewContainer"] { background: var(--app-bg); color: var(--app-text); }
       [data-testid="stHeader"] { background: transparent; }
@@ -95,6 +107,28 @@ def main() -> None:
         border-top: 4px solid var(--app-accent); border-radius: 16px;
         box-shadow: 0 5px 20px var(--app-shadow);
       }
+      .st-key-forecast_48h { border-top-color: var(--app-muted); }
+      .st-key-forecast_24h [data-testid="stMetricValue"],
+      .st-key-forecast_48h [data-testid="stMetricValue"] {
+        font-size: clamp(2rem, 3vw, 3rem); font-weight: 700; line-height: 1.15;
+      }
+      .outlook-range {
+        position: relative; height: .6rem; margin: .45rem .4rem .7rem;
+        border-radius: 1rem; background: var(--app-border);
+      }
+      .outlook-range-interval {
+        position: absolute; height: 100%; border-radius: 1rem; background: var(--app-accent);
+      }
+      .outlook-range-point, .outlook-range-seasonal {
+        position: absolute; top: 50%; transform: translate(-50%, -50%);
+      }
+      .outlook-range-point {
+        width: .95rem; height: .95rem; border: 2px solid var(--app-text);
+        border-radius: 50%; background: var(--app-surface); z-index: 1;
+      }
+      .outlook-range-seasonal {
+        width: 3px; height: 1.35rem; background: var(--app-text);
+      }
       .st-key-confidence_24h, .st-key-confidence_48h {
         min-height: 88px; display: flex; align-items: center; margin: .15rem 0 .8rem;
       }
@@ -126,6 +160,11 @@ def main() -> None:
       div[data-testid="stAlert"] { background: var(--app-surface-alt); border: 1px solid var(--app-border); color: var(--app-text) !important; }
       div[data-testid="stAlert"] * { color: var(--app-text) !important; }
       [data-testid="stDataFrame"], [data-testid="stTable"] { background: var(--app-surface); }
+      [data-testid="stTable"] th, [data-testid="stTable"] td {
+        color: var(--app-text); background: var(--app-surface); border-color: var(--app-border);
+      }
+      [data-testid="stTable"] th { background: var(--app-surface-alt); }
+      [data-testid="stMain"] [data-testid="stVerticalBlock"] { gap: .85rem; }
       [data-baseweb="input"] > div, [data-baseweb="select"] > div,
       [data-baseweb="textarea"] > div, input, textarea {
         background: var(--app-surface); color: var(--app-text); border-color: var(--app-border);
@@ -144,6 +183,7 @@ def main() -> None:
       }
     </style>
     """
+    css = css.replace("__CATEGORIES__", category_styles)
     for token, key in (
         ("__BG__", "bg"), ("__SURFACE__", "surface"), ("__SURFACE_ALT__", "surface_alt"),
         ("__TEXT__", "text"), ("__MUTED__", "muted"), ("__BORDER__", "border"),

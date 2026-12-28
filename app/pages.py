@@ -463,6 +463,24 @@ def _weather_source_caption(context: dict) -> str:
     return f"Weather source: {source} · {timing} · PM₂.₅ readings are not model inputs."
 
 
+def _category_color(color: str) -> str:
+    return f"var(--category-{color.lstrip('#')}, {color})"
+
+
+def _range_bar(lower: float, upper: float, point: float, seasonal: float) -> str:
+    start, end = min(lower, seasonal, point), max(upper, seasonal, point)
+
+    def position(value: float) -> float:
+        return (value - start) / (end - start) * 100 if end > start else 50.0
+
+    return (
+        "<div class='outlook-range' aria-hidden='true'>"
+        f"<span class='outlook-range-interval' style='left:{position(lower):.2f}%;width:{position(upper) - position(lower):.2f}%'></span>"
+        f"<span class='outlook-range-point' style='left:{position(point):.2f}%'></span>"
+        f"<span class='outlook-range-seasonal' style='left:{position(seasonal):.2f}%'></span></div>"
+    )
+
+
 def _render_forecast(context: dict) -> None:
     st.title("Dhaka air outlook")
     st.caption("Expected PM₂.₅ outlook for tomorrow and the day after tomorrow. It does not use today's measured readings.")
@@ -492,7 +510,7 @@ def _render_forecast(context: dict) -> None:
             st.subheader(f"Seasonal average for {tomorrow:%B}")
             st.caption(f"Valid for {tomorrow:%A, %d %B %Y} · Asia/Dhaka · train-fitted month/hour averages")
             st.metric("Expected daily mean PM₂.₅", f"{aggregates['daily_mean']['point']:.1f} µg/m³")
-            st.markdown(f"<span style='color:{aggregates['daily_mean']['color']};font-weight:700'>● {aggregates['daily_mean']['category']}</span>", unsafe_allow_html=True)
+            st.markdown(f"<span style='color:{_category_color(aggregates['daily_mean']['color'])};font-weight:700'>● {aggregates['daily_mean']['category']}</span>", unsafe_allow_html=True)
             if tomorrow.month == 10:
                 st.warning(OCTOBER_RELIABILITY_NOTE)
             part_rows = []
@@ -501,7 +519,7 @@ def _render_forecast(context: dict) -> None:
                 part_rows.append(
                     "<div style='display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:.6rem;padding:.45rem 0;border-bottom:1px solid var(--app-border);align-items:center'>"
                     f"<span>{label}</span><span>{part['point']:.1f} µg/m³</span>"
-                    f"<span style='color:{part['color']};font-weight:650'>● {part['category']}</span></div>"
+                    f"<span style='color:{_category_color(part['color'])};font-weight:650'>● {part['category']}</span></div>"
                 )
             st.markdown("<div style='font-weight:650;margin:.65rem 0 .15rem'>Day-part means · Asia/Dhaka</div>" + "".join(part_rows), unsafe_allow_html=True)
         return
@@ -540,7 +558,7 @@ def _render_forecast(context: dict) -> None:
                     target = forecast["target_timestamp"]
                     seasonal_value = seasonal_baseline_forecast(target - pd.Timedelta(hours=int(horizon[:-1])), int(horizon[:-1]))["point"]
                     pct = (forecast["point"] / seasonal_value - 1) * 100 if seasonal_value else 0
-                    category_color = forecast["color"]
+                    category_color = _category_color(forecast["color"])
                     with col.container(key=f"forecast_{horizon}", height="stretch", border=False):
                         st.subheader(f"Expected PM₂.₅ at {target:%H:%M} on {target:%a %d %b}")
                         st.caption(f"Valid for {target:%A, %d %B %Y} · Asia/Dhaka")
@@ -579,7 +597,10 @@ def _render_forecast(context: dict) -> None:
                 elif horizon == "24h":
                     st.success("The 24h daily gate passes on the 2024 test only; 2023 validation showed no significant improvement at the tested 01:00 or 15:00 times. Skill depends on forecast quality, and the standalone day-1 proxy showed no improvement.")
             st.metric("Expected daily mean PM₂.₅", f"{daily['point']:.1f} µg/m³")
-            st.markdown(f"<span style='color:{daily['color']};font-weight:700'>● {daily['category']}</span>", unsafe_allow_html=True)
+            if not outlook.get("baseline"):
+                seasonal = outlook["seasonal"]["daily_mean"]["point"]
+                st.markdown(_range_bar(daily["lower"], daily["upper"], daily["point"], seasonal), unsafe_allow_html=True)
+            st.markdown(f"<span style='color:{_category_color(daily['color'])};font-weight:700'>● {daily['category']}</span>", unsafe_allow_html=True)
             if not outlook.get("baseline"):
                 st.write(f"Likely range (about 80%): **{daily['lower']:.1f}–{daily['upper']:.1f} µg/m³**")
                 st.caption(_category_span_text(daily["point"], daily["lower"], daily["upper"]))
@@ -596,7 +617,7 @@ def _render_forecast(context: dict) -> None:
                 part_rows.append(
                     "<div style='display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:.6rem;padding:.45rem 0;border-bottom:1px solid var(--app-border);align-items:center'>"
                     f"<span>{label}</span><span>{part['point']:.1f} µg/m³</span>"
-                    f"<span style='color:{part['color']};font-weight:650'>● {part['category']}</span></div>"
+                    f"<span style='color:{_category_color(part['color'])};font-weight:650'>● {part['category']}</span></div>"
                 )
             st.markdown("""<div style='font-weight:650;margin:.65rem 0 .15rem'>Day-part means · Asia/Dhaka</div>""" + "".join(part_rows), unsafe_allow_html=True)
 
