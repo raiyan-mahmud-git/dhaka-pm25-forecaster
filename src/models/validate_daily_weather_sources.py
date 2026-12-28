@@ -331,7 +331,6 @@ def _make_report() -> dict:
             for column in ("era5_temp", "era5_rh", "era5_ws", "era5_precip", "era5_pressure")
         }
 
-    # Confirm the old parity result on the exact deployed input columns.
     hfeatures = _feature_rows(historical_forecast, feature_columns)
     train_x = train_features
     parity = {}

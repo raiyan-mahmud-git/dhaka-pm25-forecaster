@@ -140,7 +140,6 @@ def _run_audit() -> dict:
         key = f"{horizon}h"
         target_col = f"target_pm25_{horizon}h"
         issue_index = _test_rows(original, dar, horizon)
-        # These are the exact established comparison rows requested.
         if len(issue_index) != ({24: 6401, 48: 6095}[horizon]):
             raise ValueError(f"Expected fixed {horizon}h common rows, got {len(issue_index)}")
         for series_name, source in (("Open-Meteo", open_aligned), ("Mendeley", mend_aligned)):

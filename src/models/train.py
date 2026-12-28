@@ -296,7 +296,6 @@ def main() -> None:
                 "rolling_origin": run_rolling_origin_lgbm(df_feat, df_clean, horizon, fset, best_params),
             }
 
-            # Save each LightGBM model (Set A and Set B) so both are available for comparison/app
             joblib.dump(lgbm_model, MODELS_DIR / f"lgbm_{horizon}h_set_{fset}.joblib")
 
             if va_m["mae"] < best_val_mae:

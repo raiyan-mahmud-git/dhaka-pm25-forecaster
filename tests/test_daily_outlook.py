@@ -70,7 +70,6 @@ def test_daily_outlook_aggregates_complete_local_days_and_uses_target_minus_hori
     assert daily["daily_mean"]["lower"] == 17.5
     assert daily["daily_mean"]["upper"] == 25.5
     assert daily["night_00_05"]["point"] == 12.5
-    # Target midnight through 23:00 is issued at the matching hours one day earlier.
     assert point[24].seen[0]["hour"].tolist() == list(range(24))
     assert point[24].seen[0]["era5_temp_lag_24h"].notna().all()
     assert "pm25_current" not in models.feature_columns

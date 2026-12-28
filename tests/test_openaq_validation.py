@@ -142,7 +142,6 @@ def test_sensor_hour_values_convert_units_and_monthly_date_window():
 
 
 def test_hourly_parser_ignores_zero_readings_and_malformed_or_missing_periods():
-    # The AttributeError-prone access was period.get(...) when period was None/string.
     records = [None, {"period": None, "value": 10}, {"period": "bad", "value": 12},
                {"period": {"datetimeTo": "2026-01-01T01:00:00Z"}, "value": 8}]
     parsed = openaq._hourly_series(records, "µg/m³")
@@ -663,7 +662,6 @@ def test_app_comparison_renderer_handles_refreshed_and_old_reports(monkeypatch, 
     refreshed.write_text(json.dumps(source), encoding="utf-8")
     pages._render_openaq_comparison()
 
-    # Older snapshots omit the new coverage, pooled, and spatial fields.
     old = {key: value for key, value in source.items()
            if key not in {"coverage_audit", "pooled_results", "spatial_offset_analysis", "network_group_results"}}
     for location in old["locations"]:

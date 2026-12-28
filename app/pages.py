@@ -531,8 +531,6 @@ def _render_forecast(context: dict) -> None:
                         "baseline_reason": "The 48h daily model has no demonstrated improvement over the seasonal average.",
                     }
             else:
-                # Retain a clear single-hour fallback if the aggregate gate is
-                # absent or fails. Each card names its actual target hour.
                 hourly = forecast_at(context["pm"], context["weather"], ts,
                                      models=live_models if live_models is not None else load_models())
                 st.info("Daily outlook has not passed its 2024 backtest gate; showing explicit target-hour forecasts.")

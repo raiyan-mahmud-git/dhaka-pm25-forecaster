@@ -365,7 +365,6 @@ def main() -> None:
             },
         }
 
-    # Save quantile conformal deltas to metrics.json
     for horizon in (24, 48):
         metrics_json["horizons"][f"{horizon}h"]["quantile_cqr_delta"] = q_report[horizon]["conformal_delta"]
         metrics_json["horizons"][f"{horizon}h"]["quantile_test_coverage"] = q_report[horizon]["test_calibrated"]

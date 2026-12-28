@@ -46,7 +46,6 @@ def make_test_fixture(output_path: Path = DEFAULT_OUTPUT) -> Path:
         if pm.loc[ts-pd.Timedelta(hours=167):ts,"pm25"].isna().any():
             hour_gap=ts; break
     if hour_gap is None: raise ValueError("No natural hourly gap found")
-    # Preserve three edge cases and add seven winter plus ten monsoon timestamps.
     # Each source window is serialized in the fixture, so tests need no local data/.
     selected=[(missing_lags,"missing_lags"),(incomplete_window,"incomplete_168h_window"),(hour_gap,"hour_gap")]
     for day in range(5, 12):

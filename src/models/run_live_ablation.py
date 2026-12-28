@@ -76,7 +76,6 @@ def run():
             models[name]=best[2]
             val_predictions[name]=np.clip(best[2].predict(feat.loc[va,columns[name]]),0,None)
         selected=min(variants,key=lambda name:variants[name]["validation_mae"])
-        # Evaluate all three on exactly the audit's fixed rows.
         audit=json.loads((MODELS_DIR/"live_audit.json").read_text())
         baseline_name=audit["gate"]["horizons"][key]["best_live_available_baseline"]
         baseline_mae=audit["gate"]["horizons"][key]["baseline_mae"]
@@ -85,7 +84,6 @@ def run():
             metrics=_metrics(yte,pred)
             variants[name]["test"]=metrics
             test_predictions[name]=pred
-            # Paired CI uses the saved audit's baseline prediction rows; calculate from the audit's same row predictions below.
             variants[name]["predictions"]=pred
         # Rebuild best baseline predictions using train-only parameters from the audit code.
         from src.models.audit_live_model import _cam_damped_parameters,_cam_damped_predict,_seasonal_mean_predict

@@ -35,7 +35,6 @@ def test_live_app_path_matches_training_features_on_winter_and_monsoon_snapshots
                 assert pd.isna(actual[feature]), (case["issue_time"], feature)
             else:
                 assert np.isclose(float(actual[feature]), float(expected[feature]), atol=1e-8), (case["issue_time"], feature)
-        # CAMS PM is display-only: changing it cannot change selected model features or forecasts.
         altered = pm.copy()
         altered["pm25"] = altered["pm25"] + 500
         changed = forecast_at(altered, weather, now, models=models)
