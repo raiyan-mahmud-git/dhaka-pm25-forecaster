@@ -1,5 +1,6 @@
+import json
+
 import pandas as pd
-from datetime import datetime, timezone
 
 from src.analysis.ledger_report import report_from_frames
 
@@ -106,4 +107,99 @@ def test_report_counts_inference_failures_as_nonissued():
     assert report["inference_failed_count"] == 1
     assert report["issue_status_counts"]["inference_failed"] == 1
     assert report["horizons"]["24h"]["01:00"]["missing_forecast_count"] == 1
+
+
+def test_report_48h_missed_slots_uses_48h_target_date():
+    issued = pd.DataFrame([
+        {
+            "nominal_slot": "01:00",
+            "issued_at_local": "2026-12-01T01:17:00+06:00",
+            "issued_at_utc": "2026-11-30T19:17:00+00:00",
+            "status": "issued", "flags": "",
+            "target_date_24h": "2026-12-02",
+            "target_date_48h": "2026-12-03",
+            "forecast_24h_mean": 10, "seasonal_24h_mean": 20,
+            "forecast_24h_lower": 0, "forecast_24h_upper": 30,
+            "forecast_48h_mean": 10, "seasonal_48h_mean": 20,
+            "forecast_48h_lower": 0, "forecast_48h_upper": 30,
+        },
+        {
+            "nominal_slot": "01:00",
+            "issued_at_local": "2026-12-02T01:17:00+06:00",
+            "issued_at_utc": "2026-12-01T19:17:00+00:00",
+            "status": "issued", "flags": "",
+            "target_date_24h": "",  # missing 24h target date, valid 48h target date
+            "target_date_48h": "2026-12-04",
+            "forecast_24h_mean": 10, "seasonal_24h_mean": 20,
+            "forecast_24h_lower": 0, "forecast_24h_upper": 30,
+            "forecast_48h_mean": 10, "seasonal_48h_mean": 20,
+            "forecast_48h_lower": 0, "forecast_48h_upper": 30,
+        },
+        {
+            "nominal_slot": "01:00",
+            "issued_at_local": "2026-12-03T01:17:00+06:00",
+            "issued_at_utc": "2026-12-02T19:17:00+00:00",
+            "status": "issued", "flags": "",
+            "target_date_24h": "2026-12-04",
+            "target_date_48h": "2026-12-05",
+            "forecast_24h_mean": 10, "seasonal_24h_mean": 20,
+            "forecast_24h_lower": 0, "forecast_24h_upper": 30,
+            "forecast_48h_mean": 10, "seasonal_48h_mean": 20,
+            "forecast_48h_lower": 0, "forecast_48h_upper": 30,
+        },
+    ])
+    observed = pd.DataFrame([
+        {"target_date": d, "monitor_id": "1", "provider": "AirGradient", "daily_mean_ug_m3": 12, "status": "ok"}
+        for d in ("2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05")
+    ])
+    as_of = pd.Timestamp("2026-12-03T10:00:00+00:00").to_pydatetime()
+    report = report_from_frames(issued, observed, min_days=1, draws=10, as_of=as_of)
+    # 24h is missing 2026-12-03 (blank target_date_24h), while all three 48h slots are present
+    assert report["horizons"]["24h"]["01:00"]["missed_slot_count"] == 1
+    assert report["horizons"]["48h"]["01:00"]["missed_slot_count"] == 0
+
+
+def test_report_deduplicates_observed_on_target_date_and_monitor_id_keeping_latest():
+    issued = pd.DataFrame([{
+        "nominal_slot": "01:00",
+        "issued_at_local": "2026-12-01T01:17:00+06:00",
+        "issued_at_utc": "2026-11-30T19:17:00+00:00",
+        "status": "issued", "flags": "",
+        "target_date_24h": "2026-12-02", "target_date_48h": "2026-12-03",
+        "forecast_24h_mean": 20, "seasonal_24h_mean": 30,
+        "forecast_24h_lower": 0, "forecast_24h_upper": 50,
+        "forecast_48h_mean": 20, "seasonal_48h_mean": 30,
+        "forecast_48h_lower": 0, "forecast_48h_upper": 50,
+    }])
+    observed = pd.DataFrame([
+        {"target_date": "2026-12-02", "monitor_id": "1", "provider": "AirGradient", "daily_mean_ug_m3": 999, "valid_hours": 18, "status": "ok"},
+        {"target_date": "2026-12-02", "monitor_id": 1, "provider": "AirGradient", "daily_mean_ug_m3": 20, "valid_hours": 24, "status": "ok"},
+    ])
+    report = report_from_frames(issued, observed, min_days=1, draws=10)
+    pooled = report["horizons"]["24h"]["01:00"]["summaries"]["pooled"]
+    assert pooled["monitor_days_scored"] == 1
+    assert pooled["mae_difference_model_minus_seasonal"] == -10.0
+
+
+def test_report_handles_nan_delta_and_serializes_strict_json():
+    issued = pd.DataFrame([{
+        "nominal_slot": "01:00",
+        "issued_at_local": "2026-12-01T01:17:00+06:00",
+        "issued_at_utc": "2026-11-30T19:17:00+00:00",
+        "status": "issued", "flags": "",
+        "target_date_24h": "2026-12-02", "target_date_48h": "2026-12-03",
+        "forecast_24h_mean": 20, "seasonal_24h_mean": 30,
+        "forecast_24h_lower": 0, "forecast_24h_upper": 50,
+        "forecast_48h_mean": 20, "seasonal_48h_mean": 30,
+        "forecast_48h_lower": 0, "forecast_48h_upper": 50,
+    }])
+    observed = pd.DataFrame([
+        {"target_date": "2026-12-02", "monitor_id": "1", "provider": "AirGradient", "daily_mean_ug_m3": float("nan"), "valid_hours": 24, "status": "ok"},
+    ])
+    report = report_from_frames(issued, observed, min_days=1, draws=10)
+    encoded = json.dumps(report, allow_nan=False)
+    assert encoded
+    pooled = report["horizons"]["24h"]["01:00"]["summaries"]["pooled"]
+    assert pooled["monitor_days_scored"] == 0
+    assert pooled["mae_difference_model_minus_seasonal"] is None
 

@@ -67,3 +67,21 @@ def test_operational_tables_convert_to_arrow(monkeypatch):
     pages._render_operational_record()
     assert any("Forecasts that used a snapshot more than 2 hours old: 30" in caption for caption in captions)
     assert any("model or parsing failures: 0" in caption for caption in captions)
+
+
+def test_secrets_helpers_fall_back_on_non_file_errors(monkeypatch):
+    import streamlit as st
+    from app import data_sources
+
+    class BrokenSecrets:
+        def get(self, key, default=None):
+            raise RuntimeError("secrets backend unavailable")
+
+    monkeypatch.delenv("LIVE_PM25_CSV_URL", raising=False)
+    monkeypatch.delenv("OPENMETEO_FALLBACK_URL", raising=False)
+    monkeypatch.delenv("FORECAST_LEDGER_BASE_URL", raising=False)
+    monkeypatch.setattr(st, "secrets", BrokenSecrets())
+
+    assert data_sources.live_csv_url() is None
+    assert data_sources.weather_snapshot_url() == data_sources.WEATHER_SNAPSHOT_URL
+    assert ledger_sources.ledger_base_url() == ledger_sources.DEFAULT_LEDGER_BASE_URL

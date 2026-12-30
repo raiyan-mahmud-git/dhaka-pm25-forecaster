@@ -31,3 +31,10 @@ def test_issue_workflow_has_three_conditional_fresh_runner_attempts():
     assert "needs.attempt1.outputs.issued != 'true'" in workflow
     assert "needs.attempt2.outputs.issued != 'true'" in workflow
     assert "--final --max-snapshot-age-hours 8" in workflow
+
+
+def test_score_workflow_validates_observed_csv_before_commit():
+    workflow = (ROOT / ".github/workflows/ledger-score.yml").read_text(encoding="utf-8")
+    assert "Validate observed.csv" in workflow
+    assert "fewer rows" in workflow
+    assert "csv.reader" in workflow

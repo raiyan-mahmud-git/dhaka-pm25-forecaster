@@ -70,20 +70,26 @@ def _timing(row: pd.Series, horizon: int) -> tuple[float, bool]:
     return float(delay), after_start
 
 
-def _missed_slots(issued: pd.DataFrame, slot: str, valid: pd.DataFrame, as_of: datetime) -> int:
-    dates = pd.to_datetime(issued.get("target_date_24h", pd.Series(dtype=str)), errors="coerce").dropna()
-    if dates.empty:
-        return 0
-    first = dates.min().date() - timedelta(days=1)
+def _missed_slots(issued: pd.DataFrame, slot: str, valid: pd.DataFrame, as_of: datetime, *, horizon: int = 24) -> int:
+    date_col = f"target_date_{horizon}h"
+    days_ahead = horizon // 24
+    dates_24 = pd.to_datetime(issued.get("target_date_24h", pd.Series(dtype=str)), errors="coerce").dropna()
+    if not dates_24.empty:
+        first = dates_24.min().date() - timedelta(days=1)
+    else:
+        dates_h = pd.to_datetime(issued.get(date_col, pd.Series(dtype=str)), errors="coerce").dropna()
+        if dates_h.empty:
+            return 0
+        first = dates_h.min().date() - timedelta(days=days_ahead)
     local_now = pd.Timestamp(as_of).tz_convert(LOCAL)
     hour, minute = map(int, slot.split(":"))
     expected = set()
     day = first
     while day <= local_now.date():
         if pd.Timestamp(day, tz=LOCAL) + pd.Timedelta(hours=hour, minutes=minute) <= local_now:
-            expected.add((day + timedelta(days=1)).isoformat())
+            expected.add((day + timedelta(days=days_ahead)).isoformat())
         day += timedelta(days=1)
-    present = set(valid.get("target_date_24h", pd.Series(dtype=str)).dropna())
+    present = set(valid.get(date_col, pd.Series(dtype=str)).dropna())
     return len(expected - present)
 
 
@@ -162,18 +168,22 @@ def report_from_frames(issued: pd.DataFrame, observed: pd.DataFrame, *, min_days
                 forecasts["_delay"], bins=[float("-inf"), 3, 8, float("inf")],
                 labels=["up_to_3h", "3_to_8h", "above_8h"]
             ).astype(object).fillna("unknown")
-            missed_slots = _missed_slots(issued, slot, forecasts, as_of)
+            missed_slots = _missed_slots(issued, slot, forecasts, as_of, horizon=horizon)
             obs = observed.copy()
+            if not obs.empty and {"target_date", "monitor_id"}.issubset(obs.columns):
+                obs["_monitor_key"] = obs["monitor_id"].astype(str)
+                obs = obs.drop_duplicates(subset=["target_date", "_monitor_key"], keep="last").drop(columns="_monitor_key")
             joined = obs.merge(forecasts, left_on="target_date", right_on=forecast_date_col, how="left", suffixes=("", "_forecast")) if not obs.empty else pd.DataFrame()
             if not joined.empty:
                 joined["network"] = joined["provider"].map(_network)
                 joined["missing_forecast"] = joined.get("status_forecast", pd.Series(index=joined.index, dtype=object)).ne("issued") | joined[point_col].isna()
                 good_all = joined.loc[(joined["status"] == "ok") & ~joined["missing_forecast"]].copy()
+                good_all["observed"] = pd.to_numeric(good_all["daily_mean_ug_m3"], errors="coerce")
+                good_all["model"] = pd.to_numeric(good_all[point_col], errors="coerce")
+                good_all["baseline"] = pd.to_numeric(good_all[base_col], errors="coerce")
+                good_all["delta"] = (good_all["model"] - good_all["observed"]).abs() - (good_all["baseline"] - good_all["observed"]).abs()
+                good_all = good_all.loc[np.isfinite(good_all["delta"])].copy()
                 good = good_all
-                good["observed"] = pd.to_numeric(good["daily_mean_ug_m3"], errors="coerce")
-                good["model"] = pd.to_numeric(good[point_col], errors="coerce")
-                good["baseline"] = pd.to_numeric(good[base_col], errors="coerce")
-                good["delta"] = (good["model"] - good["observed"]).abs() - (good["baseline"] - good["observed"]).abs()
                 good["weather_source_group"] = good.get("weather_source", pd.Series(index=good.index, dtype=object)).fillna("unknown").replace("", "unknown")
                 flags = good.get("flags", pd.Series(index=good.index, dtype=object)).fillna("").astype(str)
                 good["snapshot_age_group"] = flags.str.contains(r"(?:^|[;,])\s*snapshot_aged\s*(?:$|[;,])", case=False, regex=True).map({True: "snapshot_aged", False: "fresh"})
@@ -185,10 +195,16 @@ def report_from_frames(issued: pd.DataFrame, observed: pd.DataFrame, *, min_days
                 good_all = good
             missing_count = int(joined["missing_forecast"].sum()) if not joined.empty else int(len(obs))
 
-            def summarize(part: pd.DataFrame, key: str) -> dict:
+            def summarize(part: pd.DataFrame, key: str, h: int = horizon) -> dict:
                 days = int(part["target_date"].nunique()) if not part.empty else 0
                 ready = days >= min_days
-                return {"status": "ready" if ready else "collecting", "days_scored": days, "monitor_days_scored": int(len(part)), "mae_difference_model_minus_seasonal": float(part["delta"].mean()) if ready else None, "paired_day_clustered_95pct_ci": _paired_ci(part, draws=draws, seed=seed + horizon + len(key)) if ready else None, "range_coverage_pct": float(part["covered"].mean() * 100) if ready else None}
+                mean_delta = float(part["delta"].mean()) if ready else None
+                if mean_delta is not None and not np.isfinite(mean_delta):
+                    mean_delta = None
+                cov = float(part["covered"].mean() * 100) if ready else None
+                if cov is not None and not np.isfinite(cov):
+                    cov = None
+                return {"status": "ready" if ready else "collecting", "days_scored": days, "monitor_days_scored": int(len(part)), "mae_difference_model_minus_seasonal": mean_delta, "paired_day_clustered_95pct_ci": _paired_ci(part, draws=draws, seed=seed + h + len(key)) if ready else None, "range_coverage_pct": cov}
 
             by_delay = {}
             for label in ("up_to_3h", "3_to_8h", "above_8h", "unknown"):

@@ -62,6 +62,28 @@ jobs:
             cp data/ledger/issued.csv "$ledger_dir/data/ledger/issued.csv"
           fi
           if [ -f data/ledger/observed.csv ]; then
+            # Validate observed.csv before copying so a crash cannot commit a corrupt or truncated file.
+            python - "$ledger_dir/data/ledger/observed.csv" "data/ledger/observed.csv" <<'PY'
+          import csv, sys
+          from pathlib import Path
+
+          def read_rows(path: Path) -> list[list[str]]:
+              with path.open(encoding="utf-8", newline="") as handle:
+                  rows = list(csv.reader(handle))
+              if not rows:
+                  raise ValueError(f"{path} is empty")
+              header_len = len(rows[0])
+              if header_len == 0 or any(len(row) != header_len for row in rows[1:]):
+                  raise ValueError(f"{path} has inconsistent column counts")
+              return rows
+
+          restored_path, new_path = Path(sys.argv[1]), Path(sys.argv[2])
+          new_rows = read_rows(new_path)
+          restored_count = len(read_rows(restored_path)) - 1 if restored_path.exists() else 0
+          new_count = len(new_rows) - 1
+          if new_count < restored_count:
+              raise SystemExit(f"Refusing observed.csv: fewer rows ({new_count}) than restored ({restored_count})")
+          PY
             cp data/ledger/observed.csv "$ledger_dir/data/ledger/observed.csv"
           fi
           cp data/ledger/README.md "$ledger_dir/data/ledger/README.md"

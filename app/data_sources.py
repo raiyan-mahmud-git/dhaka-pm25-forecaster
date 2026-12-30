@@ -43,7 +43,7 @@ def live_csv_url() -> str | None:
         import streamlit as st
 
         override = st.secrets.get("LIVE_PM25_CSV_URL")
-    except FileNotFoundError:
+    except Exception:  # Streamlit secrets are absent in local and test environments.
         override = None
     return str(override) if override else None
 
@@ -177,7 +177,7 @@ def weather_snapshot_url() -> str:
         try:
             import streamlit as st
             override = st.secrets.get("OPENMETEO_FALLBACK_URL")
-        except (FileNotFoundError, KeyError):
+        except Exception:  # Streamlit secrets are absent in local and test environments.
             override = None
     return str(override or WEATHER_SNAPSHOT_URL)
 

@@ -53,7 +53,13 @@ def fetch_monitor_day(session, monitor: dict, target_date: date, api_key: str, *
         response = None
         for attempt in range(3):
             pace()
-            response = session.get(f"{API}/sensors/{monitor['monitor_id']}/hours", headers={"X-API-Key": api_key}, params={"datetime_from": start, "datetime_to": end, "limit": 1000, "page": page}, timeout=20)
+            try:
+                response = session.get(f"{API}/sensors/{monitor['monitor_id']}/hours", headers={"X-API-Key": api_key}, params={"datetime_from": start, "datetime_to": end, "limit": 1000, "page": page}, timeout=20)
+            except (requests.Timeout, requests.ConnectionError):
+                if attempt == 2:
+                    raise
+                sleep(min(20.0, 2.0 ** attempt))
+                continue
             if response.status_code < 500 and response.status_code != 429:
                 response.raise_for_status()
                 break
@@ -93,6 +99,34 @@ def fetch_monitor_day(session, monitor: dict, target_date: date, api_key: str, *
     return {**monitor, "target_date": target_date.isoformat(), "valid_hours": count, "daily_mean_ug_m3": sum(hourly.values()) / count if count >= 18 else "", "status": "ok" if count >= 18 else "too_few_hours"}
 
 
+def _write_csv_atomic(output: Path, rows: list[dict]) -> None:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    temporary = output.with_suffix(output.suffix + ".tmp")
+    with temporary.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
+    os.replace(temporary, output)
+
+
+def _merge_observed_rows(existing: list[dict], new_rows: list[dict]) -> list[dict]:
+    keyed = {(r["target_date"], r["monitor_id"]): r for r in existing}
+    for row in new_rows:
+        key = (row["target_date"], row["monitor_id"])
+        previous = keyed.get(key)
+        if previous:
+            try:
+                old_hours = int(previous.get("valid_hours") or 0)
+            except (TypeError, ValueError):
+                old_hours = 0
+            if previous.get("status") != "fetch_error" and (
+                row["status"] == "fetch_error" or int(row["valid_hours"]) < old_hours
+            ):
+                continue
+        keyed[key] = row
+    return list(keyed.values())
+
+
 def score_day(target_date: date, monitors: list[dict], api_key: str, *, session=None, output: Path | None = None) -> list[dict]:
     if not api_key:
         raise ValueError("OPENAQ_API_KEY is not configured")
@@ -110,26 +144,8 @@ def score_day(target_date: date, monitors: list[dict], api_key: str, *, session=
         if owns_session:
             session.close()
     if output:
-        output.parent.mkdir(parents=True, exist_ok=True)
         old = list(csv.DictReader(output.open(encoding="utf-8", newline=""))) if output.exists() else []
-        keyed = {(r["target_date"], r["monitor_id"]): r for r in old}
-        for row in rows:
-            key = (row["target_date"], row["monitor_id"])
-            previous = keyed.get(key)
-            if previous:
-                try:
-                    old_hours = int(previous.get("valid_hours") or 0)
-                except (TypeError, ValueError):
-                    old_hours = 0
-                if previous.get("status") != "fetch_error" and (
-                    row["status"] == "fetch_error" or int(row["valid_hours"]) < old_hours
-                ):
-                    continue
-            keyed[key] = row
-        with output.open("w", encoding="utf-8", newline="") as handle:
-            writer = csv.DictWriter(handle, fieldnames=FIELDS)
-            writer.writeheader()
-            writer.writerows(keyed.values())
+        _write_csv_atomic(output, _merge_observed_rows(old, rows))
     return rows
 
 
@@ -177,10 +193,7 @@ def mark_final_too_few_hours(output: Path, keys: list[tuple[date, str]]) -> None
     for row in rows:
         if (row.get("target_date"), str(row.get("monitor_id"))) in finalize and row.get("status") == "too_few_hours":
             row["status"] = "final_too_few_hours"
-    with output.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=FIELDS)
-        writer.writeheader()
-        writer.writerows(rows)
+    _write_csv_atomic(output, rows)
 
 
 def main() -> int:
@@ -205,9 +218,23 @@ def main() -> int:
     fetches, finalize = pending_monitor_days(issued, observed, monitors)
     rows = []
     for target, monitor in fetches:
-        rows.extend(score_day(target, [monitor], key, output=args.output))
-    mark_final_too_few_hours(args.output, finalize)
+        rows.extend(score_day(target, [monitor], key, output=None))
+    if rows or (finalize and args.output.exists()):
+        if args.output.exists():
+            with args.output.open(encoding="utf-8", newline="") as handle:
+                existing_rows = list(csv.DictReader(handle))
+        else:
+            existing_rows = []
+        merged = _merge_observed_rows(existing_rows, rows)
+        if finalize:
+            finalize_keys = {(day.isoformat(), monitor_id) for day, monitor_id in finalize}
+            for row in merged:
+                if (row.get("target_date"), str(row.get("monitor_id"))) in finalize_keys and row.get("status") == "too_few_hours":
+                    row["status"] = "final_too_few_hours"
+        _write_csv_atomic(args.output, merged)
     print(f"ledger_score monitor_days={len(rows)} qualifying={sum(r['status'] == 'ok' for r in rows)} finalized={len(finalize)}")
+    if rows and all(r["status"] == "fetch_error" for r in rows):
+        return 1
     return 0
 
 

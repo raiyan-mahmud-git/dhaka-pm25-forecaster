@@ -18,7 +18,7 @@ def ledger_base_url() -> str:
         try:
             import streamlit as st
             value = st.secrets.get("FORECAST_LEDGER_BASE_URL")
-        except (FileNotFoundError, KeyError):
+        except Exception:  # Streamlit secrets are absent in local and test environments.
             value = None
     return str(value or DEFAULT_LEDGER_BASE_URL).rstrip("/")
 
